@@ -1,5 +1,6 @@
 # Checks every push and pull request: server tests and linting, and the web app's types and
-# build. The installer and the studio-checks addresses job join in 0.8, when the installer exists.
+# build, and the published sample site against the quality bar. The installer and the studio-checks
+# addresses job join in 0.8, when the installer exists.
 name: Checks
 
 on:
@@ -45,3 +46,29 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run build
+
+  quality:
+    # Publishes the sample site and checks it: Lighthouse 95+ in every category (mobile and desktop)
+    # and no axe violations, in light and dark mode. See quality/check_site.py.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: server/pyproject.toml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install -e "server[dev]" playwright
+      - run: npm ci
+        working-directory: quality
+      - run: python quality/check_site.py
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse-reports
+          path: quality/reports/

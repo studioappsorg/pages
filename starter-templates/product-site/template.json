@@ -2,7 +2,7 @@
   "format": "studiosite/1",
   "id": "org.studioapps.templates.product-site",
   "name": "Product site",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "author": {
     "name": "Gavin Melhuish",
     "url": "https://getstudioapps.com"
@@ -267,9 +267,16 @@
           "values": {}
         },
         {
+          "component": "core/page-header",
+          "values": {
+            "eyebrow": "About",
+            "heading": "About Lumen",
+            "text": "Made by a small, independent team."
+          }
+        },
+        {
           "component": "core/text",
           "values": {
-            "heading": "About Lumen",
             "body": "Lumen is made by a small, independent team who wanted software that respects your time.\n\n## Self-hosting\n\nEverything Lumen does hosted, it does on your own server too.\n\n## Privacy\n\nWe don't track you, and we don't sell anything about you. Ever.",
             "width": "narrow"
           }

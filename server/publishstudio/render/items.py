@@ -88,6 +88,7 @@ def prepare_item(
         "dateISO": (item.published_at or "")[:10],
         "status": item.status,
         "downloads": item.downloads,
+        "_coverPath": str(item.values.get("cover") or ""),
     }
     for f in collection.fields:
         if f["type"] != "file":

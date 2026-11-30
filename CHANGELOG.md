@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.6.0 — 30 November 2026
+
+Static publishing.
+
+- **Publish button** in the app bar (owners): builds the whole site as plain files and reports what
+  changed, with a link to the published site. The last 20 publishes are kept in the site's history.
+- **Plain files with relative addresses**, so the output works from any folder or host. Only files whose
+  content changed are written; files no longer part of the site are removed (tracked in
+  `.publishstudio-manifest.json`). Drafts, scheduled items and item templates are left out, and drafts
+  drop out of the menu.
+- **Generated alongside the pages:** a 404 page, `robots.txt`, collection feeds, and — once the site
+  address is set — `sitemap.xml` and absolute feed links. Downloads get small `dl/<item>/` pages that
+  forward to the file.
+- **Sharing tags:** canonical address, Open Graph and Twitter cards, using the page's image or the
+  site's share image.
+- **Settings → Site → Publishing:** site address, share image, and visitor statistics (GoatCounter,
+  Plausible or Umami), added to published pages only, never to the editor's preview.
+- **Favicon:** a default one from the site's first letter on its accent colour.
+- **Quality check** (`quality/check_site.py`, run in CI): builds and publishes the sample site with a
+  post and a guide, then runs Lighthouse on mobile and desktop (95 or more in every category on every
+  page) and axe in light and dark at desktop and phone widths.
+- Fixes found by the check: heading levels in Cards grid, Collection list and Download list; the About
+  page now has a page header; template images carry their width and height. Product site 0.2.1.
+- 120 tests, plus a browser run-through of settings, publishing and the published site.
+
 ## 0.5.0 — 30 November 2026
 
 Collections and the blog.

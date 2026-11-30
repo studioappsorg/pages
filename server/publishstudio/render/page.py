@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import html
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from importlib import resources
@@ -36,6 +36,7 @@ class PageData:
     title: str
     seo: dict[str, Any] = field(default_factory=dict)
     item_template: bool = False
+    status: str = "published"
 
 
 @dataclass(slots=True)
@@ -76,7 +77,36 @@ def url_resolver(base: str) -> Any:
     return resolve
 
 
-def _nav(site: SiteData, current: PageData, resolve: Any) -> list[dict[str, Any]]:
+def relative_resolver(current: str) -> Callable[[str], str]:
+    """Addresses relative to the page at `current` ("/blog/my-post"), for publishing: the files then
+    work wherever the site is served from, a domain's root or a folder. Pages are folders with an
+    index.html, so "/features" becomes "../../features/" from /blog/my-post."""
+    depth = len([part for part in current.strip("/").split("/") if part])
+    prefix = "../" * depth or "./"
+
+    def resolve(url: str) -> str:
+        if url.startswith(("#", "?", "//")) or ":" in url.split("/")[0]:
+            return url
+        cut = min((i for i in (url.find("#"), url.find("?")) if i != -1), default=len(url))
+        path, rest = url[:cut].lstrip("/"), url[cut:]
+        if path and "." not in path.rsplit("/", 1)[-1] and not path.endswith("/"):
+            path += "/"
+        return prefix + path + rest
+
+    return resolve
+
+
+@dataclass(slots=True)
+class PublishInfo:
+    """What a published page adds: its full address, the site's analytics, a share image."""
+
+    origin: str  # "https://example.com", or "" when the site's address isn't set
+    path: str  # this page's address, like "/blog/my-post"
+    analytics: str = ""  # the analytics snippet (already checked)
+    share_image: str = ""  # a site-wide share image (media path), used when a page has none
+
+
+def _nav(site: SiteData, current: PageData, resolve: Any, published_only: bool = False) -> list[dict[str, Any]]:
     pages = {p.id: p for p in site.pages}
     items = []
     for entry in site.globals.get("nav") or []:
@@ -84,6 +114,8 @@ def _nav(site: SiteData, current: PageData, resolve: Any) -> list[dict[str, Any]
             continue
         label = str(entry.get("label") or "")
         page = pages.get(str(entry.get("page") or ""))
+        if page and published_only and page.status != "published":
+            continue  # a menu link to a draft page would lead nowhere on the published site
         if page:
             href, is_current = resolve(page.slug), page.id == current.id
         else:
@@ -183,6 +215,58 @@ def _responsive_images(markup: str, media: Mapping[str, Mapping[str, Any]], reso
     return _IMG.sub(fix, markup)
 
 
+def _favicon(name: str, accent: str) -> str:
+    """Until a site has its own icon: the first letter of its name on the accent colour."""
+    from urllib.parse import quote
+
+    from .theme import on_color
+
+    letter = html.escape((name.strip()[:1] or "•").upper())
+    colour = accent if re.fullmatch(r"#[0-9A-Fa-f]{6}", accent) else "#A34D26"
+    svg = (
+        "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'>"
+        f"<rect width='64' height='64' rx='14' fill='{colour}'/>"
+        f"<text x='32' y='44' font-family='system-ui,sans-serif' font-size='36' font-weight='700' "
+        f"text-anchor='middle' fill='{on_color(colour)}'>{letter}</text></svg>"
+    )
+    return f'<link rel="icon" href="data:image/svg+xml,{quote(svg)}">'
+
+
+def _share_tags(
+    site: SiteData,
+    page: PageData,
+    item: Mapping[str, Any],
+    publish: PublishInfo | None,
+    title: str,
+    description: str,
+) -> str:
+    """Open Graph and Twitter tags, and the canonical address when the site's address is known."""
+    tags = [
+        f'<meta property="og:title" content="{html.escape(title)}">',
+        f'<meta property="og:site_name" content="{html.escape(site.name)}">',
+        f'<meta property="og:type" content="{"article" if item else "website"}">',
+    ]
+    if description:
+        tags.append(f'<meta property="og:description" content="{html.escape(description)}">')
+    if publish and publish.origin:
+        address = publish.origin.rstrip("/") + (publish.path if publish.path.endswith("/") else publish.path + "/")
+        address = address if publish.path != "/" else publish.origin.rstrip("/") + "/"
+        tags.append(f'<link rel="canonical" href="{html.escape(address)}">')
+        tags.append(f'<meta property="og:url" content="{html.escape(address)}">')
+        raw_image = (
+            str(page.seo.get("image") or "")
+            or (str(item.get("_coverPath") or "") if item else "")
+            or publish.share_image
+        )
+        image = safe_url(raw_image)
+        if image and not image.startswith(("http://", "https://")):
+            image = publish.origin.rstrip("/") + "/" + image.lstrip("/")
+        if image:
+            tags.append(f'<meta property="og:image" content="{html.escape(image)}">')
+            tags.append('<meta name="twitter:card" content="summary_large_image">')
+    return "\n".join(tags)
+
+
 def render_page(
     site: SiteData,
     page: PageData,
@@ -192,9 +276,10 @@ def render_page(
     base: str = "",
     theme_resolve: Any = None,
     item: ItemData | None = None,
+    publish: PublishInfo | None = None,
 ) -> str:
-    resolve = url_resolver(base)
-    nav = _nav(site, page, resolve)
+    resolve = relative_resolver(publish.path) if publish else url_resolver(base)
+    nav = _nav(site, page, resolve, published_only=publish is not None)
     item_values: dict[str, Any] = {}
     item_collection = (
         next((c for c in site.collections if c.item_page == page.id), None) if page.item_template else None
@@ -214,7 +299,7 @@ def render_page(
         "item": item_values,
         "_site": site,
     }
-    shared["item"] = fill_globals(item_values, shared["globals"]) if item_values else {}
+    shared["item"] = fill_globals(item_values, {**site.globals, **custom}) if item_values else {}
     header: list[str] = []
     main: list[str] = []
     footer: list[str] = []
@@ -247,15 +332,19 @@ def render_page(
         if c.feed
     )
     accent = str((site.theme.get("colors") or {}).get("light", {}).get("accent", "#A34D26"))
+    share = _share_tags(site, page, item_values, publish, page_title, description)
     head = [
         '<meta charset="utf-8">',
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
         f"<title>{html.escape(title)}</title>",
         f'<meta name="description" content="{html.escape(description)}">' if description else "",
+        '<meta name="robots" content="noindex">' if page.seo.get("noindex") else "",
         f'<meta name="theme-color" content="{html.escape(accent)}">',
-        f'<meta property="og:title" content="{html.escape(page_title)}">',
+        _favicon(site.name, accent),
+        share,
         feeds,
         f"<style>\n{_BASE_CSS}\n{theme_css(site.theme, theme_resolve or resolve)}\n{component_css}\n</style>",
+        publish.analytics if publish else "",
     ]
     body = [
         '<a class="ps-skip" href="#main">Skip to content</a>',

@@ -4,7 +4,8 @@
  */
 
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { api, type CustomField, type Globals, type NavItem, type PageSummary, type Theme } from '../api';
+import { api, type Analytics, type CustomField, type Globals, type NavItem, type PageSummary, type Publishing, type Theme } from '../api';
+import { MediaPicker } from '../media/Picker';
 import { oneOf, usePref } from '../prefs';
 import { useSession } from '../session';
 import { useCurrentSite } from '../site';
@@ -44,7 +45,12 @@ export function Settings() {
         ))}
       </div>
       {(error || loadError) && <Notice tone="error">{error ?? loadError}</Notice>}
-      {siteId && globals && tab === 'site' && <SiteTab siteId={siteId} globals={globals} onSaved={setGlobals} />}
+      {siteId && globals && tab === 'site' && (
+        <div class="settings-stack">
+          <SiteTab siteId={siteId} globals={globals} onSaved={setGlobals} />
+          {owner && <PublishingCard siteId={siteId} />}
+        </div>
+      )}
       {siteId && globals && tab === 'menu' && <MenuTab siteId={siteId} globals={globals} pages={pages} onSaved={setGlobals} />}
       {siteId && tab === 'theme' && (owner ? <ThemeTab siteId={siteId} pages={pages} /> : <OwnersOnly />)}
       {siteId && globals && tab === 'values' && (
@@ -389,6 +395,72 @@ function ValuesTab({ siteId, globals, schema, owner, onSaved }: {
                    onSave={() => void save.run(async () => { const r = await api.saveSchema(siteId, fields); onSaved(r.globals, r.schema); setFields(r.schema); })} />
         </div>
       )}
+    </div>
+  );
+}
+
+// --------------------------------------------------------------------------- publishing
+
+function PublishingCard({ siteId }: { siteId: string }) {
+  const [saved, setSaved] = useState<Publishing | null>(null);
+  const [value, setValue] = useState<Publishing | null>(null);
+  const [picking, setPicking] = useState(false);
+  const save = useSave();
+  useEffect(() => {
+    api.publishing(siteId).then((p) => { setSaved(p); setValue(p); }, () => undefined);
+  }, [siteId]);
+  if (!value || !saved) return null;
+  const a = value.analytics;
+  const setA = (changes: Partial<Analytics>) => setValue({ ...value, analytics: { ...a, ...changes } });
+  return (
+    <div class="card form-card settings-card">
+      <h2>Publishing</h2>
+      {save.error && <Notice tone="error">{save.error}</Notice>}
+      <div class="field">
+        <label for="site-url">Site address</label>
+        <input id="site-url" value={value.url} placeholder="https://example.com" spellcheck={false} aria-describedby="site-url-hint"
+               onInput={(e) => setValue({ ...value, url: e.currentTarget.value })} />
+        <small class="hint" id="site-url-hint">Used for the sitemap, feeds and links shared on social media.</small>
+      </div>
+      <div class="field">
+        <span>Share image</span>
+        <div class="file-input">
+          {value.shareImage ? <img class="share-thumb" src={api.mediaUrl(siteId, value.shareImage)} alt="" /> : <span class="muted small">None</span>}
+          <button type="button" class="btn btn--small" onClick={() => setPicking(true)}>Choose…</button>
+          {value.shareImage && <button type="button" class="btn btn--small" onClick={() => setValue({ ...value, shareImage: '' })}>Remove</button>}
+        </div>
+        <small class="hint">Shown when a page is shared and has no image of its own. 1200 × 630 works best.</small>
+      </div>
+      {picking && <MediaPicker siteId={siteId} current={value.shareImage} onClose={() => setPicking(false)}
+                               onPick={(m) => setValue({ ...value, shareImage: m.path })} />}
+      <label class="field">
+        <span>Visitor statistics</span>
+        <select value={a.provider} onChange={(e) => setValue({ ...value, analytics: { provider: e.currentTarget.value as Analytics['provider'] } })}>
+          <option value="none">None</option>
+          <option value="goatcounter">GoatCounter</option>
+          <option value="plausible">Plausible</option>
+          <option value="umami">Umami</option>
+        </select>
+      </label>
+      {a.provider === 'goatcounter' && (
+        <label class="field"><span>GoatCounter address</span>
+          <input value={a.endpoint ?? ''} placeholder="https://stats.example.com" onInput={(e) => setA({ endpoint: e.currentTarget.value })} /></label>
+      )}
+      {a.provider === 'plausible' && (
+        <div class="form-grid">
+          <label class="field"><span>Domain</span><input value={a.domain ?? ''} placeholder="example.com" onInput={(e) => setA({ domain: e.currentTarget.value })} /></label>
+          <label class="field"><span>Script address</span><input value={a.script ?? ''} placeholder="https://plausible.io/js/script.js" onInput={(e) => setA({ script: e.currentTarget.value })} /></label>
+        </div>
+      )}
+      {a.provider === 'umami' && (
+        <div class="form-grid">
+          <label class="field"><span>Script address</span><input value={a.script ?? ''} placeholder="https://umami.example.com/script.js" onInput={(e) => setA({ script: e.currentTarget.value })} /></label>
+          <label class="field"><span>Website id</span><input value={a.website ?? ''} onInput={(e) => setA({ website: e.currentTarget.value })} /></label>
+        </div>
+      )}
+      {a.provider !== 'none' && <p class="hint">Added to published pages only, never to the editor's preview.</p>}
+      <SaveBar {...save} dirty={JSON.stringify(value) !== JSON.stringify(saved)}
+               onSave={() => void save.run(async () => { const p = await api.savePublishing(siteId, value); setSaved(p); setValue(p); })} />
     </div>
   );
 }

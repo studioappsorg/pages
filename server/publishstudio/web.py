@@ -13,7 +13,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from .config import Settings
 
 router = APIRouter(include_in_schema=False)
-_RESERVED = ("api/", "site/", "dl/")
+_RESERVED = ("api/", "site/", "dl/", "published/")
 
 _NOT_BUILT = """<!doctype html><meta charset="utf-8"><title>PublishStudio</title>
 <p style="font:16px system-ui;margin:3em">The PublishStudio API is running, but the web app hasn't been built.

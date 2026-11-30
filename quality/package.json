@@ -1,0 +1,9 @@
+{
+  "name": "publishstudio-quality",
+  "private": true,
+  "description": "Lighthouse and axe checks of a published sample site (see check_site.py)",
+  "devDependencies": {
+    "axe-core": "^4.10.0",
+    "lighthouse": "^12.0.0"
+  }
+}

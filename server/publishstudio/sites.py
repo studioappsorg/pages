@@ -12,6 +12,7 @@ import shutil
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -172,6 +173,7 @@ def _page(row: sqlite3.Row) -> PageData:
         title=row["title"],
         seo=json.loads(row["seo"] or "{}"),
         item_template=bool(row["is_item_template"]),
+        status=row["status"],
     )
 
 
@@ -193,12 +195,15 @@ def load_collections(conn: sqlite3.Connection) -> list[CollectionData]:
 def load_site(settings: Settings, site_id: str) -> SiteData:
     with site_db(settings, site_id) as conn:
         site = conn.execute("SELECT name, theme, globals, settings FROM site").fetchone()
-        pages = conn.execute("SELECT id, slug, title, seo, is_item_template FROM pages ORDER BY sort, title").fetchall()
+        pages = conn.execute(
+            "SELECT id, slug, title, seo, is_item_template, status FROM pages ORDER BY sort, title"
+        ).fetchall()
         library = media_lookup(conn)
         collections = load_collections(conn)
     if site is None:
         raise NotFound(site_id)
     settings_json = json.loads(site["settings"] or "{}")
+    library = {**template_images(assets_dir(settings, site_id)), **library}
     return SiteData(
         name=site["name"],
         theme=json.loads(site["theme"] or "{}"),
@@ -218,6 +223,30 @@ def media_lookup(conn: sqlite3.Connection) -> dict[str, dict[str, Any]]:
                     "pages": r["pages"]}
         for r in rows
     }  # fmt: skip
+
+
+@lru_cache(maxsize=4096)
+def _image_size(path: str, mtime: float) -> tuple[int, int] | None:
+    from PIL import Image
+
+    try:
+        with Image.open(path) as im:
+            return im.width, im.height
+    except OSError:
+        return None
+
+
+def template_images(folder: Path) -> dict[str, dict[str, Any]]:
+    """The sizes of a template's own images (assets/…), so pages can reserve their space."""
+    out: dict[str, dict[str, Any]] = {}
+    for path in folder.rglob("*") if folder.is_dir() else []:
+        if path.suffix.lower() in {".webp", ".png", ".jpg", ".jpeg", ".gif", ".avif"} and path.is_file():
+            size = _image_size(str(path), path.stat().st_mtime)
+            if size:
+                rel = "assets/" + path.relative_to(folder).as_posix()
+                out[rel] = {"path": rel, "width": size[0], "height": size[1], "alt": "", "variants": [],
+                            "mime": "image/*", "size": path.stat().st_size, "pages": None}  # fmt: skip
+    return out
 
 
 def media_dir(settings: Settings, site_id: str) -> Path:

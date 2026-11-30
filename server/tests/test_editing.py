@@ -46,7 +46,7 @@ def test_add_edit_move_copy_and_delete_sections(client: TestClient, site_id: str
     pages = f"/api/v1/sites/{site_id}/pages"
     secs = f"/api/v1/sites/{site_id}/sections"
     about = _page(client, site_id, "about")
-    assert len(about["sections"]) == 3
+    assert len(about["sections"]) == 4
 
     r = client.post(f"{pages}/about/sections", json={"component": "core/hero", "variant": "centered", "position": 1})
     assert r.status_code == 201
@@ -75,7 +75,7 @@ def test_add_edit_move_copy_and_delete_sections(client: TestClient, site_id: str
     assert _page(client, site_id, "home")["sections"][-1]["id"] == to_home["id"]
 
     assert client.delete(f"{secs}/{copied['id']}").status_code == 204
-    assert len(_page(client, site_id, "about")["sections"]) == 4
+    assert len(_page(client, site_id, "about")["sections"]) == 5
 
 
 def test_huge_values_are_refused(client: TestClient, site_id: str) -> None:

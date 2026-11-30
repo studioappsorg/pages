@@ -266,6 +266,33 @@ export interface Preset {
   variant: string | null;
 }
 
+export interface Analytics {
+  provider: 'none' | 'goatcounter' | 'plausible' | 'umami';
+  endpoint?: string;
+  domain?: string;
+  script?: string;
+  website?: string;
+}
+
+export interface Publishing {
+  url: string;
+  shareImage: string;
+  analytics: Analytics;
+}
+
+export interface PublishResult {
+  id: string;
+  started_at: string;
+  finished_at: string;
+  by: string;
+  pages: number;
+  items: number;
+  written: number;
+  unchanged: number;
+  removed: number;
+  warnings: string[];
+}
+
 export interface Health {
   status: string;
   version: string;
@@ -406,6 +433,12 @@ export const api = {
   deleteItem: (site: string, id: string) => send<void>('DELETE', `/sites/${enc(site)}/items/${enc(id)}`),
   previewItem: (site: string, body: { collection: string; values: Values; slug: string; published_at: string | null; item_id: string }) =>
     send<string>('POST', `/sites/${enc(site)}/preview/item`, body),
+
+  publishing: (site: string) => get<Publishing>(`/sites/${enc(site)}/publishing`),
+  savePublishing: (site: string, value: Publishing) => send<Publishing>('PUT', `/sites/${enc(site)}/publishing`, { value }),
+  publish: (site: string) => send<PublishResult>('POST', `/sites/${enc(site)}/publish`),
+  publishHistory: (site: string) => get<PublishResult[]>(`/sites/${enc(site)}/publish/history`),
+  publishedUrl: (site: string) => `${BASE}/published/${enc(site)}/`,
 
   mediaUrl: (site: string, path: string) => `${BASE}/site/${enc(site)}/${path}`,
   siteUrl: (site: string, slug: string) => `${BASE}/site/${enc(site)}${slug === '/' ? '/' : slug}`,

@@ -269,7 +269,7 @@ def test_export_round_trip(client: TestClient, settings: Settings, site_id: str)
         data = json.loads(zf.read("template.json"))
     assert {"template.json", "screenshot.webp", "README.md", "assets/fonts/gelasio.woff2"} <= names
     assert f"assets/{upload['path']}" in names
-    assert data["derivedFrom"] == {"id": PRODUCT, "version": "0.2.0"}
+    assert data["derivedFrom"] == {"id": PRODUCT, "version": "0.2.1"}
     about = next(p for p in data["pages"] if p["id"] == "about")
     assert about["sections"][1]["values"]["image"] == f"assets/{upload['path']}"
     # It installs again as a template.

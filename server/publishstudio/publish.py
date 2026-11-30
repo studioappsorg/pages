@@ -1,0 +1,345 @@
+"""Publishing: the site as plain files, ready for any web server.
+
+Output goes to the site's `public/` folder:
+
+    index.html, features/index.html, …        every published page (drafts and item pages left out)
+    blog/my-post/index.html, …                every visible collection item
+    blog/feed.xml                             feeds (when the site's address is set)
+    assets/…, media/…                         the template's files and the media library
+    dl/<item>/index.html                      download links; the edge counts them on the way (0.8)
+    404.html, robots.txt, sitemap.xml
+
+Every address inside the pages is relative, so the folder works at a domain's root or in a
+sub-folder. Each publish renders everything (it's quick), but only writes files whose content
+changed and removes files nothing produces any more, so a sync or a CDN sees only real changes.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import html
+import json
+import re
+import shutil
+import sqlite3
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from .config import Settings
+from .db import now, site_folder, transaction
+from .editing import Conflict
+from .ids import new_id
+from .render.components import Library
+from .render.fields import safe_url
+from .render.items import CollectionData, rss, visible
+from .render.page import PageData, PublishInfo, SectionData, SiteData, render_page
+from .sites import assets_dir, load_sections, load_site, media_dir, site_db
+from .templates import site_library
+
+ANALYTICS = {"none", "goatcounter", "plausible", "umami"}
+_HTTPS = re.compile(r"^https://[A-Za-z0-9.-]+(?::\d{1,5})?(?:/[A-Za-z0-9._~/-]*)?$")
+_ORIGIN = re.compile(r"^https?://[A-Za-z0-9.-]+(?::\d{1,5})?$")
+_DOMAIN = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$")
+_UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+MANIFEST = ".publishstudio-manifest.json"
+
+
+# --------------------------------------------------------------------------- settings
+
+
+def normalise_settings(value: Any) -> dict[str, Any]:
+    """The site's publishing settings: its address, a share image, and analytics."""
+    if not isinstance(value, dict):
+        raise Conflict("Settings must be an object.")
+    url = str(value.get("url") or "").strip().rstrip("/")
+    if url and not _ORIGIN.match(url):
+        raise Conflict("The site's address looks like https://example.com (no path).")
+    share = safe_url(value.get("shareImage")) if value.get("shareImage") else ""
+    raw_analytics = value.get("analytics")
+    analytics_in: dict[str, Any] = raw_analytics if isinstance(raw_analytics, dict) else {}
+    provider = str(analytics_in.get("provider") or "none")
+    if provider not in ANALYTICS:
+        raise Conflict("Analytics is none, GoatCounter, Plausible or Umami.")
+    analytics: dict[str, str] = {"provider": provider}
+    if provider == "goatcounter":
+        endpoint = str(analytics_in.get("endpoint") or "").strip()
+        if not _HTTPS.match(endpoint):
+            raise Conflict("GoatCounter needs its address, like https://stats.example.com/count.")
+        analytics["endpoint"] = endpoint if endpoint.endswith("/count") else endpoint.rstrip("/") + "/count"
+    elif provider == "plausible":
+        domain = str(analytics_in.get("domain") or "").strip().lower()
+        script = str(analytics_in.get("script") or "https://plausible.io/js/script.js").strip()
+        if not _DOMAIN.match(domain) or not _HTTPS.match(script):
+            raise Conflict("Plausible needs the site's domain (example.com) and its script address.")
+        analytics |= {"domain": domain, "script": script}
+    elif provider == "umami":
+        script = str(analytics_in.get("script") or "").strip()
+        website = str(analytics_in.get("website") or "").strip().lower()
+        if not _HTTPS.match(script) or not _UUID.match(website):
+            raise Conflict("Umami needs its script address and the website id it gave you.")
+        analytics |= {"script": script, "website": website}
+    return {"url": url, "shareImage": share, "analytics": analytics}
+
+
+def analytics_snippet(settings_json: dict[str, Any]) -> str:
+    a = settings_json.get("analytics") or {}
+    esc = html.escape
+    if a.get("provider") == "goatcounter":
+        endpoint = a["endpoint"]
+        script = endpoint.rsplit("/", 1)[0] + "/count.js"
+        return f'<script data-goatcounter="{esc(endpoint)}" async src="{esc(script)}"></script>'
+    if a.get("provider") == "plausible":
+        return f'<script defer data-domain="{esc(a["domain"])}" src="{esc(a["script"])}"></script>'
+    if a.get("provider") == "umami":
+        return f'<script defer src="{esc(a["script"])}" data-website-id="{esc(a["website"])}"></script>'
+    return ""
+
+
+def read_settings(conn: sqlite3.Connection) -> dict[str, Any]:
+    raw = json.loads(conn.execute("SELECT settings FROM site").fetchone()["settings"] or "{}")
+    publishing = raw.get("publishing") or {}
+    return {"url": publishing.get("url", ""), "shareImage": publishing.get("shareImage", ""),
+            "analytics": publishing.get("analytics") or {"provider": "none"}}  # fmt: skip
+
+
+def save_settings(conn: sqlite3.Connection, value: Any) -> dict[str, Any]:
+    clean = normalise_settings(value)
+    with transaction(conn):
+        raw = json.loads(conn.execute("SELECT settings FROM site").fetchone()["settings"] or "{}")
+        raw["publishing"] = clean
+        conn.execute("UPDATE site SET settings = ?, updated_at = ?", (json.dumps(raw), now()))
+    return clean
+
+
+# --------------------------------------------------------------------------- building
+
+
+@dataclass(slots=True)
+class Report:
+    pages: int = 0
+    items: int = 0
+    written: int = 0
+    unchanged: int = 0
+    removed: int = 0
+    warnings: list[str] = field(default_factory=list)
+
+    def as_dict(self) -> dict[str, Any]:
+        return {"pages": self.pages, "items": self.items, "written": self.written, "unchanged": self.unchanged,
+                "removed": self.removed, "warnings": self.warnings}  # fmt: skip
+
+
+def public_dir(settings: Settings, site_id: str) -> Path:
+    return site_folder(settings, site_id) / "public"
+
+
+class _Writer:
+    """Writes files only when their content changed, and remembers what it wrote."""
+
+    def __init__(self, root: Path, report: Report) -> None:
+        self.root = root
+        self.report = report
+        self.produced: set[str] = set()
+
+    def text(self, rel: str, content: str) -> None:
+        self.bytes(rel, content.encode())
+
+    def bytes(self, rel: str, data: bytes) -> None:
+        self.produced.add(rel)
+        target = self.root / rel
+        if target.is_file() and _same(target, data):
+            self.report.unchanged += 1
+            return
+        target.parent.mkdir(parents=True, exist_ok=True)
+        temp = target.with_name(f".{target.name}.tmp")
+        temp.write_bytes(data)
+        temp.replace(target)  # atomic: a visitor never gets half a file
+        self.report.written += 1
+
+    def copy(self, rel: str, source: Path) -> None:
+        self.produced.add(rel)
+        target = self.root / rel
+        if target.is_file() and target.stat().st_size == source.stat().st_size and _same(target, source.read_bytes()):
+            self.report.unchanged += 1
+            return
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, target)
+        self.report.written += 1
+
+    def remove_stale(self) -> None:
+        for path in sorted(self.root.rglob("*"), reverse=True):
+            rel = path.relative_to(self.root).as_posix()
+            if path.is_file() and rel not in self.produced and rel != MANIFEST:
+                path.unlink()
+                self.report.removed += 1
+            elif path.is_dir() and not any(path.iterdir()):
+                path.rmdir()
+
+
+def _same(path: Path, data: bytes) -> bool:
+    return hashlib.sha256(path.read_bytes()).digest() == hashlib.sha256(data).digest()
+
+
+def _page_file(path: str) -> str:
+    clean = path.strip("/")
+    return f"{clean}/index.html" if clean else "index.html"
+
+
+def _not_found_page(site: SiteData, library: Library, sections_of: Any) -> tuple[PageData, list[SectionData]]:
+    """The site's own /404 page if it has one; otherwise one built from the home page's frame."""
+    own = next((p for p in site.pages if p.slug == "/404"), None)
+    if own:
+        return own, sections_of(own.id)
+    home = next((p for p in site.pages if p.slug == "/"), None)
+    frame = sections_of(home.id) if home else []
+    top = [s for s in frame if (c := library.get(s.component_id)) and c.placement == "header"]
+    bottom = [s for s in frame if (c := library.get(s.component_id)) and c.placement == "footer"]
+    middle = [
+        SectionData(
+            "nf1", "core/page-header", {"heading": "Page not found", "text": "There's nothing at this address."}
+        ),
+        SectionData(
+            "nf2",
+            "core/buttons",
+            {"align": "left", "buttons": [{"label": "Go to the home page", "link": "/", "style": "primary"}]},
+        ),
+    ]
+    return PageData("404", "/404", "Page not found", {"noindex": True}), [*top, *middle, *bottom]
+
+
+def build(settings: Settings, site_id: str, core: Library) -> Report:
+    report = Report()
+    site = load_site(settings, site_id)
+    with site_db(settings, site_id) as conn:
+        library = site_library(conn, core)
+        publishing = read_settings(conn)
+    origin = publishing["url"]
+    analytics = analytics_snippet(publishing)
+    if not origin:
+        report.warnings.append("Set the site's address in Settings → Site to get a sitemap, feeds and share links.")
+
+    out = public_dir(settings, site_id)
+    out.mkdir(parents=True, exist_ok=True)
+    writer = _Writer(out, report)
+    sections_cache: dict[str, list[SectionData]] = {}
+
+    def sections_of(page_id: str) -> list[SectionData]:
+        if page_id not in sections_cache:
+            sections_cache[page_id] = load_sections(settings, site_id, page_id)
+        return sections_cache[page_id]
+
+    def info(path: str) -> PublishInfo:
+        return PublishInfo(origin=origin, path=path, analytics=analytics, share_image=publishing["shareImage"])
+
+    addresses: list[tuple[str, str | None]] = []  # for the sitemap: (path, last modified)
+
+    for page in site.pages:
+        if page.item_template or page.status != "published" or page.slug == "/404":
+            continue
+        writer.text(
+            _page_file(page.slug), render_page(site, page, sections_of(page.id), library, publish=info(page.slug))
+        )
+        report.pages += 1
+        if not page.seo.get("noindex"):
+            addresses.append((page.slug, None))
+
+    for collection in site.collections:
+        item_page = next((p for p in site.pages if p.id == collection.item_page), None)
+        if item_page is None:
+            report.warnings.append(f"{collection.name} has no item page, so its items weren't published.")
+            continue
+        for item in visible(collection):
+            path = collection.item_url(item)
+            html_text = render_page(site, item_page, sections_of(item_page.id), library, item=item, publish=info(path))
+            writer.text(_page_file(path), html_text)
+            report.items += 1
+            addresses.append((path, item.published_at))
+            _download_stub(writer, collection, item)
+        if collection.feed and origin:
+            name = str(site.globals.get("siteName") or site.name)
+            feed = rss(
+                name, str(site.globals.get("description") or ""), collection, origin, _absolute(origin), site.media
+            )
+            writer.text(f"{collection.path.strip('/')}/feed.xml", feed)
+
+    nf_page, nf_sections = _not_found_page(site, library, sections_of)
+    # 404.html is served for any missing address, so its links are absolute from the site's root.
+    writer.text("404.html", render_page(site, nf_page, nf_sections, library, base="",
+                                        publish=PublishInfo(origin, "/", analytics, publishing["shareImage"]))
+                .replace('href="./', 'href="/').replace('src="./', 'src="/').replace('url("./', 'url("/'))  # fmt: skip
+
+    for folder, prefix in ((assets_dir(settings, site_id), "assets"), (media_dir(settings, site_id), "media")):
+        for file in sorted(folder.rglob("*")) if folder.is_dir() else []:
+            if file.is_file() and not file.name.startswith("."):
+                writer.copy(f"{prefix}/{file.relative_to(folder).as_posix()}", file)
+
+    sitemap_line = ""
+    if origin:
+        entries = "".join(
+            f"<url><loc>{html.escape(origin + (p if p.endswith('/') else p + '/'))}</loc>"
+            + (f"<lastmod>{d[:10]}</lastmod>" if d else "")
+            + "</url>"
+            for p, d in addresses
+        )
+        writer.text(
+            "sitemap.xml",
+            '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+            + entries.replace(f"{origin}//", f"{origin}/")
+            + "</urlset>\n",
+        )
+        sitemap_line = f"\nSitemap: {origin}/sitemap.xml"
+    writer.text("robots.txt", f"User-agent: *\nAllow: /{sitemap_line}\n")
+
+    writer.remove_stale()
+    (out / MANIFEST).write_text(json.dumps(sorted(writer.produced)), encoding="utf-8")
+    return report
+
+
+def _absolute(origin: str) -> Any:
+    def resolve(url: str) -> str:
+        if url.startswith(("http://", "https://")):
+            return url
+        return f"{origin}/{url.lstrip('/')}" + ("" if "." in url.rsplit("/", 1)[-1] or url.endswith("/") else "/")
+
+    return resolve
+
+
+def _download_stub(writer: _Writer, collection: CollectionData, item: Any) -> None:
+    """dl/<item>/index.html: sends the visitor on to the file. On a server with the edge in front,
+    the edge counts the download first (0.8); without it, the file still downloads."""
+    file_field = next((f["key"] for f in collection.fields if f["type"] == "file"), None)
+    path = str(item.values.get(file_field) or "") if file_field else ""
+    if not path.startswith("media/files/"):
+        return
+    target = "../../" + path
+    writer.text(
+        f"dl/{item.id}/index.html",
+        f'<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex">'
+        f'<meta http-equiv="refresh" content="0; url={html.escape(target)}">'
+        f'<title>Downloading…</title><p><a href="{html.escape(target)}">Download the file</a></p>',
+    )
+
+
+# --------------------------------------------------------------------------- history
+
+
+def record(conn: sqlite3.Connection, user: str, report: Report, started: str) -> dict[str, Any]:
+    entry = {"id": new_id("pub", 10), "started_at": started, "finished_at": now(), "by": user} | report.as_dict()
+    with transaction(conn):
+        raw = json.loads(conn.execute("SELECT settings FROM site").fetchone()["settings"] or "{}")
+        raw["publishHistory"] = [entry, *(raw.get("publishHistory") or [])][:20]
+        conn.execute("UPDATE site SET settings = ?", (json.dumps(raw),))
+    return entry
+
+
+def history(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+    raw = json.loads(conn.execute("SELECT settings FROM site").fetchone()["settings"] or "{}")
+    return list(raw.get("publishHistory") or [])
+
+
+def publish(settings: Settings, site_id: str, core: Library, user: str) -> dict[str, Any]:
+    started = datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+    report = build(settings, site_id, core)
+    with site_db(settings, site_id) as conn:
+        return record(conn, user, report, started)
