@@ -1,4 +1,4 @@
-# PublishStudio — Design Doc (draft v0.8)
+# PublishStudio — Design Doc (draft v0.9)
 
 *StudioApps.org PublishStudio · install path `/publish`*
 
@@ -474,26 +474,36 @@ All under `/api/v1`, JSON, cookie session plus CSRF for the SPA, and bearer toke
 | Domains | `GET/PUT /sites/{site}/domain` **O** · `POST …/domain/check` |
 | Analytics setting | `GET/PUT /sites/{site}/analytics` **O** |
 | Downloads | `GET /dl/{item}` (public: count, then 302 to the static file) · `GET /sites/{site}/downloads` (counts) |
-| Integrations | `GET /integrations` (which Studio apps are reachable) · `GET /integrations/formstudio/forms` · `GET /integrations/mailstudio/lists` |
+| Integrations | `GET /sites/{site}/integrations` (address, whether a key is saved, last check; never the key) · `PUT /sites/{site}/integrations/{app}` **O** (`{url, key?}`, then checks) · `POST …/integrations/{app}/check` **O** · `GET …/integrations/formstudio/forms` · `GET …/integrations/mailstudio/lists` |
 | Health | `GET /health` (public, returns only `{status, version}`; no user data, learnt from ephemeralREST) |
 
 ---
 
-## 16. FormStudio contract
+## 16. FormStudio and MailStudio contract
 
-The astrologystudio.online launch depends on this, so it is fixed now. PublishStudio expects these from FormStudio (versions compatible with FormStudio 1.x, added to its `docs/integrations.md`):
+The astrologystudio.online launch depends on this. Full details are in `docs/integrations.md`.
 
-| Need | FormStudio endpoint |
+**Connecting (per site, owners):** *Settings → Studio Apps* takes each app's address and an API key made in that app (read access is enough). PublishStudio checks it with `GET /api/v1/me`. The key stays on the server: it is never sent back to the browser, never exported with a template and never written into a published page. With StudioHub (0.8) the hub sets the connection up instead.
+
+**Decided in 0.7: FormStudio forms are embedded in FormStudio's own frame** (open question 4). PublishStudio renders an `<iframe>` of `<FormStudio>/f/<slug>?embed=1`, plus a few lines of first-party script that let the frame grow to fit the form (FormStudio posts its height; only messages from that frame and FormStudio's origin are listened to), and a plain link to the form's own page. This uses what FormStudio 1.0 already offers, so nothing waits on FormStudio. It also means:
+
+- FormStudio keeps everything it already does well: steps, conditions, file uploads, captcha challenges, field errors and its timing token, which a static copy baked into a page would let expire.
+- Changes to a form show on the site at once, with no republish and no change notifications.
+- Without JavaScript the frame still shows the whole form at its starting height.
+
+The cost is that the form uses FormStudio's theme rather than the site's. Matching it is left to the form's theme in FormStudio for now.
+
+**Later: native rendering.** Drawing a form directly in the site's theme needs three additions in FormStudio. PublishStudio would then use them for simple forms and keep the frame for the rest:
+
+| Need | FormStudio endpoint (to add) |
 |---|---|
-| List forms the site can embed | `GET /api/v1/forms?status=published` → `[{id, slug, title, updated_at}]` |
-| Get a form's definition to render | `GET /api/v1/forms/{id}/schema` → fields (key, type, label, required, options, help, validation), steps, submit label, success message, consent text, spam settings |
-| Submit | `POST /f/{slug}` (FormStudio's public hosted-form endpoint). Accepts `application/x-www-form-urlencoded` and `multipart/form-data` (file uploads), and honours a `_redirect` field for no-JS success pages |
-| Spam protection | Honeypot field name and a signed, time-stamped form token from the schema, so FormStudio can reject bots and replays without a third-party captcha |
-| Change notification | Webhook or poll: `GET /api/v1/forms?updated_since=…`, so PublishStudio republishes pages whose embedded form changed |
+| A form's definition to render | `GET /api/v1/forms/{id}/schema` → fields, submit label, consent text, honeypot name |
+| A fresh timing token when the page loads | `GET /f/{slug}/token` (CORS for the site's origin) |
+| Submit in place and show field errors | CORS on `POST /f/{slug}` with `Accept: application/json`, and `_redirect` for no-JS thank-you pages on the site |
 
-**How the embed works (proposed, open question 4):** at publish time, PublishStudio fetches the schema and renders the form as plain HTML in the site's theme, with the `action` pointing at FormStudio's `/f/{slug}`. Without JavaScript it posts and redirects to a thank-you page. With JavaScript, a 2 KB script submits in place and shows field errors returned by FormStudio. Multistep forms and file uploads use the same script, with the no-JS fallback being a single long page.
+**MailStudio signup (works today).** The *Newsletter signup* section is a plain HTML form in the site's own theme. It posts to MailStudio's public signup address, `<MailStudio>/a/<account>/f/<list>`, with `email`, optional `first_name`/`last_name`, and MailStudio's honeypot field `website`. MailStudio handles double opt-in, rate limits and suppressions. Afterwards people see MailStudio's thank-you page, or the page set in the list's signup settings. The list picker warns when a list's signup form is switched off.
 
-Auth between the apps: a service token set up by StudioHub, or pasted in *Settings → Integrations* on standalone installs.
+Without an app connected, its section is left out of the palette. Sections already on a page publish nothing, and the editor's preview says what's missing.
 
 ---
 
@@ -509,7 +519,7 @@ Each iteration ends with passing tests, a tagged release, a zip and a short chan
 | 0.4 | Template format: zip import with validation and sanitising, export, Templates screen (cards, details, live preview, activate with section mapping), 1 starter template |
 | 0.5 | Collections: Blog preset (list/grid/article, categories, tags, video headers, RSS), custom collections (Guides with file field and download counts, Releases with timeline) |
 | 0.6 | Static publish (incremental, sitemap, robots, Open Graph, 404), analytics setting, dev site server, Lighthouse and accessibility checks in CI |
-| 0.7 | FormStudio embed (§16) and MailStudio signup embed. FormStudio's schema endpoint and form token are added in FormStudio at the same time |
+| 0.7 | Studio Apps connections; FormStudio form embed (FormStudio's frame, fits itself) and MailStudio signup (native, in the site's theme), §16 |
 | 0.8 | Installer, Docker image on GHCR, shared Caddy edge with custom domains, CLI, backup/restore, StudioHub listing, tab and sign-in |
 | 0.9 | *Product site* starter template: astrologystudio.online built in PublishStudio on a test server, with fixes from that |
 | 1.0 | astrologystudio.online live; 3 starter templates; docs (template format, component reference, user guide) |
@@ -522,4 +532,4 @@ Each iteration ends with passing tests, a tagged release, a zip and a short chan
 
 2. Should component versions in a site auto-upgrade on minor bumps, or always pin until the user opts in?
 3. Should "structure only" export keep component *default* text, or blank everything?
-4. Should the FormStudio form embed render server-side at publish (static HTML form posting to FormStudio) or as a small JS widget? Static is proposed: it works without JavaScript and matches the theme exactly.
+4. ~~Should the FormStudio form embed render server-side at publish or as a widget?~~ **Decided (0.7):** FormStudio's own frame for now, with native rendering later once FormStudio has the schema, token and CORS additions (§16).

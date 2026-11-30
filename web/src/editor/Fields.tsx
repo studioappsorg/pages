@@ -3,10 +3,10 @@
  * goes straight to `onValues`; the editor saves a moment later and the preview follows.
  */
 
-import { useState } from 'preact/hooks';
-import type { Asset, Component, Field, PageSummary, Section, Values } from '../api';
+import { useEffect, useState } from 'preact/hooks';
+import { api, type Asset, type Component, type Field, type PageSummary, type Section, type Values } from '../api';
 import { MediaPicker } from '../media/Picker';
-import { humanise } from '../ui';
+import { describe, humanise } from '../ui';
 
 export interface FieldContext {
   siteId: string;
@@ -176,6 +176,8 @@ function FieldInput({ field, value, onValue, ctx }: {
           <input id={id} type="date" value={text} onInput={(e) => onValue(e.currentTarget.value)} />
         </label>
       );
+    case 'studioRef':
+      return <StudioRefInput id={id} field={field} label={label} value={value} onValue={onValue} ctx={ctx} />;
     case 'color':
       return (
         <label class="field" for={id}>
@@ -195,12 +197,60 @@ function FieldInput({ field, value, onValue, ctx }: {
           ) : (
             <input id={id} value={text} onInput={(e) => onValue(e.currentTarget.value)} />
           )}
-          {field.type === 'studioRef' && (
-            <small class="hint">Picking these from a list arrives in a later version.</small>
-          )}
         </label>
       );
   }
+}
+
+interface Choice { id: string; label: string; note?: string; value: Values }
+
+/** A form (FormStudio) or mailing list (MailStudio), picked from what that app has. */
+function StudioRefInput({ id, field, label, value, onValue, ctx }: {
+  id: string; field: Field; label: string; value: unknown; onValue: (v: unknown) => void; ctx: FieldContext;
+}) {
+  const [choices, setChoices] = useState<Choice[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [round, setRound] = useState(0);
+  const picked = (value && typeof value === 'object' ? value : {}) as Record<string, string>;
+  const forms = field.app === 'formstudio';
+  const app = forms ? 'FormStudio' : 'MailStudio';
+
+  useEffect(() => {
+    setError(null);
+    const load: Promise<Choice[]> = forms
+      ? api.studioForms(ctx.siteId).then((all) => all.map((f) => ({ id: f.slug, label: f.title, value: { id: f.id, slug: f.slug, title: f.title } })))
+      : api.studioLists(ctx.siteId).then((all) => all.map((l) => ({
+          id: l.id, label: l.name, value: { id: l.id, name: l.name },
+          note: l.signupOpen ? (l.doubleOptIn ? 'confirm by email' : undefined) : 'signup form is off in MailStudio',
+        })));
+    load.then(setChoices, (e) => { setChoices([]); setError(describe(e)); });
+  }, [ctx.siteId, forms, round]);
+
+  const current = forms ? picked.slug ?? '' : picked.id ?? '';
+  const known = choices?.some((c) => c.id === current);
+  const chosen = choices?.find((c) => c.id === current);
+  return (
+    <div class="field">
+      <label for={id}>{label}</label>
+      <div class="studio-ref">
+        <select id={id} value={current} disabled={choices === null} aria-describedby={`${id}-hint`}
+                onChange={(e) => {
+                  const c = choices?.find((x) => x.id === e.currentTarget.value);
+                  onValue(c ? c.value : {});
+                }}>
+          <option value="">{choices === null ? 'Loading…' : choices.length ? `Choose ${forms ? 'a form' : 'a list'}…` : `No ${forms ? 'open forms' : 'lists'} in ${app}`}</option>
+          {current && !known && <option value={current}>{picked.title || picked.name || current} (not found in {app})</option>}
+          {(choices ?? []).map((c) => <option key={c.id} value={c.id}>{c.label}{c.note ? ` (${c.note})` : ''}</option>)}
+        </select>
+        <button type="button" class="btn btn--small" onClick={() => setRound((n) => n + 1)}>Refresh</button>
+      </div>
+      <small class="hint" id={`${id}-hint`}>
+        {error ?? (chosen?.note === 'signup form is off in MailStudio'
+          ? 'Switch on this list\'s signup form in MailStudio, or signups will be turned away.'
+          : field.help ?? '')}
+      </small>
+    </div>
+  );
 }
 
 function ImageInput({ id, label, value, onValue, ctx }: {

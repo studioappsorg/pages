@@ -15,7 +15,7 @@ from ..config import Settings
 from ..render.components import Library
 from ..render.page import render_page, url_resolver
 from .deps import library, settings
-from .sites import PAGE_CSP
+from .sites import page_csp
 
 router = APIRouter(tags=["templates"], dependencies=[Depends(current_user)])
 Cfg = Annotated[Settings, Depends(settings)]
@@ -95,9 +95,16 @@ def delete_template(tid: str, cfg: Cfg, _: Owner) -> None:
 
 @router.get("/sites/{site_id}/components")
 def site_components(site_id: str, cfg: Cfg, lib: Lib) -> list[dict[str, Any]]:
-    """The palette for this site: the core library plus the components its templates brought."""
+    """The palette for this site: the core library plus the components its templates brought.
+    Sections that embed another Studio app are marked unavailable until that app is connected
+    (the palette leaves them out; sections already on a page can still be edited)."""
+    connected = sites.load_site(cfg, site_id).apps
     with sites.site_db(cfg, site_id) as conn:
-        return [c.summary() for c in templates.site_library(conn, lib).all()]
+        return [
+            c.summary() | {"needs": needs, "available": all(app in connected for app in needs)}
+            for c in templates.site_library(conn, lib).all()
+            for needs in [sorted({f["app"] for f in c.fields if f["type"] == "studioRef"})]
+        ]
 
 
 @router.get("/sites/{site_id}/preview/template/{tid}", response_class=HTMLResponse)
@@ -114,7 +121,7 @@ def preview_with_template(site_id: str, tid: str, cfg: Cfg, lib: Lib, page: str 
     font_base = url_resolver(f"/api/v1/templates/{tid}/files")
     html = render_page(data, target, sites.load_sections(cfg, site_id, target.id), combined,
                        base=f"/site/{site_id}", theme_resolve=font_base)  # fmt: skip
-    return HTMLResponse(html, headers={"Content-Security-Policy": PAGE_CSP, "Cache-Control": "no-store"})
+    return HTMLResponse(html, headers={"Content-Security-Policy": page_csp(data), "Cache-Control": "no-store"})
 
 
 class TemplateRef(BaseModel):

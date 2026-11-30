@@ -66,6 +66,7 @@ img, video { max-width: 100%; height: auto; display: block; }
   text-decoration: none; border: 1px solid transparent;
   transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 }
+button.ps-btn { font-family: inherit; cursor: pointer; }
 .ps-btn--primary { background: var(--ps-accent); color: var(--ps-on-accent); }
 .ps-btn--primary:hover { background: color-mix(in oklab, var(--ps-accent), var(--ps-text) 14%); }
 .ps-btn--secondary { border-color: var(--ps-border); color: var(--ps-text); background: transparent; }

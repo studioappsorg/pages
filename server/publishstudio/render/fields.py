@@ -24,6 +24,9 @@ FIELD_TYPES = frozenset(
     }
 )  # fmt: skip
 
+STUDIO_APPS = frozenset({"formstudio", "mailstudio"})
+"""Apps a studioRef field can point into (BookingStudio joins when it has an embed)."""
+
 KEY = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
 
 # Rich text keeps ordinary writing: paragraphs, emphasis, lists, links, headings, quotes, code.
@@ -62,6 +65,8 @@ def check_fields(fields: Any, where: str = "fields") -> None:
             raise FieldError(f"{where}.{key}: a select needs options")
         if kind == "list":
             check_fields(f.get("fields"), f"{where}.{key}.fields")
+        if kind == "studioRef" and f.get("app") not in STUDIO_APPS:
+            raise FieldError(f"{where}.{key}: app must be one of {', '.join(sorted(STUDIO_APPS))}")
 
 
 def safe_url(value: Any, *, allow_relative: bool = True) -> str:
@@ -112,8 +117,14 @@ def _one(field: Mapping[str, Any], raw: Any, url: Callable[[str], str]) -> Any:
     kind = field["type"]
     if raw is None:
         raw = field.get("default")
-    if kind in ("text", "date", "collection", "studioRef"):
+    if kind in ("text", "date", "collection"):
         return "" if raw is None else str(raw)
+    if kind == "studioRef":
+        # What was picked in the other app: {"id", "slug", "title"} for a form, {"id", "name"} for a
+        # list. Turned into addresses when the page is rendered (render_section).
+        if isinstance(raw, Mapping):
+            return {k: str(raw[k])[:200] for k in ("id", "slug", "title", "name") if isinstance(raw.get(k), str)}
+        return {"id": str(raw)[:200]} if raw else {}
     if kind == "richtext":
         return sanitise_html(str(raw or ""))
     if kind == "markdown":

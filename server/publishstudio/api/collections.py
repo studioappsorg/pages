@@ -15,7 +15,7 @@ from ..render.components import Library
 from ..render.items import ItemData
 from ..render.page import render_page
 from .deps import library, settings
-from .sites import PAGE_CSP
+from .sites import page_csp
 
 router = APIRouter(tags=["collections"], dependencies=[Depends(current_user)])
 Cfg = Annotated[Settings, Depends(settings)]
@@ -133,4 +133,4 @@ def preview_item(site_id: str, body: ItemPreview, cfg: Cfg, lib: Lib) -> HTMLRes
         site_lib = templates.site_library(conn, lib)
     html = render_page(data, page, sites.load_sections(cfg, site_id, page.id), site_lib, base=f"/site/{site_id}",
                        item=item)  # fmt: skip
-    return HTMLResponse(html, headers={"Content-Security-Policy": PAGE_CSP, "Cache-Control": "no-store"})
+    return HTMLResponse(html, headers={"Content-Security-Policy": page_csp(data), "Cache-Control": "no-store"})

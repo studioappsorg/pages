@@ -1,6 +1,6 @@
 [project]
 name = "publishstudio"
-version = "0.6.0"
+version = "0.7.0"
 description = "Simple, elegant websites from templates and sections"
 readme = "README.md"
 license = "MIT"

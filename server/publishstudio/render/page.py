@@ -58,6 +58,8 @@ class SiteData:
     media: dict[str, dict[str, Any]] = field(default_factory=dict)
     """Library images and files by path ("media/med_….webp"): sizes, smaller copies, alt text."""
     collections: list[CollectionData] = field(default_factory=list)
+    apps: dict[str, dict[str, str]] = field(default_factory=dict)
+    """Connected Studio apps' public addresses: {"formstudio": {"url": …}, "mailstudio": {"url", "account"}}."""
 
     def collection(self, collection_id: str) -> CollectionData | None:
         return next((c for c in self.collections if c.id == collection_id), None)
@@ -170,6 +172,10 @@ def render_section(component: Component, section: SectionData, shared: Mapping[s
         values[f"{f['key']}Groups"] = groups(items)
         values[f"{f['key']}Name"] = collection.name
         values[f"{f['key']}Feed"] = resolve(collection.path + "/feed.xml") if collection.feed else ""
+    for f in component.fields:
+        if f["type"] == "studioRef":
+            picked = values.get(f["key"]) if isinstance(values.get(f["key"]), Mapping) else {}
+            values[f["key"]] = studio_ref(f["app"], picked, site.apps if site else {})
     variant = section.variant if section.variant in component.variants else None
     context = {k: v for k, v in shared.items() if not k.startswith("_")}
     inner = render(component.html, {**context, **values})
@@ -178,6 +184,46 @@ def render_section(component: Component, section: SectionData, shared: Mapping[s
     classes = f"ps-section {component.css_class}" + (f" ps-v-{variant}" if variant else "")
     sid = html.escape(section.id)
     return f'<div class="{classes}" id="s-{sid}" data-ps-section="{sid}">{inner}</div>'
+
+
+_REF = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
+
+
+def studio_ref(app: str, picked: Mapping[str, str], apps: Mapping[str, Mapping[str, str]]) -> dict[str, str] | str:
+    """A form or list picked in another Studio app → the public addresses a page needs, or "" when
+    the app isn't connected or nothing usable was picked (the section then shows nothing)."""
+    link = apps.get(app)
+    if not link:
+        return ""
+    base = link["url"].rstrip("/")
+    if app == "formstudio":
+        slug = picked.get("slug", "")
+        if not _REF.match(slug):
+            return ""
+        origin = "/".join(base.split("/")[:3])
+        page = f"{base}/f/{slug}"
+        return {"url": f"{page}?embed=1", "page": page, "origin": origin, "title": picked.get("title") or "Form"}
+    if app == "mailstudio":
+        list_id, account = picked.get("id", ""), link.get("account", "")
+        if not _REF.match(list_id):
+            return ""
+        prefix = f"/a/{account}" if _REF.match(account) else ""
+        return {"action": f"{base}{prefix}/f/{list_id}", "name": picked.get("name") or ""}
+    return ""
+
+
+# FormStudio's embedded page tells its frame how tall the form is, so there's never an inner
+# scrollbar; after sending, the top of the form is brought back into view. Only messages from the
+# frame itself, from FormStudio's own origin, are listened to.
+_FRAME_SCRIPT = (
+    "<script>addEventListener('message',function(e){var d=e.data||{};"
+    "document.querySelectorAll('iframe[data-ps-frame]').forEach(function(f){"
+    "if(f.contentWindow!==e.source||e.origin!==f.dataset.psFrame)return;"
+    "if(typeof d.height==='number'&&d.height>0&&d.height<20000)f.style.height=Math.ceil(d.height)+'px';"
+    "if(d.formstudio==='loaded'){f._n=(f._n||0)+1;if(f._n>1&&f.getBoundingClientRect().top<0)"
+    "f.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}"
+    "})});</script>"
+)
 
 
 _IMG = re.compile(r"<img\b[^>]*>")
@@ -297,6 +343,7 @@ def render_page(
         "home": resolve("/"),
         "year": datetime.now(UTC).year,
         "item": item_values,
+        "preview": publish is None,
         "_site": site,
     }
     shared["item"] = fill_globals(item_values, {**site.globals, **custom}) if item_values else {}
@@ -354,6 +401,8 @@ def render_page(
         "</main>",
         *footer,
     ]
+    if any("data-ps-frame=" in part for part in main):
+        body.append(_FRAME_SCRIPT)
     return (
         f'<!doctype html>\n<html lang="{html.escape(site.lang)}">\n<head>\n'
         + "\n".join(h for h in head if h)

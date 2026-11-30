@@ -1,0 +1,58 @@
+{
+  "id": "studio/signup",
+  "version": "1.0.0",
+  "name": "Newsletter signup",
+  "category": "Studio Apps",
+  "icon": "mail",
+  "fields": [
+    {
+      "key": "heading",
+      "type": "text",
+      "label": "Heading",
+      "default": "Get the newsletter"
+    },
+    {
+      "key": "intro",
+      "type": "text",
+      "label": "Introduction",
+      "multiline": true,
+      "default": "News and new releases, about once a month."
+    },
+    {
+      "key": "list",
+      "type": "studioRef",
+      "app": "mailstudio",
+      "label": "Mailing list",
+      "help": "A MailStudio list with its signup form switched on. After signing up, people see the thank-you page set for the list in MailStudio."
+    },
+    {
+      "key": "askName",
+      "type": "toggle",
+      "label": "Ask for their name",
+      "default": false
+    },
+    {
+      "key": "button",
+      "type": "text",
+      "label": "Button",
+      "default": "Subscribe"
+    },
+    {
+      "key": "note",
+      "type": "text",
+      "label": "Small print",
+      "default": "No spam. Unsubscribe any time."
+    },
+    {
+      "key": "style",
+      "type": "select",
+      "label": "Style",
+      "options": [
+        "band",
+        "plain"
+      ]
+    }
+  ],
+  "html": "<section class=\"signup signup--{{style}}\">\n  <div class=\"ps-container\">\n    <div class=\"signup__box\">\n      <div class=\"signup__text\">{{#if heading}}<h2>{{heading}}</h2>{{/if}}{{#if intro}}<p>{{intro}}</p>{{/if}}</div>\n      {{#if list}}<form class=\"signup__form\" method=\"post\" action=\"{{list.action}}\">\n        {{#if askName}}<div class=\"signup__names\"><label class=\"signup__field\"><span>First name</span><input name=\"first_name\" autocomplete=\"given-name\" maxlength=\"100\"></label><label class=\"signup__field\"><span>Last name</span><input name=\"last_name\" autocomplete=\"family-name\" maxlength=\"100\"></label></div>{{/if}}\n        <div class=\"signup__row\"><label class=\"signup__field\"><span>Email</span><input type=\"email\" name=\"email\" required autocomplete=\"email\" maxlength=\"200\"></label><button class=\"ps-btn ps-btn--primary\" type=\"submit\">{{button}}</button></div>\n        <div class=\"signup__hp\" aria-hidden=\"true\"><label>Leave this empty<input name=\"website\" tabindex=\"-1\" autocomplete=\"off\"></label></div>\n        {{#if note}}<p class=\"signup__note\">{{note}}</p>{{/if}}\n      </form>{{else}}{{#if preview}}<p class=\"signup__empty\">Choose a MailStudio list for this section.</p>{{/if}}{{/if}}\n    </div>\n  </div>\n</section>",
+  "css": "& .signup { padding-block: var(--ps-space-l); }\n& .signup__box { display: grid; gap: var(--ps-space-m); align-items: end; }\n& .signup--band .signup__box { padding: var(--ps-space-l) var(--ps-gutter); border-radius: calc(var(--ps-radius) * 1.5); background: var(--ps-surface); border: 1px solid var(--ps-border); }\n@media (min-width: 52rem) { & .signup__box { grid-template-columns: 1fr 1.1fr; } }\n& .signup__text p { margin-top: 0.5em; color: var(--ps-muted); }\n& .signup__form { display: grid; gap: var(--ps-space-s); }\n& .signup__names { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ps-space-s); }\n& .signup__row { display: flex; flex-wrap: wrap; gap: var(--ps-space-s); align-items: end; }\n& .signup__row .signup__field { flex: 1 1 14rem; }\n& .signup__field { display: grid; gap: 0.3rem; font-size: var(--ps-step--1); font-weight: 600; }\n& .signup__field input { font: inherit; font-size: var(--ps-step-0); font-weight: 400; padding: 0.7rem 0.85rem; border: 1px solid var(--ps-border); border-radius: var(--ps-radius); background: var(--ps-bg); color: var(--ps-text); }\n& .signup__field input:focus-visible { outline: 3px solid color-mix(in oklab, var(--ps-accent) 45%, transparent); outline-offset: 1px; border-color: var(--ps-accent); }\n& .signup__row .ps-btn { min-height: 2.9rem; }\n& .signup__hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }\n& .signup__note { font-size: var(--ps-step--1); color: var(--ps-muted); }\n& .signup__empty { padding: var(--ps-space-m); border: 1px dashed var(--ps-border); border-radius: var(--ps-radius); color: var(--ps-muted); text-align: center; }\n@media (max-width: 30rem) { & .signup__names { grid-template-columns: 1fr; } }"
+}

@@ -14,7 +14,7 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Resp
 
 from . import sites, templates
 from .api.deps import library, settings
-from .api.sites import PAGE_CSP
+from .api.sites import page_csp
 from .auth import current_user
 from .collections import count_download
 from .config import Settings
@@ -93,4 +93,4 @@ def page(site_id: str, cfg: Cfg, lib: Lib, request: Request, path: str = "") -> 
         site_lib = templates.site_library(conn, lib)
     item = extra[1] if extra else None
     html = render_page(data, found, sites.load_sections(cfg, site_id, found.id), site_lib, base=base, item=item)
-    return HTMLResponse(html, headers={"Content-Security-Policy": PAGE_CSP, "Cache-Control": "no-store"})
+    return HTMLResponse(html, headers={"Content-Security-Policy": page_csp(data), "Cache-Control": "no-store"})

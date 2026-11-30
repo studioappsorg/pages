@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.7.0 — 30 November 2026
+
+Forms and newsletter signups, from FormStudio and MailStudio.
+
+- **Settings → Studio Apps** (owners): connect FormStudio and MailStudio with their address and an API key
+  (read access is enough). **Save and check** asks the app who the key belongs to and shows the answer.
+  Keys stay on the server: never shown again, never exported with a template, never in published pages.
+- **Form section:** pick a published FormStudio form from a list. It's shown in FormStudio's own frame,
+  which grows to fit the form (no inner scrollbar) and brings the form back into view after sending, with
+  a link to the form's own page underneath. Changes made in FormStudio show at once, without republishing.
+  Works with FormStudio 1.0 as it is.
+- **Newsletter signup section:** pick a MailStudio list. The form is plain HTML in the site's own theme
+  (email, optionally first and last name, MailStudio's hidden spam field), posting straight to the list's
+  signup address; MailStudio does the confirmation email, limits and consent records. Lists whose signup
+  form is switched off are marked in the picker. Band or plain style.
+- Sections for an app appear in the palette once it's connected. Disconnected, they publish nothing, and
+  the editor's preview says what's missing. The preview allows frames from the connected FormStudio only,
+  and still no scripts.
+- Buttons in sections now use the site's font.
+- Design doc: open question 4 decided (FormStudio's frame now; forms drawn in the site's theme once
+  FormStudio adds a schema endpoint, a token endpoint and CORS). New `docs/integrations.md`.
+- The quality check now includes a signup form. 132 tests, plus a browser run-through against stand-ins for
+  both apps: connect, add both sections, publish, the frame fitting the form, and a signup arriving.
+
 ## 0.6.0 — 30 November 2026
 
 Static publishing.

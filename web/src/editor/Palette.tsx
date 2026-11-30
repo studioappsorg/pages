@@ -13,7 +13,7 @@ export function Palette({ components, onAdd, presets = [], onAddPreset, onDelete
   onDeletePreset?: (preset: Preset) => void;
 }) {
   const groups = new Map<string, Component[]>();
-  for (const c of components) groups.set(c.category, [...(groups.get(c.category) ?? []), c]);
+  for (const c of components.filter((x) => x.available !== false)) groups.set(c.category, [...(groups.get(c.category) ?? []), c]);
   const rank = (name: string) => (ORDER.includes(name) ? ORDER.indexOf(name) : ORDER.length);
   const names = [...groups.keys()].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
   return (

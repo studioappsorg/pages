@@ -123,7 +123,22 @@ export interface Field {
   max?: number;
   multiline?: boolean;
   help?: string;
+  /** studioRef: which Studio app it points into. */
+  app?: StudioApp;
 }
+
+export type StudioApp = 'formstudio' | 'mailstudio';
+
+export interface Integration {
+  name: string;
+  url: string;
+  hasKey: boolean;
+  connected: boolean;
+  check: { ok: boolean; message: string; checkedAt: string } | null;
+}
+
+export interface StudioForm { id: string; slug: string; title: string }
+export interface StudioList { id: string; name: string; doubleOptIn: boolean; signupOpen: boolean }
 
 export interface Component {
   id: string;
@@ -135,6 +150,10 @@ export interface Component {
   variants: string[];
   source: string;
   placement: 'header' | 'main' | 'footer';
+  /** Studio apps this component embeds (site palette only). */
+  needs?: string[];
+  /** False until those apps are connected: the palette leaves it out. */
+  available?: boolean;
 }
 
 export interface Asset {
@@ -437,6 +456,12 @@ export const api = {
   publishing: (site: string) => get<Publishing>(`/sites/${enc(site)}/publishing`),
   savePublishing: (site: string, value: Publishing) => send<Publishing>('PUT', `/sites/${enc(site)}/publishing`, { value }),
   publish: (site: string) => send<PublishResult>('POST', `/sites/${enc(site)}/publish`),
+  integrations: (site: string) => get<Record<StudioApp, Integration>>(`/sites/${enc(site)}/integrations`),
+  saveIntegration: (site: string, app: StudioApp, value: { url: string; key?: string | null }) =>
+    send<Integration>('PUT', `/sites/${enc(site)}/integrations/${app}`, value),
+  checkIntegration: (site: string, app: StudioApp) => send<Integration>('POST', `/sites/${enc(site)}/integrations/${app}/check`),
+  studioForms: (site: string) => get<StudioForm[]>(`/sites/${enc(site)}/integrations/formstudio/forms`),
+  studioLists: (site: string) => get<StudioList[]>(`/sites/${enc(site)}/integrations/mailstudio/lists`),
   publishHistory: (site: string) => get<PublishResult[]>(`/sites/${enc(site)}/publish/history`),
   publishedUrl: (site: string) => `${BASE}/published/${enc(site)}/`,
 

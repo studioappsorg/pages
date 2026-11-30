@@ -10,10 +10,11 @@ everything you need and nothing you don't.
 
 The full design is in [docs/design.md](docs/design.md).
 
-> **Status: 0.6.0** — sign-in, the section editor, media, themes, site settings, templates,
-> collections (blog, guides with downloads, releases, your own) with RSS, and static publishing with a
-> Lighthouse and accessibility check in CI. FormStudio and MailStudio embeds arrive in 0.7. See the
-> iterations table in the design doc.
+> **Status: 0.7.0** — sign-in, the section editor, media, themes, site settings, templates,
+> collections (blog, guides with downloads, releases, your own) with RSS, static publishing with a
+> Lighthouse and accessibility check in CI, and FormStudio forms and MailStudio signups
+> ([docs/integrations.md](docs/integrations.md)). The installer, Docker image and custom domains arrive in
+> 0.8. See the iterations table in the design doc.
 
 ## Run it (VS Code, one press of play)
 

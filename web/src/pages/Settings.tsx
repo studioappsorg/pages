@@ -4,15 +4,15 @@
  */
 
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { api, type Analytics, type CustomField, type Globals, type NavItem, type PageSummary, type Publishing, type Theme } from '../api';
+import { api, type Integration, type StudioApp, type Analytics, type CustomField, type Globals, type NavItem, type PageSummary, type Publishing, type Theme } from '../api';
 import { MediaPicker } from '../media/Picker';
 import { oneOf, usePref } from '../prefs';
 import { useSession } from '../session';
 import { useCurrentSite } from '../site';
 import { describe, humanise, Notice } from '../ui';
 
-type Tab = 'site' | 'menu' | 'theme' | 'values';
-const isTab = oneOf<Tab>('site', 'menu', 'theme', 'values');
+type Tab = 'site' | 'menu' | 'theme' | 'values' | 'apps';
+const isTab = oneOf<Tab>('site', 'menu', 'theme', 'values', 'apps');
 
 export function Settings() {
   const { siteId, error } = useCurrentSite();
@@ -30,7 +30,7 @@ export function Settings() {
     api.pages(siteId).then(setPages, () => setPages([]));
   }, [siteId]);
 
-  const tabs: [Tab, string][] = [['site', 'Site'], ['menu', 'Menu'], ['theme', 'Theme'], ['values', 'Site values']];
+  const tabs: [Tab, string][] = [['site', 'Site'], ['menu', 'Menu'], ['theme', 'Theme'], ['values', 'Site values'], ['apps', 'Studio Apps']];
   return (
     <main class="content content--wide">
       <div class="page-header">
@@ -57,6 +57,7 @@ export function Settings() {
         <ValuesTab siteId={siteId} globals={globals} schema={schema} owner={owner}
                    onSaved={(g, s) => { setGlobals(g); setSchema(s); }} />
       )}
+      {siteId && tab === 'apps' && (owner ? <AppsTab siteId={siteId} /> : <OwnersOnly />)}
     </main>
   );
 }
@@ -461,6 +462,104 @@ function PublishingCard({ siteId }: { siteId: string }) {
       {a.provider !== 'none' && <p class="hint">Added to published pages only, never to the editor's preview.</p>}
       <SaveBar {...save} dirty={JSON.stringify(value) !== JSON.stringify(saved)}
                onSave={() => void save.run(async () => { const p = await api.savePublishing(siteId, value); setSaved(p); setValue(p); })} />
+    </div>
+  );
+}
+
+// --------------------------------------------------------------------------- Studio Apps
+
+const APP_TEXT: Record<StudioApp, { what: string; placeholder: string }> = {
+  formstudio: {
+    what: 'Adds the Form section: any published FormStudio form, shown on your page and kept up to date as you change it in FormStudio.',
+    placeholder: 'https://forms.example.com',
+  },
+  mailstudio: {
+    what: 'Adds the Newsletter signup section: a signup form in your site\'s own style that adds people to a MailStudio list.',
+    placeholder: 'https://mail.example.com',
+  },
+};
+
+function AppsTab({ siteId }: { siteId: string }) {
+  const [apps, setApps] = useState<Record<StudioApp, Integration> | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    api.integrations(siteId).then(setApps, (e) => setError(describe(e)));
+  }, [siteId]);
+  if (error) return <Notice tone="error">{error}</Notice>;
+  if (!apps) return null;
+  return (
+    <div class="settings-stack">
+      {(Object.keys(APP_TEXT) as StudioApp[]).map((app) => (
+        <AppCard key={app} siteId={siteId} app={app} saved={apps[app]}
+                 onSaved={(next) => setApps({ ...apps, [app]: next })} />
+      ))}
+      <p class="muted small settings-note">
+        API keys stay in PublishStudio: they're never shown again, never exported with a template and never put in
+        published pages. A key with read access is enough.
+      </p>
+    </div>
+  );
+}
+
+function AppCard({ siteId, app, saved, onSaved }: {
+  siteId: string; app: StudioApp; saved: Integration; onSaved: (next: Integration) => void;
+}) {
+  const [url, setUrl] = useState(saved.url);
+  const [key, setKey] = useState('');
+  const save = useSave();
+  const dirty = url.trim().replace(/\/+$/, '') !== saved.url || key.trim() !== '';
+  const check = saved.check;
+  const idBase = `app-${app}`;
+  return (
+    <div class="card form-card settings-card">
+      <h2>{saved.name}</h2>
+      <p class="muted">{APP_TEXT[app].what}</p>
+      {save.error && <Notice tone="error">{save.error}</Notice>}
+      <div class="field">
+        <label for={`${idBase}-url`}>Address</label>
+        <input id={`${idBase}-url`} value={url} placeholder={APP_TEXT[app].placeholder} spellcheck={false}
+               autocomplete="off" onInput={(e) => setUrl(e.currentTarget.value)} />
+      </div>
+      <div class="field">
+        <label for={`${idBase}-key`}>API key</label>
+        <input id={`${idBase}-key`} type="password" value={key} autocomplete="off" spellcheck={false}
+               placeholder={saved.hasKey ? 'Saved (type a new one to replace it)' : `Made in ${saved.name}`}
+               aria-describedby={`${idBase}-key-hint`} onInput={(e) => setKey(e.currentTarget.value)} />
+        <small class="hint" id={`${idBase}-key-hint`}>In {saved.name}, make an API key for this site. Read access is enough.</small>
+      </div>
+      {check && (
+        <p class={`app-status ${check.ok ? 'app-status--ok' : 'app-status--bad'}`} role="status">
+          <span aria-hidden="true">{check.ok ? '●' : '▲'}</span> {check.message}
+        </p>
+      )}
+      <div class="save-bar">
+        <button type="button" class="btn btn--primary" disabled={save.busy || !dirty || !url.trim()}
+                onClick={() => void save.run(async () => {
+                  const next = await api.saveIntegration(siteId, app, { url, key: key.trim() ? key.trim() : null });
+                  setKey('');
+                  setUrl(next.url);
+                  onSaved(next);
+                })}>
+          {save.busy ? 'Checking…' : 'Save and check'}
+        </button>
+        {saved.connected && !dirty && (
+          <button type="button" class="btn" disabled={save.busy}
+                  onClick={() => void save.run(async () => onSaved(await api.checkIntegration(siteId, app)))}>
+            Check again
+          </button>
+        )}
+        {saved.url && (
+          <button type="button" class="btn btn--danger" disabled={save.busy}
+                  onClick={() => void save.run(async () => {
+                    const next = await api.saveIntegration(siteId, app, { url: '' });
+                    setUrl('');
+                    setKey('');
+                    onSaved(next);
+                  })}>
+            Disconnect
+          </button>
+        )}
+      </div>
     </div>
   );
 }

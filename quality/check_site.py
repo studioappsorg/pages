@@ -73,6 +73,13 @@ def build_sample(data_dir: Path) -> Path:
             "title": "Getting started", "summary": "Everything to begin with.", "category": "Basics", "file": pdf["path"],
         }}).json()  # fmt: skip
         client.patch(f"{api}/items/{guide['id']}", json={"status": "published", "published_at": "2026-11-01"})
+        # A newsletter signup on the About page (MailStudio answers as it does today).
+        from publishstudio import integrations
+
+        integrations.fetch = lambda url, key: (200, {"name": "Website", "account_id": "acc_1"})
+        client.put(f"{api}/integrations/mailstudio", json={"url": "https://mail.lumen.example", "key": "k"})
+        signup = client.post(f"{api}/pages/about/sections", json={"component": "studio/signup", "position": 3}).json()
+        client.patch(f"{api}/sections/{signup['id']}", json={"values": {"list": {"id": "lst_1", "name": "News"}, "askName": True}})
         report = client.post(f"{api}/publish").json()
         print(f"Published {report['pages']} pages and {report['items']} items.")
     return data_dir / "sites" / site / "public"

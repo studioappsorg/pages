@@ -13,8 +13,9 @@ from pydantic import BaseModel, Field
 from .. import editing, sites, templates
 from ..auth import current_user
 from ..config import Settings
+from ..integrations import frame_origins
 from ..render.components import Component, Library
-from ..render.page import SectionData, render_page
+from ..render.page import SectionData, SiteData, render_page
 from ..render.theme import normalise_theme
 from .deps import library, settings
 
@@ -27,6 +28,14 @@ PAGE_CSP = (
     "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' https: data:; font-src 'self' https:; "
     "media-src 'self' https:; frame-ancestors 'self'; base-uri 'none'; form-action 'self' https:"
 )
+
+
+def page_csp(site: SiteData | None = None) -> str:
+    """The preview's policy: no scripts at all, and frames only from a connected FormStudio."""
+    frames = " ".join(frame_origins(site.apps)) if site else ""
+    return PAGE_CSP + (f"; frame-src {frames}" if frames else "")
+
+
 _IMAGE_TYPES = {"image/webp", "image/png", "image/jpeg", "image/gif", "image/avif", "image/svg+xml"}
 
 
@@ -270,8 +279,8 @@ class PreviewBody(BaseModel):
     """A theme to try out (the theme editor), instead of the saved one."""
 
 
-def _html(html: str) -> HTMLResponse:
-    return HTMLResponse(html, headers={"Content-Security-Policy": PAGE_CSP, "Cache-Control": "no-store"})
+def _html(html: str, site: SiteData) -> HTMLResponse:
+    return HTMLResponse(html, headers={"Content-Security-Policy": page_csp(site), "Cache-Control": "no-store"})
 
 
 @router.get("/sites/{site_id}/preview/{page_id}", response_class=HTMLResponse)
@@ -279,7 +288,7 @@ def preview(site_id: str, page_id: str, cfg: Cfg, lib: Lib) -> HTMLResponse:
     data = sites.load_site(cfg, site_id)
     page = sites.page_by_id(data, page_id)
     sections = sites.load_sections(cfg, site_id, page.id)
-    return _html(render_page(data, page, sections, _site_lib(cfg, site_id, lib), base=f"/site/{site_id}"))
+    return _html(render_page(data, page, sections, _site_lib(cfg, site_id, lib), base=f"/site/{site_id}"), data)
 
 
 @router.post("/sites/{site_id}/preview", response_class=HTMLResponse)
@@ -294,4 +303,4 @@ def preview_draft(site_id: str, body: PreviewBody, cfg: Cfg, lib: Lib) -> HTMLRe
         sections = sites.load_sections(cfg, site_id, page.id)
     else:
         sections = [SectionData(s.id, s.component, s.values, s.variant) for s in body.sections]
-    return _html(render_page(data, page, sections, _site_lib(cfg, site_id, lib), base=f"/site/{site_id}"))
+    return _html(render_page(data, page, sections, _site_lib(cfg, site_id, lib), base=f"/site/{site_id}"), data)

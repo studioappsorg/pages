@@ -535,3 +535,11 @@ button.image-input__thumb:hover { border-color: var(--ui-accent); }
 .publish__pop .btn { align-self: flex-start; }
 .settings-stack { display: flex; flex-direction: column; gap: 20px; }
 .share-thumb { width: 96px; height: 50px; object-fit: cover; border-radius: 6px; border: 1px solid var(--ui-border); }
+
+/* Studio Apps */
+.studio-ref { display: flex; gap: 8px; align-items: center; }
+.studio-ref select { flex: 1; min-width: 0; }
+.app-status { display: flex; gap: 8px; align-items: baseline; margin: 0; font-size: 14px; }
+.app-status--ok span { color: var(--ui-success, #2f7a4b); }
+.app-status--bad span { color: var(--ui-danger); }
+.settings-note { max-width: 60ch; }

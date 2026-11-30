@@ -193,6 +193,8 @@ def load_collections(conn: sqlite3.Connection) -> list[CollectionData]:
 
 
 def load_site(settings: Settings, site_id: str) -> SiteData:
+    from .integrations import render_links  # integrations → editing → sites
+
     with site_db(settings, site_id) as conn:
         site = conn.execute("SELECT name, theme, globals, settings FROM site").fetchone()
         pages = conn.execute(
@@ -210,6 +212,7 @@ def load_site(settings: Settings, site_id: str) -> SiteData:
         globals=json.loads(site["globals"] or "{}"),
         pages=[_page(p) for p in pages],
         globals_schema=list(settings_json.get("globals_schema") or []),
+        apps=render_links(settings_json),
         media=library,
         collections=collections,
     )
