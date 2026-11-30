@@ -102,9 +102,7 @@ def theme_css(theme: Mapping[str, Any] | None) -> str:
     fonts = theme.get("fonts") if isinstance(theme.get("fonts"), Mapping) else {}
     assert isinstance(fonts, Mapping)
     radius = theme.get("radius") if _LENGTH.match(str(theme.get("radius", ""))) else DEFAULT_THEME["radius"]
-    width = (
-        theme.get("maxWidth") if _LENGTH.match(str(theme.get("maxWidth", ""))) else DEFAULT_THEME["maxWidth"]
-    )
+    width = theme.get("maxWidth") if _LENGTH.match(str(theme.get("maxWidth", ""))) else DEFAULT_THEME["maxWidth"]
     scale = _SPACING.get(str(theme.get("spacing", "")), 1.0)
     common = (
         f"--ps-font-heading: {_font_stack(fonts.get('heading'), _SANS)}; "

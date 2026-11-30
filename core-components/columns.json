@@ -1,0 +1,34 @@
+{
+  "id": "core/columns",
+  "version": "1.0.0",
+  "name": "Columns",
+  "category": "Layout",
+  "icon": "columns",
+  "fields": [
+    {
+      "key": "heading",
+      "type": "text",
+      "label": "Heading"
+    },
+    {
+      "key": "columns",
+      "type": "list",
+      "label": "Columns",
+      "max": 4,
+      "fields": [
+        {
+          "key": "heading",
+          "type": "text",
+          "label": "Heading"
+        },
+        {
+          "key": "body",
+          "type": "markdown",
+          "label": "Text"
+        }
+      ]
+    }
+  ],
+  "html": "<section class=\"cols\">\n  <div class=\"ps-container\">\n    {{#if heading}}<h2 class=\"cols__heading\">{{heading}}</h2>{{/if}}\n    <div class=\"cols__grid\">\n      {{#each columns}}<div class=\"cols__col\">{{#if heading}}<h3>{{heading}}</h3>{{/if}}<div class=\"ps-prose\">{{body}}</div></div>{{/each}}\n    </div>\n  </div>\n</section>",
+  "css": "& .cols { padding-block: var(--ps-space-l); }\n& .cols__heading { margin-bottom: var(--ps-space-m); }\n& .cols__grid { display: grid; gap: var(--ps-space-m) var(--ps-space-l); grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }"
+}

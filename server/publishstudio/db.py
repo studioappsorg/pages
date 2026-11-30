@@ -143,8 +143,7 @@ def site_database(settings: Settings, site_id: str) -> Path:
 def migrate(settings: Settings) -> list[str]:
     """Bring the main database and every site's database up to date."""
     applied = [
-        f"main:{n}"
-        for n in migrate_database(settings.main_database, settings, "publishstudio.migrations_main", "main")
+        f"main:{n}" for n in migrate_database(settings.main_database, settings, "publishstudio.migrations_main", "main")
     ]
     conn = connect(settings.main_database)
     try:
@@ -154,8 +153,6 @@ def migrate(settings: Settings) -> list[str]:
     for site_id in site_ids:
         applied += [
             f"{site_id}:{n}"
-            for n in migrate_database(
-                site_database(settings, site_id), settings, "publishstudio.migrations", site_id
-            )
+            for n in migrate_database(site_database(settings, site_id), settings, "publishstudio.migrations", site_id)
         ]
     return applied

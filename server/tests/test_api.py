@@ -19,9 +19,11 @@ def test_a_fresh_install_gets_the_sample_site(client: TestClient, site_id: str) 
 
 def test_restart_does_not_add_another_sample(settings: Settings, client: TestClient, site_id: str) -> None:
     from publishstudio.app import create_app
+    from publishstudio.sites import list_sites
 
-    with TestClient(create_app(settings)) as again:
-        assert len(again.get("/api/v1/sites").json()) == 1
+    with TestClient(create_app(settings)):
+        pass
+    assert len(list_sites(settings)) == 1
     assert migrate(settings) == []
 
 

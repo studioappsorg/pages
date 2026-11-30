@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.2.0 — 30 November 2026
+
+Editing.
+
+- **Sign-in:** the first visit creates the owner's login; after that, Log in. Passwords hashed with
+  scrypt; sessions in an HttpOnly cookie, with only a hash of the token stored; a CSRF token on every
+  change; failed logins throttled (10 per 15 minutes per email and per address). Everything except
+  `/health` now needs signing in, including the development site.
+- **Section editor:** pages and sections down the left, the live preview in the middle, the selected
+  section's fields on the right (both side panels resizable and remembered).
+  - Add sections from the palette (below the selected one, or above the footer), or drag them into place.
+  - Reorder by dragging or with the arrow buttons; duplicate and delete.
+  - Click any section in the preview to select it.
+  - Fields for every type: text, multi-line text, markdown, rich text, image (pick from the site's
+    images or give an address), link (with the site's pages offered), select, toggle, number, date,
+    colour, and lists (add, reorder, remove, collapse).
+  - Typing updates the preview within a moment, and saves shortly after you stop. "All changes saved"
+    shows when it's done, and leaving the page finishes any save first.
+  - The preview is rendered by the server with the publishing renderer, in a sandboxed frame with scripts
+    off, keeping its scroll position between updates.
+- **Pages:** create, rename, change address, describe for search engines, mark draft or published,
+  duplicate and delete (not the home page). A new page starts with the home page's navigation and
+  footer and a page header with its title.
+- **Eight new components:** page header, image, quote, questions and answers, columns, feature list,
+  divider or space, buttons (15 in all).
+- New sections store their component's defaults, so what's saved is what you see.
+- API: setup, login, logout, me; create, update, delete, duplicate and order pages; add, update,
+  delete, copy and order sections; draft preview; the site's assets.
+- 78 tests, plus a browser run-through of the editor.
+
 ## 0.1.0 — 30 November 2026
 
 The foundations.

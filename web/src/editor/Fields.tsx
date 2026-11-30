@@ -1,0 +1,282 @@
+/**
+ * The side panel's fields for one section, built from the component's field list. Every change
+ * goes straight to `onValues`; the editor saves a moment later and the preview follows.
+ */
+
+import { useState } from 'preact/hooks';
+import type { Asset, Component, Field, PageSummary, Section, Values } from '../api';
+import { humanise } from '../ui';
+
+export interface FieldContext {
+  /** Where the site's own addresses resolve in this app (/site/<id>), for thumbnails. */
+  base: string;
+  assets: Asset[];
+  pages: PageSummary[];
+  colors: string[];
+}
+
+let idCounter = 0;
+const nextId = () => `f${++idCounter}`;
+
+function asString(v: unknown): string {
+  return typeof v === 'string' ? v : v === undefined || v === null ? '' : String(v);
+}
+
+function defaultFor(field: Field): unknown {
+  if (field.default !== undefined) return field.default;
+  if (field.type === 'list' || field.type === 'gallery') return [];
+  if (field.type === 'toggle') return false;
+  if (field.type === 'select') return field.options?.[0] ?? '';
+  return '';
+}
+
+export function SectionFields({ component, section, ctx, onValues, onVariant }: {
+  component: Component;
+  section: Section;
+  ctx: FieldContext;
+  onValues: (values: Values) => void;
+  onVariant: (variant: string | null) => void;
+}) {
+  return (
+    <div class="fields">
+      {component.variants.length > 0 && (
+        <label class="field">
+          <span>Style</span>
+          <select value={section.variant ?? ''} onChange={(e) => onVariant(e.currentTarget.value || null)}>
+            <option value="">Standard</option>
+            {component.variants.map((v) => <option key={v} value={v}>{humanise(v)}</option>)}
+          </select>
+        </label>
+      )}
+      <FieldList fields={component.fields} values={section.values} ctx={ctx} onValues={onValues} />
+      {component.fields.length === 0 && <p class="muted small">This section has nothing to fill in.</p>}
+    </div>
+  );
+}
+
+function FieldList({ fields, values, ctx, onValues }: {
+  fields: Field[]; values: Values; ctx: FieldContext; onValues: (values: Values) => void;
+}) {
+  return (
+    <>
+      {fields.map((field) => (
+        <FieldInput key={field.key} field={field} ctx={ctx}
+                    value={values[field.key] ?? defaultFor(field)}
+                    onValue={(v) => onValues({ ...values, [field.key]: v })} />
+      ))}
+    </>
+  );
+}
+
+function FieldInput({ field, value, onValue, ctx }: {
+  field: Field; value: unknown; onValue: (value: unknown) => void; ctx: FieldContext;
+}) {
+  const [id] = useState(nextId);
+  const label = field.label ?? humanise(field.key);
+  const text = asString(value);
+
+  switch (field.type) {
+    case 'list':
+      return <ListInput field={field} value={Array.isArray(value) ? (value as Values[]) : []} onValue={onValue} ctx={ctx} />;
+    case 'gallery':
+      return <GalleryInput label={label} value={Array.isArray(value) ? value.map(asString) : []} onValue={onValue} ctx={ctx} />;
+    case 'toggle':
+      return (
+        <label class="check">
+          <input type="checkbox" checked={Boolean(value)} onChange={(e) => onValue(e.currentTarget.checked)} />
+          <span>{label}</span>
+        </label>
+      );
+    case 'select': {
+      const options = field.options ?? [];
+      if (options.length <= 3) {
+        return (
+          <div class="field">
+            <span id={id}>{label}</span>
+            <div class="segmented segmented--field" role="group" aria-labelledby={id}>
+              {options.map((o) => (
+                <button key={o} type="button" aria-pressed={text === o} onClick={() => onValue(o)}>{humanise(o)}</button>
+              ))}
+            </div>
+          </div>
+        );
+      }
+      return (
+        <label class="field" for={id}>
+          <span>{label}</span>
+          <select id={id} value={text} onChange={(e) => onValue(e.currentTarget.value)}>
+            {options.map((o) => <option key={o} value={o}>{humanise(o)}</option>)}
+          </select>
+        </label>
+      );
+    }
+    case 'markdown':
+    case 'richtext':
+      return (
+        <div class="field">
+          <label for={id}>{label}</label>
+          <textarea id={id} rows={7} value={text} aria-describedby={`${id}-hint`}
+                    onInput={(e) => onValue(e.currentTarget.value)} />
+          <small class="hint" id={`${id}-hint`}>
+            {field.type === 'markdown'
+              ? 'Markdown: **bold**, *italic*, [link](/page), ## heading, - list'
+              : 'Paragraphs, bold, italic, links and lists are kept.'}
+          </small>
+        </div>
+      );
+    case 'image':
+      return <ImageInput id={id} label={label} value={text} onValue={onValue} ctx={ctx} />;
+    case 'link':
+      return (
+        <label class="field" for={id}>
+          <span>{label}</span>
+          <input id={id} value={text} list={`${id}-pages`} placeholder="/about, #section or https://…"
+                 onInput={(e) => onValue(e.currentTarget.value)} />
+          <datalist id={`${id}-pages`}>
+            {ctx.pages.map((p) => <option key={p.id} value={p.slug}>{p.title}</option>)}
+          </datalist>
+        </label>
+      );
+    case 'number':
+      return (
+        <label class="field" for={id}>
+          <span>{label}</span>
+          <input id={id} type="number" value={text} onInput={(e) => onValue(e.currentTarget.valueAsNumber || 0)} />
+        </label>
+      );
+    case 'date':
+      return (
+        <label class="field" for={id}>
+          <span>{label}</span>
+          <input id={id} type="date" value={text} onInput={(e) => onValue(e.currentTarget.value)} />
+        </label>
+      );
+    case 'color':
+      return (
+        <label class="field" for={id}>
+          <span>{label}</span>
+          <select id={id} value={text} onChange={(e) => onValue(e.currentTarget.value)}>
+            <option value="">Theme default</option>
+            {ctx.colors.map((c) => <option key={c} value={c}>{humanise(c)}</option>)}
+          </select>
+        </label>
+      );
+    default:
+      return (
+        <label class="field" for={id}>
+          <span>{label}</span>
+          {field.multiline ? (
+            <textarea id={id} rows={3} value={text} onInput={(e) => onValue(e.currentTarget.value)} />
+          ) : (
+            <input id={id} value={text} onInput={(e) => onValue(e.currentTarget.value)} />
+          )}
+          {(field.type === 'collection' || field.type === 'studioRef') && (
+            <small class="hint">Picking these from a list arrives in a later version.</small>
+          )}
+        </label>
+      );
+  }
+}
+
+function ImageInput({ id, label, value, onValue, ctx }: {
+  id: string; label: string; value: string; onValue: (v: unknown) => void; ctx: FieldContext;
+}) {
+  const images = ctx.assets.filter((a) => a.image);
+  const preview = /^https?:/.test(value) ? value : `${ctx.base}/${value.replace(/^\/+/, '')}`;
+  return (
+    <div class="field">
+      <span>{label}</span>
+      <div class="image-input">
+        <div class="image-input__thumb">{value ? <img src={preview} alt="" /> : <span class="muted small">None</span>}</div>
+        <div class="image-input__pick">
+          <select aria-label={`${label}: choose an image`} value={images.some((a) => a.path === value) ? value : ''}
+                  onChange={(e) => onValue(e.currentTarget.value)}>
+            <option value="">{images.length ? 'Choose an image…' : 'No images yet'}</option>
+            {images.map((a) => <option key={a.path} value={a.path}>{a.name}</option>)}
+          </select>
+          <input id={id} aria-label={`${label}: or an address`} value={value} placeholder="…or https://"
+                 onInput={(e) => onValue(e.currentTarget.value)} />
+        </div>
+      </div>
+      <small class="hint">Uploading images arrives with the media library in 0.3.</small>
+    </div>
+  );
+}
+
+function GalleryInput({ label, value, onValue, ctx }: {
+  label: string; value: string[]; onValue: (v: unknown) => void; ctx: FieldContext;
+}) {
+  return (
+    <fieldset class="list-input">
+      <legend>{label}</legend>
+      {value.map((v, i) => (
+        <div class="list-input__row" key={i}>
+          <ImageInput id={`${label}-${i}`} label={`Image ${i + 1}`} value={v} ctx={ctx}
+                      onValue={(nv) => onValue(value.map((x, j) => (j === i ? nv : x)))} />
+          <button type="button" class="icon-btn" aria-label={`Remove image ${i + 1}`}
+                  onClick={() => onValue(value.filter((_, j) => j !== i))}>✕</button>
+        </div>
+      ))}
+      <button type="button" class="btn btn--small" onClick={() => onValue([...value, ''])}>Add image</button>
+    </fieldset>
+  );
+}
+
+/** "Questions" → "Question", "Buttons" → "Button": for "Add question" and item names. */
+function singular(word: string): string {
+  return word.endsWith('ies') ? `${word.slice(0, -3)}y` : word.replace(/s$/, '');
+}
+
+function itemTitle(field: Field, item: Values, index: number): string {
+  for (const f of field.fields ?? []) {
+    const v = item[f.key];
+    if ((f.type === 'text' || f.type === 'markdown') && typeof v === 'string' && v.trim()) return v.trim().slice(0, 48);
+  }
+  return `${singular(field.label ?? humanise(field.key))} ${index + 1}`;
+}
+
+function ListInput({ field, value, onValue, ctx }: {
+  field: Field; value: Values[]; onValue: (v: unknown) => void; ctx: FieldContext;
+}) {
+  const [open, setOpen] = useState<number | null>(value.length ? 0 : null);
+  const label = field.label ?? humanise(field.key);
+  const full = field.max !== undefined && value.length >= field.max;
+  const blank = () => Object.fromEntries((field.fields ?? []).map((f) => [f.key, defaultFor(f)]));
+  const move = (from: number, to: number) => {
+    if (to < 0 || to >= value.length) return;
+    const next = [...value];
+    const [item] = next.splice(from, 1);
+    next.splice(to, 0, item!);
+    onValue(next);
+    setOpen(to);
+  };
+  return (
+    <fieldset class="list-input">
+      <legend>{label}</legend>
+      {value.map((item, i) => (
+        <div class={`list-item${open === i ? ' is-open' : ''}`} key={i}>
+          <div class="list-item__head">
+            <button type="button" class="list-item__toggle" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>
+              <span aria-hidden="true">{open === i ? '▾' : '▸'}</span> {itemTitle(field, item, i)}
+            </button>
+            <button type="button" class="icon-btn" aria-label="Move up" disabled={i === 0} onClick={() => move(i, i - 1)}>↑</button>
+            <button type="button" class="icon-btn" aria-label="Move down" disabled={i === value.length - 1} onClick={() => move(i, i + 1)}>↓</button>
+            <button type="button" class="icon-btn" aria-label={`Remove ${itemTitle(field, item, i)}`}
+                    onClick={() => { onValue(value.filter((_, j) => j !== i)); setOpen(null); }}>✕</button>
+          </div>
+          {open === i && (
+            <div class="list-item__body">
+              <FieldList fields={field.fields ?? []} values={item} ctx={ctx}
+                         onValues={(nv) => onValue(value.map((x, j) => (j === i ? nv : x)))} />
+            </div>
+          )}
+        </div>
+      ))}
+      <button type="button" class="btn btn--small" disabled={full}
+              onClick={() => { onValue([...value, blank()]); setOpen(value.length); }}>
+        Add {singular(label).toLowerCase()}
+      </button>
+      {full && <small class="hint">That's the most this section takes ({field.max}).</small>}
+    </fieldset>
+  );
+}

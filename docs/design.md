@@ -504,7 +504,7 @@ Each iteration ends with passing tests, a tagged release, a zip and a short chan
 | Version | Delivers |
 |---|---|
 | 0.1 | Repo, FastAPI + SQLite schema and migrations, Preact shell with Studio top toolbar and light/dark, VS Code one press of play, placeholder renderer, a page rendered from hand-written JSON |
-| 0.2 | Pages and sections: section editor (palette, drag to add/reorder, side-panel fields), server-rendered live preview at three widths, core content and layout components |
+| 0.2 | Owner setup and login (sessions, CSRF). Pages and sections: section editor (palette, drag to add/reorder, side-panel fields), server-rendered live preview at three widths, core content and layout components |
 | 0.3 | Theme tokens and the theme editor, globals and custom globals, presets, media library with image variants and alt text |
 | 0.4 | Template format: zip import with validation and sanitising, export, Templates screen (cards, details, live preview, activate with section mapping), 1 starter template |
 | 0.5 | Collections: Blog preset (list/grid/article, categories, tags, video headers, RSS), custom collections (Guides with file field and download counts, Releases with timeline) |

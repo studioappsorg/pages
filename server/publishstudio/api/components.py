@@ -6,10 +6,11 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException
 
+from ..auth import current_user
 from ..render.components import Library
 from .deps import library
 
-router = APIRouter(tags=["components"])
+router = APIRouter(tags=["components"], dependencies=[Depends(current_user)])
 Lib = Annotated[Library, Depends(library)]
 
 

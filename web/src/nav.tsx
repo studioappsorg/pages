@@ -4,6 +4,7 @@
  */
 
 import { Link, usePath } from './router';
+import { useSession } from './session';
 import { useTheme } from './theme';
 
 export const NAV = [
@@ -11,6 +12,11 @@ export const NAV = [
   { href: '/templates', label: 'Templates' },
   { href: '/settings', label: 'Settings' },
 ];
+
+/** The logo on its own (sign-in screens). */
+export function BrandMark() {
+  return <div class="brand">◧ <span class="brand__accent">Publish</span>Studio</div>;
+}
 
 export function Brand() {
   return (
@@ -23,6 +29,7 @@ export function Brand() {
 export function AppBar() {
   const path = usePath();
   const [theme, setTheme] = useTheme();
+  const { user, signOut } = useSession();
   const current = (href: string) => path === href || path.startsWith(`${href}/`);
   return (
     <header class="app-bar">
@@ -42,6 +49,8 @@ export function AppBar() {
                 title={theme === 'dark' ? 'Light mode' : 'Dark mode'}>
           {theme === 'dark' ? '☀' : '☾'}
         </button>
+        <span class="app-bar__account" title={user.email}>{user.name || user.email}</span>
+        <button type="button" class="app-bar__link app-bar__button" onClick={() => void signOut()}>Log out</button>
       </div>
     </header>
   );

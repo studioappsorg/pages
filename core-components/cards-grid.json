@@ -18,7 +18,8 @@
     {
       "key": "intro",
       "type": "text",
-      "label": "Intro"
+      "label": "Intro",
+      "multiline": true
     },
     {
       "key": "cards",
@@ -39,7 +40,8 @@
         {
           "key": "text",
           "type": "text",
-          "label": "Text"
+          "label": "Text",
+          "multiline": true
         },
         {
           "key": "link",

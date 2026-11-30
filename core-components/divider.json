@@ -1,0 +1,31 @@
+{
+  "id": "core/divider",
+  "version": "1.0.0",
+  "name": "Divider or space",
+  "category": "Layout",
+  "icon": "minus",
+  "fields": [
+    {
+      "key": "style",
+      "type": "select",
+      "label": "Show",
+      "options": [
+        "line",
+        "space",
+        "dots"
+      ]
+    },
+    {
+      "key": "size",
+      "type": "select",
+      "label": "Space",
+      "options": [
+        "medium",
+        "small",
+        "large"
+      ]
+    }
+  ],
+  "html": "<div class=\"div div--{{style}} div--{{size}}\" role=\"presentation\"><div class=\"ps-container\"><span class=\"div__mark\"></span></div></div>",
+  "css": "& .div--small { padding-block: var(--ps-space-s); }\n& .div--medium { padding-block: var(--ps-space-m); }\n& .div--large { padding-block: var(--ps-space-l); }\n& .div--line .div__mark { display: block; border-top: 1px solid var(--ps-border); }\n& .div--dots .div__mark { display: block; text-align: center; color: var(--ps-muted); letter-spacing: 0.6em; }\n& .div--dots .div__mark::before { content: \"• • •\"; }"
+}

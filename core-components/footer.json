@@ -10,7 +10,8 @@
       "key": "text",
       "type": "text",
       "label": "Text",
-      "default": ""
+      "default": "",
+      "multiline": true
     },
     {
       "key": "links",

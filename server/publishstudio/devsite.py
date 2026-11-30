@@ -15,11 +15,13 @@ from fastapi.responses import FileResponse, HTMLResponse, Response
 from . import sites
 from .api.deps import library, settings
 from .api.sites import PAGE_CSP
+from .auth import current_user
 from .config import Settings
 from .render.components import Library
 from .render.page import render_page
 
-router = APIRouter(include_in_schema=False)
+# Sites may hold drafts, so in development they need a signed-in person too.
+router = APIRouter(include_in_schema=False, dependencies=[Depends(current_user)])
 Cfg = Annotated[Settings, Depends(settings)]
 Lib = Annotated[Library, Depends(library)]
 

@@ -1,7 +1,7 @@
 import { useEffect } from 'preact/hooks';
 import { AppBar } from './nav';
 import { match, navigate, usePath } from './router';
-import { Pages } from './pages/Pages';
+import { Editor } from './pages/Editor';
 import { Soon } from './pages/Soon';
 
 export function App() {
@@ -13,9 +13,9 @@ export function App() {
   let screen;
   const page = match('/pages/:site/:page', path);
   const site = match('/pages/:site', path);
-  if (page) screen = <Pages siteId={page.site!} pageId={page.page!} />;
-  else if (site) screen = <Pages siteId={site.site!} />;
-  else if (path === '/pages') screen = <Pages />;
+  if (page) screen = <Editor siteId={page.site!} pageId={page.page!} />;
+  else if (site) screen = <Editor siteId={site.site!} />;
+  else if (path === '/pages') screen = <Editor />;
   else if (path === '/templates')
     screen = <Soon title="Templates" version="0.4"
                    text="Installed templates as a grid of cards, with live preview, activate, upload (.zip) and export." />;

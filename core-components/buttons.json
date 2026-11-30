@@ -1,0 +1,48 @@
+{
+  "id": "core/buttons",
+  "version": "1.0.0",
+  "name": "Buttons",
+  "category": "Actions",
+  "icon": "cursor",
+  "fields": [
+    {
+      "key": "align",
+      "type": "select",
+      "label": "Align",
+      "options": [
+        "center",
+        "left"
+      ]
+    },
+    {
+      "key": "buttons",
+      "type": "list",
+      "label": "Buttons",
+      "max": 4,
+      "fields": [
+        {
+          "key": "label",
+          "type": "text",
+          "label": "Label",
+          "default": "Find out more"
+        },
+        {
+          "key": "link",
+          "type": "link",
+          "label": "Link"
+        },
+        {
+          "key": "style",
+          "type": "select",
+          "label": "Style",
+          "options": [
+            "primary",
+            "secondary"
+          ]
+        }
+      ]
+    }
+  ],
+  "html": "<section class=\"btns btns--{{align}}\"><div class=\"ps-container\"><div class=\"ps-buttons\">{{#each buttons}}<a class=\"ps-btn ps-btn--{{style}}\" href=\"{{link}}\">{{label}}</a>{{/each}}</div></div></section>",
+  "css": "& .btns { padding-block: var(--ps-space-m); }\n& .ps-buttons { margin-top: 0; }\n& .btns--center .ps-buttons { justify-content: center; }"
+}

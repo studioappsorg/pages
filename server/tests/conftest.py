@@ -9,6 +9,8 @@ from fastapi.testclient import TestClient
 from publishstudio.app import create_app
 from publishstudio.config import Settings
 
+OWNER = {"email": "owner@example.com", "name": "Olive Owner", "password": "correct horse battery"}
+
 
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
@@ -20,9 +22,19 @@ def settings(tmp_path: Path) -> Settings:
 
 
 @pytest.fixture
-def client(settings: Settings) -> Iterator[TestClient]:
+def anon(settings: Settings) -> Iterator[TestClient]:
+    """A client nobody has signed in with."""
     with TestClient(create_app(settings)) as c:
         yield c
+
+
+@pytest.fixture
+def client(anon: TestClient) -> TestClient:
+    """Signed in as the owner, sending the CSRF token on every request."""
+    r = anon.post("/api/v1/auth/setup", json=OWNER)
+    assert r.status_code == 200, r.text
+    anon.headers["X-CSRF-Token"] = r.json()["csrf"]
+    return anon
 
 
 @pytest.fixture

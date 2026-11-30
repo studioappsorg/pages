@@ -1,4 +1,8 @@
-/** The PublishStudio API, typed. Errors come back as problem JSON and are thrown as ApiError. */
+/**
+ * The PublishStudio API, typed. Errors come back as problem JSON and are thrown as ApiError.
+ * Requests that change something carry the session's CSRF token; a 401 anywhere tells the
+ * session to show the sign-in screen again.
+ */
 
 import { BASE } from './studio';
 
@@ -8,19 +12,58 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string): Promise<T> {
-  const response = await fetch(`${BASE}/api/v1${path}`, { headers: { Accept: 'application/json' } });
+let csrf = '';
+export function setCsrf(token: string): void {
+  csrf = token;
+}
+
+/** Fired when the server says the session has ended. */
+export const signedOut = new EventTarget();
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (method !== 'GET') headers['X-CSRF-Token'] = csrf;
+  const response = await fetch(`${BASE}/api/v1${path}`, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+    credentials: 'same-origin',
+  });
   if (!response.ok) {
     let message = `${response.status} ${response.statusText}`;
     try {
-      const problem = (await response.json()) as { title?: string; detail?: string };
-      message = problem.detail || problem.title || message;
+      const problem = (await response.json()) as { title?: string; detail?: string | { msg: string }[] };
+      if (typeof problem.detail === 'string') message = problem.detail;
+      else if (Array.isArray(problem.detail)) message = problem.detail.map((d) => d.msg).join('; ');
+      else if (problem.title) message = problem.title;
     } catch {
       // not JSON: keep the status line
     }
+    if (response.status === 401 && !path.startsWith('/auth/')) signedOut.dispatchEvent(new Event('signed-out'));
     throw new ApiError(response.status, message);
   }
-  return (await response.json()) as T;
+  if (response.status === 204) return undefined as T;
+  const type = response.headers.get('content-type') ?? '';
+  return (type.includes('json') ? await response.json() : await response.text()) as T;
+}
+
+const get = <T>(path: string) => request<T>('GET', path);
+const send = <T>(method: string, path: string, body?: unknown) => request<T>(method, path, body ?? {});
+const enc = encodeURIComponent;
+
+// --------------------------------------------------------------------------- types
+
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+  role: 'owner' | 'user';
+}
+
+export interface SessionInfo {
+  user: User;
+  csrf: string;
 }
 
 export interface SiteSummary {
@@ -28,6 +71,12 @@ export interface SiteSummary {
   name: string;
   created_at: string;
   updated_at: string;
+}
+
+export interface SiteDetail extends SiteSummary {
+  theme: { colors?: Record<string, Record<string, string>> } & Record<string, unknown>;
+  globals: Record<string, unknown>;
+  preview_base: string;
 }
 
 export interface PageSummary {
@@ -40,16 +89,105 @@ export interface PageSummary {
   updated_at: string;
 }
 
+export type Values = Record<string, unknown>;
+
+export interface Section {
+  id: string;
+  page_id: string;
+  component: string;
+  variant: string | null;
+  values: Values;
+}
+
+export interface PageDetail {
+  id: string;
+  slug: string;
+  title: string;
+  status: 'draft' | 'published';
+  seo: { description?: string; noindex?: boolean };
+  updated_at: string;
+  sections: Section[];
+}
+
+export type FieldType =
+  | 'text' | 'richtext' | 'markdown' | 'image' | 'gallery' | 'link' | 'select' | 'toggle'
+  | 'number' | 'date' | 'color' | 'list' | 'collection' | 'studioRef';
+
+export interface Field {
+  key: string;
+  type: FieldType;
+  label?: string;
+  default?: unknown;
+  options?: string[];
+  fields?: Field[];
+  max?: number;
+  multiline?: boolean;
+  help?: string;
+}
+
+export interface Component {
+  id: string;
+  version: string;
+  name: string;
+  category: string;
+  icon: string;
+  fields: Field[];
+  variants: string[];
+  source: string;
+  placement: 'header' | 'main' | 'footer';
+}
+
+export interface Asset {
+  path: string;
+  name: string;
+  mime: string;
+  image: boolean;
+  size: number;
+}
+
 export interface Health {
   status: string;
   version: string;
 }
 
+// --------------------------------------------------------------------------- calls
+
 export const api = {
-  health: () => request<Health>('/health'),
-  sites: () => request<SiteSummary[]>('/sites'),
-  pages: (site: string) => request<PageSummary[]>(`/sites/${encodeURIComponent(site)}/pages`),
-  previewUrl: (site: string, page: string) =>
-    `${BASE}/api/v1/sites/${encodeURIComponent(site)}/preview/${encodeURIComponent(page)}`,
-  siteUrl: (site: string, slug: string) => `${BASE}/site/${encodeURIComponent(site)}${slug === '/' ? '/' : slug}`,
+  health: () => get<Health>('/health'),
+
+  authStatus: () => get<{ needs_setup: boolean }>('/auth/status'),
+  me: () => get<SessionInfo>('/auth/me'),
+  setup: (email: string, name: string, password: string) =>
+    send<SessionInfo>('POST', '/auth/setup', { email, name, password }),
+  login: (email: string, password: string) => send<SessionInfo>('POST', '/auth/login', { email, password }),
+  logout: () => send<void>('POST', '/auth/logout'),
+
+  sites: () => get<SiteSummary[]>('/sites'),
+  site: (site: string) => get<SiteDetail>(`/sites/${enc(site)}`),
+  assets: (site: string) => get<Asset[]>(`/sites/${enc(site)}/assets`),
+  components: () => get<Component[]>('/components'),
+
+  pages: (site: string) => get<PageSummary[]>(`/sites/${enc(site)}/pages`),
+  page: (site: string, page: string) => get<PageDetail>(`/sites/${enc(site)}/pages/${enc(page)}`),
+  createPage: (site: string, title: string) => send<PageDetail>('POST', `/sites/${enc(site)}/pages`, { title }),
+  updatePage: (site: string, page: string, changes: Partial<Pick<PageDetail, 'title' | 'slug' | 'status' | 'seo'>>) =>
+    send<PageDetail>('PATCH', `/sites/${enc(site)}/pages/${enc(page)}`, changes),
+  deletePage: (site: string, page: string) => send<void>('DELETE', `/sites/${enc(site)}/pages/${enc(page)}`),
+  duplicatePage: (site: string, page: string) =>
+    send<PageDetail>('POST', `/sites/${enc(site)}/pages/${enc(page)}/duplicate`),
+  orderPages: (site: string, ids: string[]) => send<void>('PUT', `/sites/${enc(site)}/pages/order`, { ids }),
+
+  addSection: (site: string, page: string, component: string, position?: number) =>
+    send<Section>('POST', `/sites/${enc(site)}/pages/${enc(page)}/sections`, { component, position }),
+  updateSection: (site: string, id: string, changes: { values?: Values; variant?: string; clear_variant?: boolean }) =>
+    send<Section>('PATCH', `/sites/${enc(site)}/sections/${enc(id)}`, changes),
+  deleteSection: (site: string, id: string) => send<void>('DELETE', `/sites/${enc(site)}/sections/${enc(id)}`),
+  copySection: (site: string, id: string, pageId?: string) =>
+    send<Section>('POST', `/sites/${enc(site)}/sections/${enc(id)}/copy`, { page_id: pageId ?? null }),
+  orderSections: (site: string, page: string, ids: string[]) =>
+    send<void>('PUT', `/sites/${enc(site)}/pages/${enc(page)}/sections/order`, { ids }),
+
+  previewHtml: (site: string, page: string, sections: Pick<Section, 'id' | 'component' | 'variant' | 'values'>[]) =>
+    send<string>('POST', `/sites/${enc(site)}/preview`, { page, sections }),
+  siteUrl: (site: string, slug: string) => `${BASE}/site/${enc(site)}${slug === '/' ? '/' : slug}`,
 };

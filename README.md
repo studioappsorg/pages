@@ -10,8 +10,9 @@ everything you need and nothing you don't.
 
 The full design is in [docs/design.md](docs/design.md).
 
-> **Status: 0.1.0** — the foundations. The renderer, the core components, a sample site and a read-only
-> Pages screen with live preview. Editing arrives in 0.2. See the iterations table in the design doc.
+> **Status: 0.2.0** — sign-in and the section editor: add, arrange and fill in sections with a live
+> preview, and manage pages. Themes and the media library arrive in 0.3. See the iterations table in
+> the design doc.
 
 ## Run it (VS Code, one press of play)
 
@@ -23,8 +24,9 @@ You need **Python 3.12+** and **Node 22+**.
 The first run creates `.venv` and installs everything (a minute or so); after that it starts in seconds.
 The server runs in the Debug Console and your browser opens at <http://localhost:8040>.
 
-A sample site, **Lumen**, is created from the *Product site* starter on first run. The Pages screen
-previews it; **Open site ↗** shows it full-size at `/site/<site id>/`, exactly as visitors will see it.
+The first visit asks you to create the owner's login. A sample site, **Lumen**, is created from the
+*Product site* starter on first run, ready to edit. **Open ↗** shows a page full-size at
+`/site/<site id>/`, exactly as visitors will see it.
 
 Data lives in `.data/` (delete it to start fresh).
 

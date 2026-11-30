@@ -80,20 +80,17 @@ def _nav(site: SiteData, current: PageData, resolve: Any) -> list[dict[str, Any]
             if not link:
                 continue
             href, is_current = resolve(link), False
-        items.append(
-            {"label": label, "href": href, "current": is_current, "style": str(entry.get("style") or "")}
-        )
+        items.append({"label": label, "href": href, "current": is_current, "style": str(entry.get("style") or "")})
     return items
 
 
-def render_section(
-    component: Component, section: SectionData, shared: Mapping[str, Any], resolve: Any
-) -> str:
+def render_section(component: Component, section: SectionData, shared: Mapping[str, Any], resolve: Any) -> str:
     values = prepare(component.fields, section.values, resolve)
     variant = section.variant if section.variant in component.variants else None
     inner = render(component.html, {**shared, **values})
     classes = f"ps-section {component.css_class}" + (f" ps-v-{variant}" if variant else "")
-    return f'<div class="{classes}" id="s-{html.escape(section.id)}">{inner}</div>'
+    sid = html.escape(section.id)
+    return f'<div class="{classes}" id="s-{sid}" data-ps-section="{sid}">{inner}</div>'
 
 
 def render_page(

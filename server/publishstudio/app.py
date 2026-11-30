@@ -9,7 +9,9 @@ from contextlib import asynccontextmanager
 from fastapi import APIRouter, FastAPI
 
 from . import __version__, devsite, errors, web
+from .api import auth as auth_api
 from .api import components, sites, system
+from .auth import LoginThrottle
 from .config import Settings
 from .db import migrate
 from .render.components import load_core
@@ -42,10 +44,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = settings
     app.state.library = load_core(settings.components_dir)
+    app.state.login_throttle = LoginThrottle()
     errors.install(app)
 
     v1 = APIRouter(prefix="/api/v1")
-    for module in (system, sites, components):
+    for module in (system, auth_api, sites, components):
         v1.include_router(module.router)
     app.include_router(v1)
     app.include_router(devsite.router)

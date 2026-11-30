@@ -6,6 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from .editing import Conflict
 from .sites import NotFound
 
 
@@ -21,7 +22,19 @@ def install(app: FastAPI) -> None:
     async def not_found(_: Request, exc: NotFound) -> JSONResponse:
         return _problem(404, "Not found", f"{exc.args[0]} doesn't exist" if exc.args else None)
 
+    @app.exception_handler(Conflict)
+    async def conflict(_: Request, exc: Conflict) -> JSONResponse:
+        return _problem(409, "Can't do that", str(exc))
+
     @app.exception_handler(StarletteHTTPException)
     async def http_error(_: Request, exc: StarletteHTTPException) -> JSONResponse:
         detail = exc.detail if isinstance(exc.detail, str) and exc.detail else None
-        return _problem(exc.status_code, {404: "Not found"}.get(exc.status_code, "Error"), detail)
+        titles = {
+            401: "Not signed in",
+            403: "Not allowed",
+            404: "Not found",
+            409: "Can't do that",
+            422: "Check what you entered",
+            429: "Too many attempts",
+        }
+        return _problem(exc.status_code, titles.get(exc.status_code, "Error"), detail)

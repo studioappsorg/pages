@@ -14,7 +14,8 @@
     {
       "key": "text",
       "type": "text",
-      "label": "Text"
+      "label": "Text",
+      "multiline": true
     },
     {
       "key": "buttons",

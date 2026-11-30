@@ -1,0 +1,36 @@
+{
+  "id": "core/image",
+  "version": "1.0.0",
+  "name": "Image",
+  "category": "Content",
+  "icon": "image",
+  "fields": [
+    {
+      "key": "image",
+      "type": "image",
+      "label": "Image"
+    },
+    {
+      "key": "alt",
+      "type": "text",
+      "label": "Image description"
+    },
+    {
+      "key": "caption",
+      "type": "text",
+      "label": "Caption"
+    },
+    {
+      "key": "width",
+      "type": "select",
+      "label": "Width",
+      "options": [
+        "wide",
+        "narrow",
+        "full"
+      ]
+    }
+  ],
+  "html": "<section class=\"img img--{{width}}\">\n  <figure class=\"img__figure\">\n    {{#if image}}<img src=\"{{image}}\" alt=\"{{alt}}\" loading=\"lazy\">{{else}}<div class=\"img__empty\" aria-hidden=\"true\"></div>{{/if}}\n    {{#if caption}}<figcaption class=\"ps-muted\">{{caption}}</figcaption>{{/if}}\n  </figure>\n</section>",
+  "css": "& .img { padding-block: var(--ps-space-m); }\n& .img__figure { margin: 0 auto; width: min(100% - 2 * var(--ps-gutter), var(--ps-max-width)); }\n& .img--narrow .img__figure { width: min(100% - 2 * var(--ps-gutter), 46rem); }\n& .img--full .img__figure { width: 100%; }\n& .img__figure img, & .img__empty { width: 100%; border-radius: var(--ps-radius); }\n& .img--full .img__figure img { border-radius: 0; }\n& .img__empty { aspect-ratio: 16 / 7; background: linear-gradient(135deg, var(--ps-surface), color-mix(in oklab, var(--ps-accent) 16%, var(--ps-bg))); }\n& figcaption { margin-top: 0.7em; font-size: var(--ps-step--1); text-align: center; }"
+}
