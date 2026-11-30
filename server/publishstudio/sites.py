@@ -18,6 +18,7 @@ from typing import Any
 from .config import Settings
 from .db import connect, migrate_database, now, site_database, site_folder, transaction
 from .ids import new_id
+from .render.items import CollectionData, ItemData
 from .render.page import PageData, SectionData, SiteData
 
 
@@ -165,14 +166,36 @@ def seed_sample(settings: Settings) -> str | None:
 
 
 def _page(row: sqlite3.Row) -> PageData:
-    return PageData(id=row["id"], slug=row["slug"], title=row["title"], seo=json.loads(row["seo"] or "{}"))
+    return PageData(
+        id=row["id"],
+        slug=row["slug"],
+        title=row["title"],
+        seo=json.loads(row["seo"] or "{}"),
+        item_template=bool(row["is_item_template"]),
+    )
+
+
+def load_collections(conn: sqlite3.Connection) -> list[CollectionData]:
+    out = []
+    for row in conn.execute("SELECT * FROM collections"):
+        d = json.loads(row["definition"] or "{}")
+        items = [
+            ItemData(
+                r["id"], r["slug"], json.loads(r["values"] or "{}"), r["status"], r["published_at"], r["downloads"]
+            )
+            for r in conn.execute("SELECT * FROM items WHERE collection_id = ?", (row["id"],))
+        ]
+        out.append(CollectionData(row["id"], row["name"], d.get("path", "/"), d.get("sort", "-date"),
+                                  bool(d.get("feed")), list(d.get("fields") or []), d.get("itemPage"), items))  # fmt: skip
+    return out
 
 
 def load_site(settings: Settings, site_id: str) -> SiteData:
     with site_db(settings, site_id) as conn:
         site = conn.execute("SELECT name, theme, globals, settings FROM site").fetchone()
-        pages = conn.execute("SELECT id, slug, title, seo FROM pages ORDER BY sort, title").fetchall()
+        pages = conn.execute("SELECT id, slug, title, seo, is_item_template FROM pages ORDER BY sort, title").fetchall()
         library = media_lookup(conn)
+        collections = load_collections(conn)
     if site is None:
         raise NotFound(site_id)
     settings_json = json.loads(site["settings"] or "{}")
@@ -183,14 +206,16 @@ def load_site(settings: Settings, site_id: str) -> SiteData:
         pages=[_page(p) for p in pages],
         globals_schema=list(settings_json.get("globals_schema") or []),
         media=library,
+        collections=collections,
     )
 
 
 def media_lookup(conn: sqlite3.Connection) -> dict[str, dict[str, Any]]:
-    rows = conn.execute("SELECT path, width, height, alt, variants FROM media").fetchall()
+    rows = conn.execute("SELECT path, width, height, alt, variants, mime, size, pages FROM media").fetchall()
     return {
         r["path"]: {"path": r["path"], "width": r["width"], "height": r["height"], "alt": r["alt"],
-                    "variants": json.loads(r["variants"] or "[]")}
+                    "variants": json.loads(r["variants"] or "[]"), "mime": r["mime"], "size": r["size"],
+                    "pages": r["pages"]}
         for r in rows
     }  # fmt: skip
 
@@ -202,8 +227,30 @@ def media_dir(settings: Settings, site_id: str) -> Path:
 def page_by_slug(site: SiteData, slug: str) -> PageData:
     wanted = "/" + slug.strip("/") if slug.strip("/") else "/"
     for page in site.pages:
-        if page.slug == wanted:
+        if page.slug == wanted and not page.item_template:
             return page
+    raise NotFound(wanted)
+
+
+def find_address(site: SiteData, path: str, include_drafts: bool) -> tuple[str, Any, Any]:
+    """What lives at an address: ("page", page, None), ("item", item page, (collection, item)) or
+    ("feed", collection, None). Raises NotFound."""
+    wanted = "/" + path.strip("/") if path.strip("/") else "/"
+    try:
+        return "page", page_by_slug(site, wanted), None
+    except NotFound:
+        pass
+    for collection in site.collections:
+        if wanted == f"{collection.path}/feed.xml" and collection.feed:
+            return "feed", collection, None
+        if wanted.startswith(collection.path + "/") and collection.item_page:
+            slug = wanted[len(collection.path) + 1 :]
+            from .render.items import visible
+
+            pool = collection.items if include_drafts else visible(collection)
+            item = next((i for i in pool if i.slug == slug), None)
+            if item is not None:
+                return "item", page_by_id(site, collection.item_page), (collection, item)
     raise NotFound(wanted)
 
 

@@ -20,7 +20,7 @@ from .placeholders import Markup
 FIELD_TYPES = frozenset(
     {
         "text", "richtext", "markdown", "image", "gallery", "link", "select", "toggle",
-        "number", "date", "color", "list", "collection", "studioRef",
+        "number", "date", "color", "list", "collection", "studioRef", "file", "video", "tags",
     }
 )  # fmt: skip
 
@@ -93,6 +93,17 @@ def render_markdown(value: str) -> Markup:
     return sanitise_html(_markdown.render(value))
 
 
+def tag_list(raw: Any) -> list[str]:
+    """Tags from a list or a comma-separated string: trimmed, unique, at most 20."""
+    items = raw if isinstance(raw, list) else str(raw or "").split(",")
+    seen: dict[str, str] = {}
+    for item in items:
+        tag = re.sub(r"\s+", " ", str(item)).strip()[:40]
+        if tag and tag.casefold() not in seen:
+            seen[tag.casefold()] = tag
+    return list(seen.values())[:20]
+
+
 def _same(url: str) -> str:
     return url
 
@@ -107,9 +118,11 @@ def _one(field: Mapping[str, Any], raw: Any, url: Callable[[str], str]) -> Any:
         return sanitise_html(str(raw or ""))
     if kind == "markdown":
         return render_markdown(str(raw or ""))
-    if kind in ("image", "link"):
+    if kind in ("image", "link", "file", "video"):
         safe = safe_url(raw)
         return url(safe) if safe else ""
+    if kind == "tags":
+        return [{"name": t} for t in tag_list(raw)]
     if kind == "gallery":
         safe_all = [safe_url(x) for x in raw] if isinstance(raw, list) else []
         return [url(u) for u in safe_all if u]

@@ -30,9 +30,9 @@ def list_media(site_id: str, cfg: Cfg) -> list[dict[str, Any]]:
 @router.post("/sites/{site_id}/media", status_code=201)
 async def upload(site_id: str, cfg: Cfg, file: UploadFile, alt: Annotated[str, Form()] = "") -> dict[str, Any]:
     sites.get_site(cfg, site_id)
-    data = await file.read(media.MAX_UPLOAD + 1)
+    data = await file.read(media.MAX_FILE + 1)
     try:
-        stored = media.store_upload(sites.media_dir(cfg, site_id), file.filename or "image", data)
+        stored = media.store_any(sites.media_dir(cfg, site_id), file.filename or "image", data)
     except media.MediaError as exc:
         raise HTTPException(422, str(exc)) from exc
     with sites.site_db(cfg, site_id) as conn:

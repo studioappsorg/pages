@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.5.0 — 30 November 2026
+
+Collections and the blog.
+
+- **Collections screen:** collections down the left, their items in the middle, the item's fields beside
+  a live preview of its page. Fields save themselves a moment after you stop typing; publishing, the date
+  and the address save at once. Drafts' addresses follow their title until first published.
+- **New collection** from a preset, each with an index page at its address and an item page laid out with
+  the site's menu and footer:
+  - **Blog:** cover image or video, category, tags, article; grid list; RSS feed.
+  - **Guides:** PDF downloads grouped by category, with file size, page count and download counts.
+  - **Releases:** a timeline, newest first, with a feed.
+  - **Something else:** title and text, then your own fields.
+- **Collection settings** (owners): name, address, order, feed, and the fields (text, formatted text,
+  image, video, file, link, tags, number, date, yes/no).
+- **Drafts and scheduling:** published items with a future date stay hidden until then.
+- **New sections:** Collection list (list, grid or timeline; filter by category or tag; limit), Article
+  (an item's page: meta, cover or video, text, download button, tags, back link) and Download list. The
+  hero takes a video too. Videos play muted on a loop, and show their poster image instead when the
+  visitor has asked for reduced motion.
+- **Item pages** at `<collection address>/<item address>`, with the item's title and summary as the page
+  title and description. The item page itself isn't reachable as a page.
+- **RSS** at `<collection address>/feed.xml`, linked from every page.
+- **Downloads** go through `/dl/<item>`, which counts them and then sends the file.
+- **Media library** takes PDFs (page counts read with pypdf) and MP4 or WebM videos up to 100 MB, checked
+  by their content, not their name. Files are served with a sandboxing Content-Security-Policy.
+- New field editors: file and video (from the media library), tags, and collection.
+- 112 tests, plus a browser run-through of collections, posts and a guide with a PDF.
+
 ## 0.4.0 — 30 November 2026
 
 Templates.

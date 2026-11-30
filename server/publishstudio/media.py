@@ -25,11 +25,12 @@ from .ids import new_id
 from .sites import NotFound
 
 MAX_UPLOAD = 20 * 1024 * 1024
+MAX_FILE = 100 * 1024 * 1024  # PDFs and videos
 MAX_PIXELS = 40_000_000  # refuse decompression bombs
 MAX_WIDTH = 2400
 WIDTHS = (480, 960, 1600)
 ACCEPTED = {"JPEG", "PNG", "WEBP", "GIF", "AVIF"}
-MEDIA_PATH = re.compile(r"^media/(med_[a-z0-9]+)(?:-\d+)?\.(?:webp|gif)$")
+FILE_KINDS = {"pdf": "application/pdf", "mp4": "video/mp4", "webm": "video/webm"}
 
 Image.MAX_IMAGE_PIXELS = MAX_PIXELS
 
@@ -47,6 +48,48 @@ class Stored:
     height: int
     size: int
     variants: list[dict[str, Any]]
+    pages: int | None = None
+
+
+def _file_kind(data: bytes) -> str | None:
+    """What a file really is, from its first bytes (never from its name)."""
+    if data.startswith(b"%PDF-"):
+        return "pdf"
+    if data[4:8] == b"ftyp":
+        return "mp4"
+    if data.startswith(b"\x1a\x45\xdf\xa3"):
+        return "webm"
+    return None
+
+
+def store_file(folder: Path, data: bytes) -> Stored:
+    """Save a PDF or video as it is (in media/files/), after checking what it really is."""
+    kind = _file_kind(data)
+    if kind is None:
+        raise MediaError("Use an image, a PDF, or an MP4 or WebM video.")
+    if len(data) > MAX_FILE:
+        raise MediaError("That file is over 100 MB.")
+    pages = None
+    if kind == "pdf":
+        try:
+            from pypdf import PdfReader
+
+            pages = len(PdfReader(io.BytesIO(data)).pages)
+        except Exception as exc:
+            raise MediaError("That PDF couldn't be read. Try saving it again from the program that made it.") from exc
+    files = folder / "files"
+    files.mkdir(parents=True, exist_ok=True)
+    media_id = new_id("med")
+    path = files / f"{media_id}.{kind}"
+    path.write_bytes(data)
+    return Stored(media_id, f"media/files/{path.name}", FILE_KINDS[kind], 0, 0, len(data), [], pages)
+
+
+def store_any(folder: Path, filename: str, data: bytes) -> Stored:
+    """An image, or else a PDF or video."""
+    if _file_kind(data) is not None:
+        return store_file(folder, data)
+    return store_upload(folder, filename, data)
 
 
 def _clean_name(filename: str) -> str:
@@ -98,10 +141,10 @@ def store_upload(folder: Path, filename: str, data: bytes) -> Stored:
 def add(conn: sqlite3.Connection, stored: Stored, name: str, alt: str = "") -> None:
     with transaction(conn):
         conn.execute(
-            "INSERT INTO media (id, path, mime, width, height, alt, name, size, variants, created_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO media (id, path, mime, width, height, alt, name, size, variants, created_at, pages)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (stored.id, stored.path, stored.mime, stored.width, stored.height, alt[:300], _clean_name(name),
-             stored.size, json.dumps(stored.variants), now()),
+             stored.size, json.dumps(stored.variants), now(), stored.pages),
         )  # fmt: skip
 
 
@@ -117,6 +160,12 @@ def _row(row: sqlite3.Row) -> dict[str, Any]:
         "size": row["size"],
         "variants": json.loads(row["variants"] or "[]"),
         "created_at": row["created_at"],
+        "pages": row["pages"],
+        "kind": "image"
+        if row["mime"].startswith("image/")
+        else "video"
+        if row["mime"].startswith("video/")
+        else "file",
     }
 
 

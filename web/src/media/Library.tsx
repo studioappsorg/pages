@@ -23,8 +23,16 @@ export function useMedia(siteId: string | null): [MediaItem[] | null, (items: Me
   return [items, setItems, error];
 }
 
-export function Library({ siteId, items, onItems, selected, onSelect, onPick }: {
+const ACCEPT: Record<string, string> = {
+  image: 'image/jpeg,image/png,image/webp,image/gif,image/avif',
+  video: 'video/mp4,video/webm',
+  file: 'application/pdf',
+};
+
+export function Library({ siteId, items, onItems, selected, onSelect, onPick, kind }: {
   siteId: string;
+  /** Show (and accept) only this kind. */
+  kind?: 'image' | 'video' | 'file';
   items: MediaItem[];
   onItems: (items: MediaItem[]) => void;
   selected?: string | null;
@@ -63,26 +71,38 @@ export function Library({ siteId, items, onItems, selected, onSelect, onPick }: 
          onDragLeave={(e) => { if (e.currentTarget === e.target) setOver(false); }}
          onDrop={(e) => { e.preventDefault(); setOver(false); if (e.dataTransfer?.files.length) void upload(e.dataTransfer.files); }}>
       <div class="library__bar">
-        <button type="button" class="btn btn--primary" onClick={() => input.current?.click()}>Upload images</button>
+        <button type="button" class="btn btn--primary" onClick={() => input.current?.click()}>
+          Upload {kind === 'file' ? 'files' : kind === 'video' ? 'videos' : kind === 'image' ? 'images' : ''}
+        </button>
         <span class="muted small">
-          {busy ? `Uploading ${busy}…` : 'or drop them here. JPEG, PNG, WebP, GIF or AVIF, up to 20 MB.'}
+          {busy ? `Uploading ${busy}…` : kind === 'file' ? 'or drop them here. PDFs up to 100 MB.'
+            : kind === 'video' ? 'or drop them here. MP4 or WebM up to 100 MB.'
+            : kind === 'image' ? 'or drop them here. JPEG, PNG, WebP, GIF or AVIF, up to 20 MB.'
+            : 'or drop them here. Images up to 20 MB; PDFs and MP4 or WebM videos up to 100 MB.'}
         </span>
-        <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple hidden
+        <input ref={input} type="file" accept={kind ? ACCEPT[kind] : Object.values(ACCEPT).join(',')} multiple hidden
                onChange={(e) => { if (e.currentTarget.files) void upload(e.currentTarget.files); e.currentTarget.value = ''; }} />
       </div>
       {error && <Notice tone="error">{error}</Notice>}
-      {items.length === 0 ? (
-        <div class="empty"><h2>No images yet</h2><p>Upload some to use them on your pages.</p></div>
+      {(kind ? items.filter((i) => i.kind === kind) : items).length === 0 ? (
+        <div class="empty"><h2>Nothing here yet</h2><p>Upload some to use them on your pages.</p></div>
       ) : (
         <ul class="library__grid" role="listbox" aria-label="Images">
-          {items.map((item) => (
+          {(kind ? items.filter((i) => i.kind === kind) : items).map((item) => (
             <li key={item.id} role="option" aria-selected={item.id === selected} tabIndex={0}
                 class={`library__item${item.id === selected ? ' is-selected' : ''}`}
                 onClick={() => onSelect?.(item)} onDblClick={() => onPick?.(item)}
                 onKeyDown={(e) => { if (e.key === 'Enter') (onPick ?? onSelect)?.(item); if (e.key === ' ') { e.preventDefault(); onSelect?.(item); } }}>
-              <img src={api.mediaUrl(siteId, item.variants[0]?.path ?? item.path)} alt="" loading="lazy" />
+              {item.kind === 'image' ? (
+                <img src={api.mediaUrl(siteId, item.variants[0]?.path ?? item.path)} alt="" loading="lazy" />
+              ) : (
+                <span class={`library__file library__file--${item.kind}`} aria-hidden="true">{item.kind === 'video' ? '▶' : 'PDF'}</span>
+              )}
               <span class="library__name">{item.name}</span>
-              <span class="library__meta">{item.width} × {item.height} · {formatSize(item.size)}{item.alt ? '' : ' · no description'}</span>
+              <span class="library__meta">
+                {item.kind === 'image' ? `${item.width} × ${item.height} · ` : item.pages ? `${item.pages} pages · ` : ''}
+                {formatSize(item.size)}{item.kind === 'image' && !item.alt ? ' · no description' : ''}
+              </span>
             </li>
           ))}
         </ul>

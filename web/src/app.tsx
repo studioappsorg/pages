@@ -1,6 +1,7 @@
 import { useEffect } from 'preact/hooks';
 import { AppBar } from './nav';
 import { match, navigate, usePath } from './router';
+import { Collections } from './pages/Collections';
 import { Editor } from './pages/Editor';
 import { Media } from './pages/Media';
 import { Settings } from './pages/Settings';
@@ -21,6 +22,10 @@ export function App() {
   else if (path === '/pages') screen = <Editor />;
   else if (path === '/templates') screen = <Templates />;
   else if (path === '/settings') screen = <Settings />;
+  else if (path === '/collections' || path.startsWith('/collections/')) {
+    const [, , collection, item] = path.split('/');
+    screen = <Collections collectionId={collection} itemId={item} />;
+  }
   else if (path === '/media') screen = <Media />;
   else screen = <Soon title="Not found" text="There's no screen at this address." />;
 

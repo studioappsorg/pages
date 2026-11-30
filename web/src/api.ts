@@ -111,7 +111,7 @@ export interface PageDetail {
 
 export type FieldType =
   | 'text' | 'richtext' | 'markdown' | 'image' | 'gallery' | 'link' | 'select' | 'toggle'
-  | 'number' | 'date' | 'color' | 'list' | 'collection' | 'studioRef';
+  | 'number' | 'date' | 'color' | 'list' | 'collection' | 'studioRef' | 'file' | 'video' | 'tags';
 
 export interface Field {
   key: string;
@@ -228,6 +228,34 @@ export interface MediaItem {
   size: number;
   variants: { width: number; path: string }[];
   created_at: string;
+  pages: number | null;
+  kind: 'image' | 'video' | 'file';
+}
+
+export interface CollectionInfo {
+  id: string;
+  name: string;
+  path: string;
+  sort: '-date' | 'date' | 'title' | '-title';
+  feed: boolean;
+  fields: Field[];
+  itemPage: string;
+  indexPage: string;
+  preset: string;
+  items?: number;
+  published?: number;
+}
+
+export interface Item {
+  id: string;
+  collection_id: string;
+  slug: string;
+  values: Values;
+  status: 'draft' | 'published';
+  published_at: string | null;
+  downloads: number;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface Preset {
@@ -364,6 +392,21 @@ export const api = {
   presets: (site: string) => get<Preset[]>(`/sites/${enc(site)}/presets`),
   savePreset: (site: string, preset: Omit<Preset, 'id'>) => send<Preset>('POST', `/sites/${enc(site)}/presets`, preset),
   deletePreset: (site: string, id: string) => send<void>('DELETE', `/sites/${enc(site)}/presets/${enc(id)}`),
+  collections: (site: string) => get<CollectionInfo[]>(`/sites/${enc(site)}/collections`),
+  createCollection: (site: string, preset: string, name?: string, path?: string) =>
+    send<CollectionInfo>('POST', `/sites/${enc(site)}/collections`, { preset, name, path }),
+  updateCollection: (site: string, id: string, changes: Partial<Pick<CollectionInfo, 'name' | 'path' | 'sort' | 'feed' | 'fields'>>) =>
+    send<CollectionInfo>('PATCH', `/sites/${enc(site)}/collections/${enc(id)}`, changes),
+  deleteCollection: (site: string, id: string) => send<void>('DELETE', `/sites/${enc(site)}/collections/${enc(id)}`),
+  items: (site: string, collection: string) => get<Item[]>(`/sites/${enc(site)}/collections/${enc(collection)}/items`),
+  createItem: (site: string, collection: string, values: Values) =>
+    send<Item>('POST', `/sites/${enc(site)}/collections/${enc(collection)}/items`, { values }),
+  updateItem: (site: string, id: string, changes: { values?: Values; slug?: string; status?: string; published_at?: string; clear_date?: boolean }) =>
+    send<Item>('PATCH', `/sites/${enc(site)}/items/${enc(id)}`, changes),
+  deleteItem: (site: string, id: string) => send<void>('DELETE', `/sites/${enc(site)}/items/${enc(id)}`),
+  previewItem: (site: string, body: { collection: string; values: Values; slug: string; published_at: string | null; item_id: string }) =>
+    send<string>('POST', `/sites/${enc(site)}/preview/item`, body),
+
   mediaUrl: (site: string, path: string) => `${BASE}/site/${enc(site)}/${path}`,
   siteUrl: (site: string, slug: string) => `${BASE}/site/${enc(site)}${slug === '/' ? '/' : slug}`,
 };

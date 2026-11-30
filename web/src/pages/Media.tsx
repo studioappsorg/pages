@@ -16,7 +16,7 @@ export function Media() {
       <div class="page-header">
         <div>
           <h1>Media</h1>
-          <p class="muted">Images for your pages. Each upload is resized and stripped of camera and location details.</p>
+          <p class="muted">Images, PDFs and videos for your pages. Images are resized and stripped of camera and location details.</p>
         </div>
       </div>
       <div class="media-screen">
@@ -68,10 +68,13 @@ function Details({ siteId, item, onChange, onDeleted }: {
 
   return (
     <aside class="card media-details" aria-label="Image details">
-      <img src={api.mediaUrl(siteId, item.variants.at(-1)?.path ?? item.path)} alt="" />
+      {item.kind === 'image' && <img src={api.mediaUrl(siteId, item.variants.at(-1)?.path ?? item.path)} alt="" />}
+      {item.kind === 'video' && <video src={api.mediaUrl(siteId, item.path)} controls muted />}
       <dl class="media-details__facts">
-        <dt>Size</dt><dd>{item.width} × {item.height} px · {formatSize(item.size)}</dd>
-        <dt>Copies</dt><dd>{item.variants.length ? item.variants.map((v) => `${v.width}`).join(', ') + ' px wide' : 'none needed'}</dd>
+        <dt>Size</dt>
+        <dd>{item.kind === 'image' ? `${item.width} × ${item.height} px · ` : item.pages ? `${item.pages} pages · ` : ''}{formatSize(item.size)}</dd>
+        {item.kind === 'image' && <><dt>Copies</dt><dd>{item.variants.length ? item.variants.map((v) => `${v.width}`).join(', ') + ' px wide' : 'none needed'}</dd></>}
+        {item.kind !== 'image' && <><dt>File</dt><dd><a href={api.mediaUrl(siteId, item.path)} target="_blank" rel="noopener">Open ↗</a></dd></>}
       </dl>
       {error && <Notice tone="error">{error}</Notice>}
       <label class="field">

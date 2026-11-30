@@ -40,6 +40,7 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
   const [components, setComponents] = useState<Component[]>([]);
   const [assets, setAssets] = useState<Asset[]>([]);
   const [presets, setPresets] = useState<Preset[]>([]);
+  const [collections, setCollections] = useState<{ id: string; name: string }[]>([]);
   const [pages, setPages] = useState<PageSummary[] | null>(null);
   const [page, setPage] = useState<PageDetail | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -77,6 +78,7 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
     api.assets(siteId).then(setAssets, () => setAssets([]));
     api.siteComponents(siteId).then(setComponents, fail);
     api.presets(siteId).then(setPresets, () => setPresets([]));
+    api.collections(siteId).then((c) => setCollections(c.map(({ id, name }) => ({ id, name }))), () => setCollections([]));
     rememberSite(siteId);
   }, [siteId]);
 
@@ -308,7 +310,10 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
                   <button type="button" class={`page-list__item${p.id === pageId ? ' is-active' : ''}`}
                           aria-current={p.id === pageId ? 'page' : undefined}
                           onClick={() => navigate(`/pages/${siteId}/${p.id}`)}>
-                    <span class="page-list__title">{p.title}{p.status === 'draft' && <span class="badge">Draft</span>}</span>
+                    <span class="page-list__title">
+                      {p.title}
+                      {p.is_item_template ? <span class="badge">Item page</span> : p.status === 'draft' && <span class="badge">Draft</span>}
+                    </span>
                     <span class="page-list__meta">{p.slug} · {p.section_count} sections</span>
                   </button>
                 </li>
@@ -406,7 +411,7 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
         <div class="editor__scroll">
           {current && component && site && (
             <SectionFields key={current.id} component={component} section={current}
-                           ctx={{ siteId: site.id, base: site.preview_base, assets, pages: pages ?? [], colors }}
+                           ctx={{ siteId: site.id, base: site.preview_base, assets, pages: pages ?? [], colors, collections }}
                            onValues={(v) => setValues(current.id, v)}
                            onVariant={(v) => void setVariant(current.id, v)} />
           )}

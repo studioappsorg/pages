@@ -1,0 +1,52 @@
+{
+  "id": "core/collection-list",
+  "version": "1.0.0",
+  "name": "Collection list",
+  "category": "Collections",
+  "icon": "list",
+  "fields": [
+    {
+      "key": "heading",
+      "type": "text",
+      "label": "Heading"
+    },
+    {
+      "key": "collection",
+      "type": "collection",
+      "label": "Collection"
+    },
+    {
+      "key": "limit",
+      "type": "number",
+      "label": "How many (0 for all)",
+      "default": 0
+    },
+    {
+      "key": "category",
+      "type": "text",
+      "label": "Only this category (optional)"
+    },
+    {
+      "key": "tag",
+      "type": "text",
+      "label": "Only this tag (optional)"
+    },
+    {
+      "key": "showSummary",
+      "type": "toggle",
+      "label": "Show summaries",
+      "default": true
+    },
+    {
+      "key": "moreLabel",
+      "type": "text",
+      "label": "Link to the full list (optional)"
+    }
+  ],
+  "variants": [
+    "grid",
+    "timeline"
+  ],
+  "html": "<section class=\"cl\">\n  <div class=\"ps-container\">\n    {{#if heading}}<header class=\"cl__head\"><h2>{{heading}}</h2>{{#if collectionFeed}}<a class=\"cl__feed\" href=\"{{collectionFeed}}\">RSS</a>{{/if}}</header>{{/if}}\n    {{#if collection}}\n    <ol class=\"cl__items\" role=\"list\">\n      {{#each collection}}<li class=\"cl__item\">\n        {{#if cover}}<a class=\"cl__cover\" href=\"{{url}}\" tabindex=\"-1\" aria-hidden=\"true\"><img src=\"{{cover}}\" alt=\"\" loading=\"lazy\"></a>{{/if}}\n        <div class=\"cl__body\">\n          <p class=\"cl__meta\">{{#if date}}<time datetime=\"{{dateISO}}\">{{date}}</time>{{/if}}{{#if category}}<span class=\"cl__cat\">{{category}}</span>{{/if}}</p>\n          <h3 class=\"cl__title\"><a href=\"{{url}}\">{{title}}</a></h3>\n          {{#if showSummary}}{{#if summary}}<p class=\"cl__summary\">{{summary}}</p>{{/if}}{{/if}}\n          {{#if tags}}<p class=\"cl__tags\">{{#each tags}}<span>{{name}}</span>{{/each}}</p>{{/if}}\n        </div>\n      </li>{{/each}}\n    </ol>\n    {{else}}<p class=\"ps-muted\">Nothing here yet.</p>{{/if}}\n  </div>\n</section>",
+  "css": "& .cl { padding-block: var(--ps-space-l); }\n& .cl__head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: var(--ps-space-m); }\n& .cl__feed { font-size: var(--ps-step--1); font-weight: 600; text-decoration: none; }\n& .cl__items { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ps-space-m); }\n& .cl__item { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); gap: var(--ps-space-m); align-items: start; padding-bottom: var(--ps-space-m); border-bottom: 1px solid var(--ps-border); }\n& .cl__item:not(:has(.cl__cover)) { grid-template-columns: 1fr; }\n& .cl__cover img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: var(--ps-radius); }\n& .cl__meta { display: flex; gap: 0.75rem; font-size: var(--ps-step--1); color: var(--ps-muted); margin-bottom: 0.3em; }\n& .cl__cat { color: var(--ps-accent-text); font-weight: 600; }\n& .cl__title { font-size: var(--ps-step-1); margin-bottom: 0.3em; }\n& .cl__title a { color: inherit; text-decoration: none; }\n& .cl__title a:hover { color: var(--ps-accent-text); }\n& .cl__summary { color: color-mix(in oklab, var(--ps-text), var(--ps-bg) 15%); }\n& .cl__tags { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.6em; }\n& .cl__tags span { font-size: var(--ps-step--1); padding: 0.1em 0.6em; border-radius: 999px; background: var(--ps-surface); border: 1px solid var(--ps-border); }\n&.ps-v-grid .cl__items { grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }\n&.ps-v-grid .cl__item { grid-template-columns: 1fr; border: 1px solid var(--ps-border); border-radius: var(--ps-radius); background: var(--ps-surface); padding: 0 0 var(--ps-space-s); overflow: hidden; gap: var(--ps-space-s); }\n&.ps-v-grid .cl__cover img { border-radius: 0; }\n&.ps-v-grid .cl__body { padding-inline: var(--ps-space-s); }\n&.ps-v-grid .cl__item:not(:has(.cl__cover)) { padding-top: var(--ps-space-s); }\n&.ps-v-timeline .cl__items { gap: 0; border-left: 2px solid var(--ps-border); margin-left: 0.4rem; }\n&.ps-v-timeline .cl__item { position: relative; grid-template-columns: 1fr; border: 0; padding: 0 0 var(--ps-space-m) var(--ps-space-m); }\n&.ps-v-timeline .cl__item::before { content: \"\"; position: absolute; left: -0.45rem; top: 0.35rem; width: 0.8rem; height: 0.8rem; border-radius: 50%; background: var(--ps-accent); box-shadow: 0 0 0 4px var(--ps-bg); }\n&.ps-v-timeline .cl__cover { display: none; }\n@media (max-width: 40rem) { & .cl__item { grid-template-columns: 1fr; } }"
+}

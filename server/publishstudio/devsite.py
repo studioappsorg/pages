@@ -9,16 +9,18 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import FileResponse, HTMLResponse, Response
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 
 from . import sites, templates
 from .api.deps import library, settings
 from .api.sites import PAGE_CSP
 from .auth import current_user
+from .collections import count_download
 from .config import Settings
 from .render.components import Library
-from .render.page import render_page
+from .render.items import rss
+from .render.page import render_page, url_resolver
 
 # Sites may hold drafts, so in development they need a signed-in person too.
 router = APIRouter(include_in_schema=False, dependencies=[Depends(current_user)])
@@ -26,11 +28,19 @@ Cfg = Annotated[Settings, Depends(settings)]
 Lib = Annotated[Library, Depends(library)]
 
 
-@router.get("/site/{site_id}/{folder}/{path:path}")
-def asset(site_id: str, folder: str, path: str, cfg: Cfg, lib: Lib) -> Response:
-    """A file from the site's assets/ (template files) or media/ (the media library)."""
-    if folder not in ("assets", "media"):
-        return page(site_id, cfg, lib, f"{folder}/{path}")
+@router.get("/site/{site_id}/assets/{path:path}")
+def asset(site_id: str, path: str, cfg: Cfg) -> Response:
+    """A file from the site's assets/ (what its templates brought)."""
+    return _file(cfg, site_id, "assets", path)
+
+
+@router.get("/site/{site_id}/media/{path:path}")
+def media_file(site_id: str, path: str, cfg: Cfg) -> Response:
+    """A file from the site's media library."""
+    return _file(cfg, site_id, "media", path)
+
+
+def _file(cfg: Settings, site_id: str, folder: str, path: str) -> Response:
     try:
         root = (sites.assets_dir(cfg, site_id) if folder == "assets" else sites.media_dir(cfg, site_id)).resolve()
     except ValueError as exc:
@@ -38,18 +48,49 @@ def asset(site_id: str, folder: str, path: str, cfg: Cfg, lib: Lib) -> Response:
     candidate = (root / path).resolve()
     if not candidate.is_file() or not candidate.is_relative_to(root):
         raise HTTPException(404)
-    return FileResponse(candidate, headers={"Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff"})
+    headers = {"Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff"}
+    if folder == "media" and path.startswith("files/"):
+        headers["Content-Security-Policy"] = "sandbox"  # a PDF can't run scripts with the site's address
+    return FileResponse(candidate, headers=headers)
+
+
+@router.get("/site/{site_id}/dl/{item_id}")
+def download(site_id: str, item_id: str, cfg: Cfg) -> Response:
+    """Count a download, then send the visitor to the file."""
+    try:
+        data = sites.load_site(cfg, site_id)
+    except (sites.NotFound, ValueError) as exc:
+        raise HTTPException(404) from exc
+    for collection in data.collections:
+        item = next((i for i in collection.items if i.id == item_id), None)
+        file_field = next((f["key"] for f in collection.fields if f["type"] == "file"), None)
+        if item is None or file_field is None:
+            continue
+        path = str(item.values.get(file_field) or "")
+        if not path.startswith("media/files/"):
+            break
+        with sites.site_db(cfg, site_id) as conn:
+            count_download(conn, item_id)
+        return RedirectResponse(f"/site/{site_id}/{path}", status_code=302)
+    raise HTTPException(404)
 
 
 @router.get("/site/{site_id}")
 @router.get("/site/{site_id}/{path:path}")
-def page(site_id: str, cfg: Cfg, lib: Lib, path: str = "") -> HTMLResponse:
+def page(site_id: str, cfg: Cfg, lib: Lib, request: Request, path: str = "") -> Response:
     try:
         data = sites.load_site(cfg, site_id)
-        found = sites.page_by_slug(data, path)
+        kind, found, extra = sites.find_address(data, path, include_drafts=True)
     except (sites.NotFound, ValueError) as exc:
         raise HTTPException(404, "No such page") from exc
+    base = f"/site/{site_id}"
+    if kind == "feed":
+        origin = str(request.base_url).rstrip("/")
+        name = str(data.globals.get("siteName") or data.name)
+        xml = rss(name, str(data.globals.get("description") or ""), found, origin, url_resolver(base), data.media)
+        return Response(xml, media_type="application/rss+xml")
     with sites.site_db(cfg, site_id) as conn:
         site_lib = templates.site_library(conn, lib)
-    html = render_page(data, found, sites.load_sections(cfg, site_id, found.id), site_lib, base=f"/site/{site_id}")
+    item = extra[1] if extra else None
+    html = render_page(data, found, sites.load_sections(cfg, site_id, found.id), site_lib, base=base, item=item)
     return HTMLResponse(html, headers={"Content-Security-Policy": PAGE_CSP, "Cache-Control": "no-store"})

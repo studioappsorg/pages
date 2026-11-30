@@ -10,9 +10,9 @@ everything you need and nothing you don't.
 
 The full design is in [docs/design.md](docs/design.md).
 
-> **Status: 0.4.0** — sign-in, the section editor, the media library, themes, site settings and
-> templates (install from zip with checks, live preview, activate, export). Collections and the blog
-> arrive in 0.5. See the iterations table in the design doc.
+> **Status: 0.5.0** — sign-in, the section editor, media, themes, site settings, templates, and
+> collections (blog, guides with downloads, releases, your own) with RSS. Static publishing arrives in
+> 0.6. See the iterations table in the design doc.
 
 ## Run it (VS Code, one press of play)
 

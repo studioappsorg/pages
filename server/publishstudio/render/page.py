@@ -16,6 +16,7 @@ from typing import Any
 
 from .components import Component, Library
 from .fields import prepare, safe_url
+from .items import CollectionData, ItemData, groups, list_values, prepare_item, sample_item
 from .placeholders import Markup, render
 from .safety import clean_output, resolve_css_urls
 from .theme import theme_css
@@ -34,6 +35,7 @@ class PageData:
     slug: str
     title: str
     seo: dict[str, Any] = field(default_factory=dict)
+    item_template: bool = False
 
 
 @dataclass(slots=True)
@@ -53,7 +55,11 @@ class SiteData:
     lang: str = "en"
     globals_schema: list[dict[str, Any]] = field(default_factory=list)
     media: dict[str, dict[str, Any]] = field(default_factory=dict)
-    """Library images by path ("media/med_….webp"): sizes, smaller copies, alt text."""
+    """Library images and files by path ("media/med_….webp"): sizes, smaller copies, alt text."""
+    collections: list[CollectionData] = field(default_factory=list)
+
+    def collection(self, collection_id: str) -> CollectionData | None:
+        return next((c for c in self.collections if c.id == collection_id), None)
 
 
 def url_resolver(base: str) -> Any:
@@ -117,8 +123,24 @@ def fill_globals(value: Any, globals_: Mapping[str, Any]) -> Any:
 
 def render_section(component: Component, section: SectionData, shared: Mapping[str, Any], resolve: Any) -> str:
     values = fill_globals(prepare(component.fields, section.values, resolve), shared.get("globals") or {})
+    site: SiteData | None = shared.get("_site")
+    for f in component.fields:
+        if f["type"] != "collection":
+            continue
+        collection = site.collection(str(section.values.get(f["key"]) or "")) if site else None
+        if collection is None:
+            values[f["key"]], values[f"{f['key']}Groups"], values[f"{f['key']}Name"] = [], [], ""
+            continue
+        items = fill_globals(
+            list_values(collection, section.values, resolve, site.media if site else {}), shared["globals"]
+        )
+        values[f["key"]] = items
+        values[f"{f['key']}Groups"] = groups(items)
+        values[f"{f['key']}Name"] = collection.name
+        values[f"{f['key']}Feed"] = resolve(collection.path + "/feed.xml") if collection.feed else ""
     variant = section.variant if section.variant in component.variants else None
-    inner = render(component.html, {**shared, **values})
+    context = {k: v for k, v in shared.items() if not k.startswith("_")}
+    inner = render(component.html, {**context, **values})
     if component.source != "core":
         inner = clean_output(inner)
     classes = f"ps-section {component.css_class}" + (f" ps-v-{variant}" if variant else "")
@@ -169,9 +191,18 @@ def render_page(
     *,
     base: str = "",
     theme_resolve: Any = None,
+    item: ItemData | None = None,
 ) -> str:
     resolve = url_resolver(base)
     nav = _nav(site, page, resolve)
+    item_values: dict[str, Any] = {}
+    item_collection = (
+        next((c for c in site.collections if c.item_page == page.id), None) if page.item_template else None
+    )
+    if item_collection is not None:
+        shown = item or sample_item(item_collection)
+        item_values = prepare_item(item_collection, shown, resolve, site.media)
+        item_values["collection"] = {"name": item_collection.name, "url": resolve(item_collection.path)}
     custom = prepare(site.globals_schema, site.globals, resolve) if site.globals_schema else {}
     shared = {
         "globals": {**site.globals, **custom},
@@ -180,7 +211,10 @@ def render_page(
         "nav": nav,
         "home": resolve("/"),
         "year": datetime.now(UTC).year,
+        "item": item_values,
+        "_site": site,
     }
+    shared["item"] = fill_globals(item_values, shared["globals"]) if item_values else {}
     header: list[str] = []
     main: list[str] = []
     footer: list[str] = []
@@ -200,7 +234,18 @@ def render_page(
         if c.css.strip()
     )
     description = str(page.seo.get("description") or site.globals.get("description") or "")
-    title = page.title if page.slug == "/" and page.title == site.name else f"{page.title} · {site.name}"
+    if item_values:
+        page_title = str(item_values.get("title") or page.title)
+        description = str(item_values.get("summary") or description)
+    else:
+        page_title = page.title
+    title = page_title if page.slug == "/" and page_title == site.name else f"{page_title} · {site.name}"
+    feeds = "".join(
+        f'<link rel="alternate" type="application/rss+xml" title="{html.escape(c.name)}" '
+        f'href="{html.escape(resolve(c.path + "/feed.xml"))}">'
+        for c in site.collections
+        if c.feed
+    )
     accent = str((site.theme.get("colors") or {}).get("light", {}).get("accent", "#A34D26"))
     head = [
         '<meta charset="utf-8">',
@@ -208,7 +253,8 @@ def render_page(
         f"<title>{html.escape(title)}</title>",
         f'<meta name="description" content="{html.escape(description)}">' if description else "",
         f'<meta name="theme-color" content="{html.escape(accent)}">',
-        f'<meta property="og:title" content="{html.escape(page.title)}">',
+        f'<meta property="og:title" content="{html.escape(page_title)}">',
+        feeds,
         f"<style>\n{_BASE_CSS}\n{theme_css(site.theme, theme_resolve or resolve)}\n{component_css}\n</style>",
     ]
     body = [

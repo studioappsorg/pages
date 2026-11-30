@@ -1,6 +1,6 @@
 [project]
 name = "publishstudio"
-version = "0.4.0"
+version = "0.5.0"
 description = "Simple, elegant websites from templates and sections"
 readme = "README.md"
 license = "MIT"
@@ -13,6 +13,7 @@ dependencies = [
   "markdown-it-py>=3.0",
   "python-multipart>=0.0.9",
   "Pillow>=10.4",
+  "pypdf>=4.0",
   "tzdata>=2024.1",
 ]
 
@@ -41,6 +42,8 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+# The formatter keeps lines to 120 where it can; long SQL strings and URLs are left whole.
+ignore = ["E501"]
 
 [tool.mypy]
 python_version = "3.12"

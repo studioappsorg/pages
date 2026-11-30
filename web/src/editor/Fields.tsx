@@ -15,6 +15,7 @@ export interface FieldContext {
   assets: Asset[];
   pages: PageSummary[];
   colors: string[];
+  collections?: { id: string; name: string }[];
 }
 
 let idCounter = 0;
@@ -128,6 +129,28 @@ function FieldInput({ field, value, onValue, ctx }: {
       );
     case 'image':
       return <ImageInput id={id} label={label} value={text} onValue={onValue} ctx={ctx} />;
+    case 'file':
+    case 'video':
+      return <FileInput id={id} label={label} value={text} onValue={onValue} ctx={ctx} kind={field.type} />;
+    case 'tags':
+      return (
+        <div class="field">
+          <label for={id}>{label}</label>
+          <input id={id} value={Array.isArray(value) ? value.join(', ') : text} aria-describedby={`${id}-hint`}
+                 onInput={(e) => onValue(e.currentTarget.value)} />
+          <small class="hint" id={`${id}-hint`}>Separate tags with commas.</small>
+        </div>
+      );
+    case 'collection':
+      return (
+        <label class="field" for={id}>
+          <span>{label}</span>
+          <select id={id} value={text} onChange={(e) => onValue(e.currentTarget.value)}>
+            <option value="">{ctx.collections?.length ? 'Choose a collection…' : 'No collections yet'}</option>
+            {(ctx.collections ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </label>
+      );
     case 'link':
       return (
         <label class="field" for={id}>
@@ -172,7 +195,7 @@ function FieldInput({ field, value, onValue, ctx }: {
           ) : (
             <input id={id} value={text} onInput={(e) => onValue(e.currentTarget.value)} />
           )}
-          {(field.type === 'collection' || field.type === 'studioRef') && (
+          {field.type === 'studioRef' && (
             <small class="hint">Picking these from a list arrives in a later version.</small>
           )}
         </label>
@@ -212,6 +235,30 @@ function ImageInput({ id, label, value, onValue, ctx }: {
       </div>
       {picking && (
         <MediaPicker siteId={ctx.siteId} current={value} onClose={() => setPicking(false)}
+                     onPick={(item) => onValue(item.path)} />
+      )}
+    </div>
+  );
+}
+
+function FileInput({ id, label, value, onValue, ctx, kind }: {
+  id: string; label: string; value: string; onValue: (v: unknown) => void; ctx: FieldContext; kind: 'file' | 'video';
+}) {
+  const [picking, setPicking] = useState(false);
+  const name = value ? value.split('/').pop() : '';
+  return (
+    <div class="field">
+      <span id={`${id}-label`}>{label}</span>
+      <div class="file-input">
+        <span class={`library__file library__file--${kind === 'video' ? 'video' : 'file'} file-input__icon`} aria-hidden="true">
+          {kind === 'video' ? '▶' : 'PDF'}
+        </span>
+        <span class="file-input__name">{name || <span class="muted">None chosen</span>}</span>
+        <button type="button" class="btn btn--small" aria-describedby={`${id}-label`} onClick={() => setPicking(true)}>Choose…</button>
+        {value && <button type="button" class="btn btn--small" onClick={() => onValue('')}>Remove</button>}
+      </div>
+      {picking && (
+        <MediaPicker siteId={ctx.siteId} current={value} kind={kind} onClose={() => setPicking(false)}
                      onPick={(item) => onValue(item.path)} />
       )}
     </div>
