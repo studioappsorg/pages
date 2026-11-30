@@ -9,7 +9,8 @@ from ..render.components import Library
 
 
 def settings(request: Request) -> Settings:
-    value: Settings = request.app.state.settings
+    """The app's settings; behind StudioHub, those of the account the request is for."""
+    value: Settings = getattr(request.state, "settings", None) or request.app.state.settings
     return value
 
 

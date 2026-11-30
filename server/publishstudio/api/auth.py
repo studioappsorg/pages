@@ -42,6 +42,8 @@ def _set_cookie(request: Request, response: Response, token: str) -> None:
 @router.get("/status")
 def status(cfg: Cfg) -> dict[str, bool]:
     """Whether the install still needs its first owner (the web app shows Setup instead of Login)."""
+    if cfg.hub:
+        return {"needs_setup": False}
     conn = connect(cfg.main_database)
     try:
         return {"needs_setup": auth.user_count(conn) == 0}

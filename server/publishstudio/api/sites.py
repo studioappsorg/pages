@@ -71,7 +71,7 @@ def list_sites(cfg: Cfg) -> list[dict[str, Any]]:
 def get_site(site_id: str, cfg: Cfg) -> dict[str, Any]:
     site = sites.get_site(cfg, site_id)
     data = sites.load_site(cfg, site_id)
-    return site | {"theme": data.theme, "globals": data.globals, "preview_base": f"/site/{site_id}"}
+    return site | {"theme": data.theme, "globals": data.globals, "preview_base": f"{cfg.base_path}/site/{site_id}"}
 
 
 @router.get("/sites/{site_id}/assets")
@@ -288,7 +288,9 @@ def preview(site_id: str, page_id: str, cfg: Cfg, lib: Lib) -> HTMLResponse:
     data = sites.load_site(cfg, site_id)
     page = sites.page_by_id(data, page_id)
     sections = sites.load_sections(cfg, site_id, page.id)
-    return _html(render_page(data, page, sections, _site_lib(cfg, site_id, lib), base=f"/site/{site_id}"), data)
+    return _html(
+        render_page(data, page, sections, _site_lib(cfg, site_id, lib), base=f"{cfg.base_path}/site/{site_id}"), data
+    )
 
 
 @router.post("/sites/{site_id}/preview", response_class=HTMLResponse)
@@ -303,4 +305,6 @@ def preview_draft(site_id: str, body: PreviewBody, cfg: Cfg, lib: Lib) -> HTMLRe
         sections = sites.load_sections(cfg, site_id, page.id)
     else:
         sections = [SectionData(s.id, s.component, s.values, s.variant) for s in body.sections]
-    return _html(render_page(data, page, sections, _site_lib(cfg, site_id, lib), base=f"/site/{site_id}"), data)
+    return _html(
+        render_page(data, page, sections, _site_lib(cfg, site_id, lib), base=f"{cfg.base_path}/site/{site_id}"), data
+    )

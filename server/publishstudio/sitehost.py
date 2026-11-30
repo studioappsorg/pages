@@ -1,0 +1,129 @@
+"""Serving published sites on their own domains.
+
+The shared Caddy passes each site's domain to this app (see domains.py). A request whose Host
+is a site's domain gets that site's published files, exactly as `publish` wrote them; every
+other request goes on to the app. Only three things are dynamic:
+
+- `/dl/<item>/`: counts the download, then sends the visitor to the file;
+- `/_ps/health`: for uptime checks;
+- a missing page: the site's 404.html, with status 404.
+
+Nothing else of the app is reachable at a site's domain: not the editor, not the API.
+"""
+
+from __future__ import annotations
+
+import posixpath
+import re
+import sqlite3
+from pathlib import Path
+from typing import Any
+
+from starlette.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
+
+from . import __version__
+from .config import Settings
+from .db import connect, transaction
+from .domains import Lookup
+
+_DL = re.compile(r"^/dl/([A-Za-z0-9_-]{1,64})/?$")
+_REFRESH = re.compile(r'url=([^"]+)"')
+_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "X-Frame-Options": "SAMEORIGIN",
+}
+
+
+def _host(scope: dict[str, Any]) -> str:
+    for key, value in scope.get("headers") or []:
+        if key == b"host":
+            host: str = value.decode("latin-1").strip().lower()
+            if host.startswith("["):
+                return ""
+            return host.rsplit(":", 1)[0] if ":" in host else host
+    return ""
+
+
+def _cache(path: Path) -> str:
+    if path.suffix in (".html", ".xml", ".txt"):
+        return "no-cache"
+    return "public, max-age=86400"
+
+
+def _file(path: Path, status: int = 200) -> Response:
+    headers = {**_HEADERS, "Cache-Control": _cache(path)}
+    if "/media/files/" in path.as_posix():
+        headers["Content-Security-Policy"] = "sandbox"
+    return FileResponse(path, status_code=status, headers=headers)
+
+
+def _not_found(root: Path) -> Response:
+    page = root / "404.html"
+    if page.is_file():
+        return _file(page, 404)
+    return PlainTextResponse("Not found. This site hasn't been published yet.", status_code=404, headers=_HEADERS)
+
+
+def _download(root: Path, folder: str, site_id: str, item_id: str) -> Response:
+    stub = root / "dl" / item_id / "index.html"
+    if not stub.is_file():
+        return _not_found(root)
+    found = _REFRESH.search(stub.read_text(encoding="utf-8"))
+    target = posixpath.normpath(posixpath.join(f"/dl/{item_id}/", found.group(1))) if found else ""
+    if not target.startswith("/media/files/"):
+        return _not_found(root)
+    try:
+        conn = connect(Path(folder) / "sites" / site_id / "site.db")
+        try:
+            with transaction(conn):
+                conn.execute("UPDATE items SET downloads = downloads + 1 WHERE id = ?", (item_id,))
+        finally:
+            conn.close()
+    except sqlite3.Error:
+        pass  # the visitor still gets their file
+    return RedirectResponse(target, status_code=302, headers=_HEADERS)
+
+
+def serve(folder: str, site_id: str, method: str, path: str) -> Response:
+    if not _ID.match(site_id):
+        return PlainTextResponse("Not found.", status_code=404)
+    root = (Path(folder) / "sites" / site_id / "public").resolve()
+    if path == "/_ps/health":
+        return JSONResponse({"status": "ok", "version": __version__})
+    if method not in ("GET", "HEAD"):
+        return PlainTextResponse("Only reading is allowed here.", status_code=405, headers={"Allow": "GET, HEAD"})
+    match = _DL.match(path)
+    if match:
+        return _download(root, folder, site_id, match.group(1))
+    clean = posixpath.normpath("/" + path.lstrip("/"))
+    if "\x00" in clean or any(part.startswith(".") for part in clean.split("/") if part):
+        return _not_found(root)
+    target = (root / clean.lstrip("/")).resolve()
+    if not target.is_relative_to(root):
+        return _not_found(root)
+    if target.is_dir():
+        if not path.endswith("/"):
+            return RedirectResponse(path + "/", status_code=301, headers=_HEADERS)
+        target = target / "index.html"
+    if target.is_file():
+        return _file(target)
+    return _not_found(root)
+
+
+class PublishedSites:
+    """ASGI layer: requests for a site's domain are answered from its published files."""
+
+    def __init__(self, app: Any, settings: Settings) -> None:
+        self.app = app
+        self.lookup = Lookup(settings)
+
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        if scope["type"] == "http":
+            found = self.lookup(_host(scope))
+            if found is not None:
+                response = serve(found[0], found[1], scope["method"], scope.get("path") or "/")
+                await response(scope, receive, send)
+                return
+        await self.app(scope, receive, send)

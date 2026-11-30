@@ -1,4 +1,4 @@
-# PublishStudio — Design Doc (draft v0.9)
+# PublishStudio — Design Doc (draft v0.10)
 
 *StudioApps.org PublishStudio · install path `/publish`*
 
@@ -352,6 +352,10 @@ These are the v1 quality bar, checked against the Kirby build:
 - Template library site and in-app browser
 - Booking embed, revisions UI
 
+**After 1.0 (agreed 30 Nov 2026)**
+- Fuller FormStudio integration: FormStudio gains a schema endpoint, a token endpoint and CORS (§16), and PublishStudio draws simple forms in the site's own theme. Forms with steps, conditions, file uploads or a captcha keep FormStudio's frame.
+- Sites' own domains behind StudioHub.
+
 **Later**
 - Custom component editor in-app (HTML/CSS with live field schema)
 - Signed or verified templates
@@ -373,7 +377,7 @@ Same stack as MailStudio, LedgerStudio and FormStudio, so code, conventions and 
 | Images | Pillow (with AVIF support) for WebP/AVIF variants and `srcset` sizes. `pypdf` for PDF page counts |
 | Zip handling | Standard `zipfile` behind a checked extractor (§6 rules) |
 | Tests | pytest for the API and renderer. Playwright for editor flows and publish snapshots |
-| Container | One image, `ghcr.io/studioappsorg/publish_studio:<version>`, with `/data` as its only volume |
+| Container | One image, `ghcr.io/studioappsorg/publishstudio:<version>`, with `/data` as its only volume |
 | Licence | MIT, © Gavin Melhuish |
 
 The UI is the Studio standard: logo top left, one horizontal top toolbar for every section, resizable side panels, and linen (light) and navy (dark) colours. Panel widths and last-used tabs are remembered locally.
@@ -431,25 +435,30 @@ Works on macOS (your Studio Apps machine) and Windows.
 
 ## 14. Install, edge and StudioHub
 
-**Installer:** `curl -fsSL https://getstudioapps.com/publish | sudo bash`, following the shared pattern:
-- Installs Docker if needed and the shared Caddy edge (the `studioapps` command) if it isn't there yet
-- Installs to `/opt/studioapps/publish_studio` with `compose.yml`, `.env` and `data/`
-- Creates the first Owner (or defers to StudioHub sign-in when the hub is present)
-- Registers the app with the edge at `studio.<domain>/publish`
-- Re-running keeps all settings and content and updates to the installer's pinned release. It supports `--dry-run` and `--yes`, as the other installers do
+Built in 0.8. The full instructions are in `docs/install.md`.
 
-**Published sites and the edge:**
-- Adding a custom domain in *Site settings → Domain* writes a site file and calls `studioapps site add publish-<site-id> --file …`. Caddy serves `/data/<account>/publish/<site-id>/public/` directly as static files, with `www` redirected, HSTS and compression.
-- Only two paths on a published site reach the app: `/dl/<id>` (download counter) and `/_ps/health`. Form posts go to FormStudio (§16).
-- The domain screen checks DNS first and tells you what record to add, and whether Cloudflare's proxy needs SSL set to *Full (strict)*.
+**Installer:** `curl -fsSL https://getstudioapps.com/publish | sudo bash`, following the shared pattern:
+- Installs Docker if needed, and the shared Caddy: the `studioapps` command from studio-edge, pinned by version and SHA-256, then `studioapps edge ensure`.
+- Installs to `/opt/studioapps/publishstudio`, with `compose.yml`, `.env`, `publishstudio.caddy` and `data/`. The app has no ports of its own: it joins the `studioapps` network as `publishstudio-app` and trusts forwarded addresses from `172.31.250.2` only.
+- Adds PublishStudio's own address to the edge (`studioapps site add publishstudio`). The first person to open it becomes the owner.
+- Adds the `publishstudio` command, a daily backup and the domain hook.
+- Running it again keeps all settings and content and updates to the installer's pinned release. It supports `--dry-run` and `--yes`, as the other installers do.
+
+**Published sites and the edge (decided in 0.8):**
+- Adding a domain in *Settings → Site → Domain* writes `data/edge/publishstudio-sites.caddy`, one block per site, with `www` (or the bare name) redirected if chosen.
+- The app runs in a container and can't change the edge itself. A systemd path unit on the server runs `publishstudio apply-domains`, which calls `studioapps site add publishstudio-sites` and writes the outcome back for the domain card (*Being set up*, *Live*, or Caddy's message).
+- **The app serves each site's published files itself**, chosen by the Host header, rather than Caddy reading PublishStudio's folders. The edge's compose file belongs to studio-edge, so mounting app folders into it isn't possible. This also keeps `/dl/<id>` counting identical to development. Caddy still does HTTPS, HSTS and compression.
+- At a site's domain, only its published files, `/dl/<id>/` and `/_ps/health` are reachable, never the editor or API. Form posts go to FormStudio (§16).
+- The domain card checks DNS (A/AAAA against the server's IP) and recognises Cloudflare's proxy, advising SSL set to *Full (strict)*.
+- Behind StudioHub, sites' own domains need the hub's help (hub-installed containers change name on update). Until then the card says so.
 
 **StudioHub:**
-- Listed in StudioHub's catalogue from `ghcr.io/studioappsorg/publish_studio`, so it can be installed and updated there
-- Opens as a hub tab at `/publish`, and works standalone too
-- Sign-in through StudioHub (Pocket ID groups claim gives the role: `publish:owner` or `publish:user`), with local login kept for standalone installs
-- In the app switcher
+- The same contract as MailStudio (`hub.py`): `STUDIO_HUB=on` and `STUDIO_BASE_PATH=/publish`. `X-Studio-*` headers are believed only from `STUDIO_GATEWAY_IPS`, and `/_studio/` calls must carry the hub's EdDSA-signed token. Endpoints cover the manifest, health, provision, people, sync, and moving local logins over.
+- Each hub account has its own PublishStudio data folder, `<hub data>/<username>/publish/`. It is created, migrated and given the sample site the first time it's used.
+- The hub signs people in and gives the role (`owner` or `user`). PublishStudio's own sign-in, setup and logout are switched off, and the hub's bar (`/_hub/bar.js`) replaces the account menu.
+- The catalogue entry is added to studio_hub after the first image is on GHCR (`docs/install.md`).
 
-**CLI (`publishstudio` inside the container, wrapped by the installer's command):** `status`, `logs`, `update`, `backup` (SQLite online backup plus media), `restore`, `publish <site>`, `reset-password`, `template install <zip|url>`.
+**CLI (`publishstudio` inside the container, wrapped by the server's command):** `status`, `logs`, `update`, `backup` (SQLite online backup plus every file, one `.tar.gz`), `restore` (with the app stopped; archive names checked), `sites`, `publish <site>|--all`, `reset-password`, `template install <zip>`, `apply-domains`.
 
 ---
 
@@ -471,7 +480,7 @@ All under `/api/v1`, JSON, cookie session plus CSRF for the SPA, and bearer toke
 | Templates | `GET /templates` · `POST /templates/upload` **O** (zip, returns import report) · `POST /templates/install` **O** (`{url}` or library id) · `GET /templates/{id}` · `DELETE /templates/{id}` **O** · `POST /sites/{site}/activate` **O** (`{template, mapping}`) · `POST /sites/{site}/activate/plan` (dry run: unmapped sections) · `POST /sites/{site}/export` **O** (options → zip) · `POST /sites/{site}/pages/import` (pages from a template) |
 | Preview | `POST /sites/{site}/preview` (`{page, overrides}` → HTML) · `GET /sites/{site}/preview/template/{id}` (live preview of another template) |
 | Publish | `POST /sites/{site}/publish` **O** (`{full?}`) · `GET /sites/{site}/publish/status` · `GET /sites/{site}/publish/history` |
-| Domains | `GET/PUT /sites/{site}/domain` **O** · `POST …/domain/check` |
+| Domains | `GET /sites/{site}/domain` · `PUT/DELETE /sites/{site}/domain` **O** (`{domain, redirectOther}`) · `POST …/domain/check` **O** (DNS) |
 | Analytics setting | `GET/PUT /sites/{site}/analytics` **O** |
 | Downloads | `GET /dl/{item}` (public: count, then 302 to the static file) · `GET /sites/{site}/downloads` (counts) |
 | Integrations | `GET /sites/{site}/integrations` (address, whether a key is saved, last check; never the key) · `PUT /sites/{site}/integrations/{app}` **O** (`{url, key?}`, then checks) · `POST …/integrations/{app}/check` **O** · `GET …/integrations/formstudio/forms` · `GET …/integrations/mailstudio/lists` |
@@ -520,7 +529,7 @@ Each iteration ends with passing tests, a tagged release, a zip and a short chan
 | 0.5 | Collections: Blog preset (list/grid/article, categories, tags, video headers, RSS), custom collections (Guides with file field and download counts, Releases with timeline) |
 | 0.6 | Static publish (incremental, sitemap, robots, Open Graph, 404), analytics setting, dev site server, Lighthouse and accessibility checks in CI |
 | 0.7 | Studio Apps connections; FormStudio form embed (FormStudio's frame, fits itself) and MailStudio signup (native, in the site's theme), §16 |
-| 0.8 | Installer, Docker image on GHCR, shared Caddy edge with custom domains, CLI, backup/restore, StudioHub listing, tab and sign-in |
+| 0.8 | Installer on the shared Caddy (studio-edge), Docker image on GHCR, sites on their own domains (served by the app), CLI, backup/restore, StudioHub support (base path, gateway sign-in, signed hub calls, per-account folders) |
 | 0.9 | *Product site* starter template: astrologystudio.online built in PublishStudio on a test server, with fixes from that |
 | 1.0 | astrologystudio.online live; 3 starter templates; docs (template format, component reference, user guide) |
 

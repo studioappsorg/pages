@@ -4,7 +4,7 @@
  */
 
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { api, type Integration, type StudioApp, type Analytics, type CustomField, type Globals, type NavItem, type PageSummary, type Publishing, type Theme } from '../api';
+import { api, type DnsCheck, type DomainInfo, type Integration, type StudioApp, type Analytics, type CustomField, type Globals, type NavItem, type PageSummary, type Publishing, type Theme } from '../api';
 import { MediaPicker } from '../media/Picker';
 import { oneOf, usePref } from '../prefs';
 import { useSession } from '../session';
@@ -49,6 +49,7 @@ export function Settings() {
         <div class="settings-stack">
           <SiteTab siteId={siteId} globals={globals} onSaved={setGlobals} />
           {owner && <PublishingCard siteId={siteId} />}
+          {owner && <DomainCard siteId={siteId} />}
         </div>
       )}
       {siteId && globals && tab === 'menu' && <MenuTab siteId={siteId} globals={globals} pages={pages} onSaved={setGlobals} />}
@@ -557,6 +558,92 @@ function AppCard({ siteId, app, saved, onSaved }: {
                     onSaved(next);
                   })}>
             Disconnect
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// --------------------------------------------------------------------------- domain
+
+const DOMAIN_STATE: Record<DomainInfo['state'], string> = {
+  none: '',
+  local: 'Not on this computer',
+  pending: 'Being set up',
+  live: 'Live',
+  failed: 'Not live',
+};
+
+function DomainCard({ siteId }: { siteId: string }) {
+  const [info, setInfo] = useState<DomainInfo | null>(null);
+  const [domain, setDomain] = useState('');
+  const [redirectOther, setRedirectOther] = useState(true);
+  const [dns, setDns] = useState<DnsCheck | null>(null);
+  const save = useSave();
+  const load = (next: DomainInfo) => { setInfo(next); setDomain(next.domain); setRedirectOther(next.redirectOther || !next.domain); };
+  useEffect(() => { api.domain(siteId).then(load, () => undefined); }, [siteId]);
+  // While the server picks a change up, look again every few seconds.
+  useEffect(() => {
+    if (info?.state !== 'pending') return;
+    const timer = setTimeout(() => { api.domain(siteId).then(setInfo, () => undefined); }, 3000);
+    return () => clearTimeout(timer);
+  }, [info, siteId]);
+  if (!info) return null;
+  const typed = domain.trim().toLowerCase();
+  const withWww = typed.startsWith('www.') ? typed.slice(4) : `www.${typed || 'example.com'}`;
+  const dirty = typed !== info.domain || (Boolean(info.domain) && redirectOther !== info.redirectOther);
+  return (
+    <div class="card form-card settings-card">
+      <h2>Domain</h2>
+      <p class="muted">The address visitors use for this site. Point the domain at this server, then save.</p>
+      {save.error && <Notice tone="error">{save.error}</Notice>}
+      <div class="field">
+        <label for="site-domain">Domain</label>
+        <input id="site-domain" value={domain} placeholder="example.com" spellcheck={false} autocomplete="off"
+               aria-describedby="site-domain-hint" onInput={(e) => setDomain(e.currentTarget.value)} />
+        <small class="hint" id="site-domain-hint">
+          {info.serverIps.length
+            ? <>At your domain's DNS provider, add an <strong>A record</strong> for it with the value <code>{info.serverIps.join(' or ')}</code>.</>
+            : 'At your domain\'s DNS provider, add an A record pointing to this server\'s IP address.'}
+        </small>
+      </div>
+      <label class="check">
+        <input type="checkbox" checked={redirectOther} onChange={(e) => setRedirectOther(e.currentTarget.checked)} />
+        <span>Send {withWww} here too</span>
+      </label>
+      {info.domain && info.state !== 'none' && (
+        <p class={`app-status app-status--${info.state === 'live' ? 'ok' : info.state === 'failed' ? 'bad' : 'wait'}`} role="status">
+          <span aria-hidden="true">{info.state === 'live' ? '●' : info.state === 'failed' ? '▲' : '○'}</span>
+          <strong>{DOMAIN_STATE[info.state]}.</strong> {info.message}
+          {info.state === 'live' && <> <a href={`https://${info.domain}/`} target="_blank" rel="noopener">Open https://{info.domain} ↗</a></>}
+        </p>
+      )}
+      {dns && (
+        <ul class="dns-check">
+          {dns.names.map((n) => (
+            <li key={n.name} class={n.ok ? 'is-ok' : 'is-bad'}>
+              <strong>{n.name}</strong> {n.addresses.length ? <code>{n.addresses.join(', ')}</code> : null}
+              <span>{n.advice}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div class="save-bar">
+        <button type="button" class="btn btn--primary" disabled={save.busy || !dirty || !typed}
+                onClick={() => void save.run(async () => { load(await api.saveDomain(siteId, typed, redirectOther)); setDns(null); })}>
+          {save.busy ? 'Saving…' : 'Save domain'}
+        </button>
+        {info.domain && (
+          <button type="button" class="btn" disabled={save.busy}
+                  onClick={() => void save.run(async () => setDns(await api.checkDomain(siteId)))}>
+            Check DNS
+          </button>
+        )}
+        {info.domain && (
+          <button type="button" class="btn btn--danger" disabled={save.busy}
+                  onClick={() => void save.run(async () => { load(await api.removeDomain(siteId)); setDns(null); })}>
+            Remove
           </button>
         )}
       </div>

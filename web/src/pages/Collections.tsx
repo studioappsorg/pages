@@ -13,6 +13,7 @@ import { SectionFields } from '../editor/Fields';
 import { navigate, onLeave } from '../router';
 import { useSession } from '../session';
 import { useCurrentSite } from '../site';
+import { BASE } from '../studio';
 import { describe, humanise, Notice } from '../ui';
 
 const PRESETS: [string, string, string][] = [
@@ -289,7 +290,7 @@ function ItemEditor({ siteId, collection, item, pages, onChange, onDeleted }: {
             </div>
             {collection.fields.some((f) => f.type === 'file') && <p class="muted small">{item.downloads} downloads so far.</p>}
           </div>
-          <SectionFields component={component} ctx={{ siteId, base: `/site/${siteId}`, assets: [], pages, colors: [] }}
+          <SectionFields component={component} ctx={{ siteId, base: `${BASE}/site/${siteId}`, assets: [], pages, colors: [] }}
                          section={{ id: item.id, page_id: '', component: 'item', variant: null, values }}
                          onValues={edit} onVariant={() => undefined} />
         </div>

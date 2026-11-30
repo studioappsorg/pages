@@ -10,11 +10,23 @@ everything you need and nothing you don't.
 
 The full design is in [docs/design.md](docs/design.md).
 
-> **Status: 0.7.0** — sign-in, the section editor, media, themes, site settings, templates,
-> collections (blog, guides with downloads, releases, your own) with RSS, static publishing with a
-> Lighthouse and accessibility check in CI, and FormStudio forms and MailStudio signups
-> ([docs/integrations.md](docs/integrations.md)). The installer, Docker image and custom domains arrive in
-> 0.8. See the iterations table in the design doc.
+> **Status: 0.8.0** — sign-in, the section editor, media, themes, site settings, templates,
+> collections with RSS, static publishing with a Lighthouse and accessibility check in CI, FormStudio
+> forms and MailStudio signups ([docs/integrations.md](docs/integrations.md)), and now the installer,
+> Docker image, sites on their own domains, backups and StudioHub support
+> ([docs/install.md](docs/install.md)). See the iterations table in the design doc.
+
+## Install on a server
+
+On a fresh Ubuntu or Debian server, with an address such as `publish.yourbusiness.com` pointing at it:
+
+```sh
+curl -fsSL https://getstudioapps.com/publish | sudo bash
+```
+
+It runs behind the server's shared Caddy, alongside any other Studio apps. Give each site its own
+domain in **Settings → Site → Domain**. Details, the `publishstudio` command and StudioHub:
+[docs/install.md](docs/install.md).
 
 ## Run it (VS Code, one press of play)
 
@@ -53,6 +65,8 @@ Or **Terminal → Run Task → check: everything (as on GitHub)**.
 
 ```
 server/publishstudio/   FastAPI app: API, renderer (render/), migrations, dev site server
+server/Dockerfile       the image (ghcr.io/studioappsorg/publishstudio)
+install/install.sh      the one-line installer
 core-components/        the built-in component library, one JSON file each
 starter-templates/      starter templates (template.json + assets)
 web/                    Preact web app

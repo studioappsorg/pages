@@ -143,7 +143,7 @@ def end_session(conn: sqlite3.Connection, token: str) -> None:
 def session_user(conn: sqlite3.Connection, token: str) -> User | None:
     row = conn.execute(
         "SELECT u.id, u.email, u.name, u.role, s.csrf, s.expires_at FROM sessions s"
-        " JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?",
+        " JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND u.active = 1",
         (_hash_token(token),),
     ).fetchone()
     if row is None or row["expires_at"] < now():
@@ -156,7 +156,9 @@ def session_user(conn: sqlite3.Connection, token: str) -> User | None:
 
 
 def find_login(conn: sqlite3.Connection, email: str, password: str) -> str | None:
-    row = conn.execute("SELECT id, password_hash FROM users WHERE email = ?", (email.strip(),)).fetchone()
+    row = conn.execute(
+        "SELECT id, password_hash FROM users WHERE email = ? AND active = 1 AND password_hash != '!'", (email.strip(),)
+    ).fetchone()
     if row is None:
         verify_password(password, _DUMMY_HASH)
         return None
@@ -200,18 +202,29 @@ _SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
 
 def current_user(request: Request) -> User:
-    """The signed-in person, or 401. Requests that change something must carry the CSRF token."""
-    settings: Settings = request.app.state.settings
+    """The signed-in person, or 401. Requests that change something must carry the CSRF token.
+    Behind StudioHub the gateway says who it is (and has checked the token)."""
+    settings: Settings = getattr(request.state, "settings", None) or request.app.state.settings
+    if settings.hub:
+        from .hub import header_user
+
+        user: User = header_user(request, settings)
+        if request.method not in _SAFE_METHODS:
+            sent = request.headers.get("x-csrf-token", "")
+            if not (user.csrf and hmac.compare_digest(sent.encode(), user.csrf.encode())):
+                raise HTTPException(403, "This request is missing its security token. Reload the page.")
+        return user
     token = request.cookies.get(COOKIE)
     if not token:
         raise HTTPException(401, "Sign in first.")
     conn = connect(settings.main_database)
     try:
-        user = session_user(conn, token)
+        found = session_user(conn, token)
     finally:
         conn.close()
-    if user is None:
+    if found is None:
         raise HTTPException(401, "Your session has ended. Sign in again.")
+    user = found
     if request.method not in _SAFE_METHODS:
         sent = request.headers.get("x-csrf-token", "")
         if not hmac.compare_digest(sent.encode(), user.csrf.encode()):

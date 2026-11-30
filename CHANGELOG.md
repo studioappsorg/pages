@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.8.0 — 30 November 2026
+
+On a server: the installer, the Docker image, sites on their own domains, backups and StudioHub.
+
+- **Installer** (`curl -fsSL https://getstudioapps.com/publish | sudo bash`): installs Docker if needed and
+  sets up the server's shared Caddy (studio-edge's `studioapps` command, pinned by version and SHA-256).
+  PublishStudio runs behind it in `/opt/studioapps/publishstudio`, alongside any other Studio apps.
+  Checks the address points at the server, supports `--dry-run` and `--yes`, and is safe to run again.
+- **Sites on their own domains:** *Settings → Site → Domain*, with the `www` (or bare) name sent to it,
+  a DNS check that says what to change (and recognises Cloudflare's proxy), and the state: *Being set
+  up*, *Live*, or Caddy's message. A hook on the server hands the domains to the shared Caddy, which
+  checks them before reloading. The app serves each site's published files itself: only those files,
+  `/dl/<item>/` (counted) and `/_ps/health` are reachable at a site's domain.
+- **The `publishstudio` command** on the server: `status`, `logs`, `update` (backs up first), `backup`,
+  `restore`, `sites`, `publish`, `reset-password`, `template-install`, `apply-domains`; a daily backup
+  keeps two weeks.
+- **Backup and restore:** one `.tar.gz` of everything, databases copied with SQLite's online backup.
+  Restoring checks every name in the archive, backs up the current data first, and leaves the app running
+  as before if anything goes wrong.
+- **Docker image** `ghcr.io/studioappsorg/publishstudio`, built for Intel/AMD and ARM on each release tag,
+  with the installer and its SHA-256 attached to the GitHub release.
+- **StudioHub:** the same contract as MailStudio. PublishStudio runs at `/publish`, the hub signs people in
+  and gives their role, each hub account has its own data folder (starting with the sample site), and the
+  hub's signed calls provision accounts, keep people in step and move local logins over.
+- CI now also lints and dry-runs the installer, builds and starts the image, and checks addresses against
+  studio-checks. New `docs/install.md`; design doc §14 updated, and the fuller FormStudio integration
+  noted for after 1.0.
+- 167 tests, plus a full run on Docker: the real installer and studio-edge with Caddy 2.10, installing,
+  running again, a site on its own domain with `www` redirected, publish, backup, restore and update.
+
 ## 0.7.0 — 30 November 2026
 
 Forms and newsletter signups, from FormStudio and MailStudio.

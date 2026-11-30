@@ -10,12 +10,13 @@ from fastapi import APIRouter, FastAPI
 
 from . import __version__, devsite, errors, web
 from .api import auth as auth_api
-from .api import collections, components, integrations, media, publishing, sites, system, templates
+from .api import collections, components, domains, integrations, media, publishing, sites, system, templates
 from .api import settings as settings_api
 from .auth import LoginThrottle
 from .config import Settings
 from .db import migrate
 from .render.components import load_core
+from .sitehost import PublishedSites
 from .sites import seed_sample
 from .templates import register_starters
 
@@ -53,10 +54,60 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     errors.install(app)
 
     v1 = APIRouter(prefix="/api/v1")
-    for module in (system, auth_api, sites, settings_api, media, templates, collections, components, integrations):
+    for module in (
+        system,
+        auth_api,
+        sites,
+        settings_api,
+        media,
+        templates,
+        collections,
+        components,
+        integrations,
+        domains,
+    ):
         v1.include_router(module.router)
     app.include_router(v1)
     app.include_router(devsite.router)
     app.include_router(publishing.router)
+    if not settings.hub:
+
+        @app.get("/_studio/health", include_in_schema=False)
+        def studio_health() -> dict[str, str]:
+            """For Docker's health check (behind StudioHub, hub.py answers this)."""
+            return {"status": "ok", "version": __version__}
+
     app.include_router(web.router)  # last: it answers every other GET with the web app
+    # Outermost: a request for a site's own domain is answered from its published files.
+    app.add_middleware(PublishedSites, settings=settings)
+    if settings.hub:
+        return _behind_hub(settings, app)
     return app
+
+
+def _behind_hub(settings: Settings, inner: FastAPI) -> FastAPI:
+    """Behind StudioHub: the hub's calls at /_studio/, everything else at the base path, each
+    request for the account the gateway names (see hub.py)."""
+    import threading
+
+    from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
+
+    from .hub import GatewayOnly, HubKeys, install_scope, report_started, studio_router
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        settings.data_dir.mkdir(parents=True, exist_ok=True)
+        threading.Thread(target=report_started, args=(settings,), daemon=True).start()
+        yield
+
+    outer = FastAPI(title="PublishStudio", version=__version__, lifespan=lifespan, openapi_url=None, docs_url=None)
+    outer.state.settings = settings
+    outer.state.library = inner.state.library
+    errors.install(outer)
+    outer.include_router(studio_router(settings, HubKeys(settings.hub_url), inner.state.library))
+    install_scope(inner, settings)
+    outer.mount(settings.base_path or "/", inner)
+    # Added last, run first: only the gateway gets past, and only its X-Forwarded-For counts.
+    outer.add_middleware(ProxyHeadersMiddleware, trusted_hosts=list(settings.gateway_ips))
+    outer.add_middleware(GatewayOnly, gateway_ips=settings.gateway_ips)
+    return outer

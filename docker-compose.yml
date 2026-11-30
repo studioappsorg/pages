@@ -1,0 +1,19 @@
+# Trying the image on your own computer. Servers install with the one-line installer instead:
+#   curl -fsSL https://getstudioapps.com/publish | sudo bash
+#
+#   docker compose up --build      then open http://localhost:8040
+services:
+  app:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    ports:
+      - "8040:8080"
+    environment:
+      PUBLISHSTUDIO_BASE_URL: http://localhost:8040
+      PUBLISHSTUDIO_TRUSTED_PROXIES: "*"
+    volumes:
+      - data:/data
+
+volumes:
+  data:

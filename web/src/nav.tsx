@@ -9,6 +9,7 @@ import { Link, usePath } from './router';
 import { useCurrentSite } from './site';
 import { useSession } from './session';
 import { useTheme } from './theme';
+import { HUB } from './studio';
 
 export const NAV = [
   { href: '/pages', label: 'Pages' },
@@ -55,8 +56,9 @@ export function AppBar() {
                 title={theme === 'dark' ? 'Light mode' : 'Dark mode'}>
           {theme === 'dark' ? '☀' : '☾'}
         </button>
-        <span class="app-bar__account" title={user.email}>{user.name || user.email}</span>
-        <button type="button" class="app-bar__link app-bar__button" onClick={() => void signOut()}>Log out</button>
+        {/* Behind StudioHub, the hub's bar above has the person's menu and signing out. */}
+        {!HUB && <span class="app-bar__account" title={user.email}>{user.name || user.email}</span>}
+        {!HUB && <button type="button" class="app-bar__link app-bar__button" onClick={() => void signOut()}>Log out</button>}
       </div>
     </header>
   );

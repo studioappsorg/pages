@@ -118,9 +118,9 @@ def preview_with_template(site_id: str, tid: str, cfg: Cfg, lib: Lib, page: str 
     with sites.site_db(cfg, site_id) as conn:
         current = templates.site_library(conn, lib)
     combined = current.with_extra(templates.library_for(cfg, tid, lib).all())
-    font_base = url_resolver(f"/api/v1/templates/{tid}/files")
+    font_base = url_resolver(f"{cfg.base_path}/api/v1/templates/{tid}/files")
     html = render_page(data, target, sites.load_sections(cfg, site_id, target.id), combined,
-                       base=f"/site/{site_id}", theme_resolve=font_base)  # fmt: skip
+                       base=f"{cfg.base_path}/site/{site_id}", theme_resolve=font_base)  # fmt: skip
     return HTMLResponse(html, headers={"Content-Security-Policy": page_csp(data), "Cache-Control": "no-store"})
 
 

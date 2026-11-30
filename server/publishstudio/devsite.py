@@ -71,7 +71,7 @@ def download(site_id: str, item_id: str, cfg: Cfg) -> Response:
             break
         with sites.site_db(cfg, site_id) as conn:
             count_download(conn, item_id)
-        return RedirectResponse(f"/site/{site_id}/{path}", status_code=302)
+        return RedirectResponse(f"{cfg.base_path}/site/{site_id}/{path}", status_code=302)
     raise HTTPException(404)
 
 
@@ -83,7 +83,7 @@ def page(site_id: str, cfg: Cfg, lib: Lib, request: Request, path: str = "") -> 
         kind, found, extra = sites.find_address(data, path, include_drafts=True)
     except (sites.NotFound, ValueError) as exc:
         raise HTTPException(404, "No such page") from exc
-    base = f"/site/{site_id}"
+    base = f"{cfg.base_path}/site/{site_id}"
     if kind == "feed":
         origin = str(request.base_url).rstrip("/")
         name = str(data.globals.get("siteName") or data.name)

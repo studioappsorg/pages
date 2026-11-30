@@ -1,6 +1,6 @@
 [project]
 name = "publishstudio"
-version = "0.7.0"
+version = "0.8.0"
 description = "Simple, elegant websites from templates and sections"
 readme = "README.md"
 license = "MIT"
@@ -15,6 +15,7 @@ dependencies = [
   "Pillow>=10.4",
   "pypdf>=4.0",
   "tzdata>=2024.1",
+  "cryptography>=42",
 ]
 
 [project.optional-dependencies]

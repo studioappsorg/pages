@@ -137,6 +137,21 @@ export interface Integration {
   check: { ok: boolean; message: string; checkedAt: string } | null;
 }
 
+export interface DomainInfo {
+  domain: string;
+  other: string;
+  redirectOther: boolean;
+  state: 'none' | 'local' | 'pending' | 'live' | 'failed';
+  message: string;
+  serverIps: string[];
+}
+
+export interface DnsCheck {
+  ok: boolean;
+  names: { name: string; addresses: string[]; ok: boolean; cloudflare: boolean; advice: string }[];
+  serverIps: string[];
+}
+
 export interface StudioForm { id: string; slug: string; title: string }
 export interface StudioList { id: string; name: string; doubleOptIn: boolean; signupOpen: boolean }
 
@@ -456,6 +471,11 @@ export const api = {
   publishing: (site: string) => get<Publishing>(`/sites/${enc(site)}/publishing`),
   savePublishing: (site: string, value: Publishing) => send<Publishing>('PUT', `/sites/${enc(site)}/publishing`, { value }),
   publish: (site: string) => send<PublishResult>('POST', `/sites/${enc(site)}/publish`),
+  domain: (site: string) => get<DomainInfo>(`/sites/${enc(site)}/domain`),
+  saveDomain: (site: string, domain: string, redirectOther: boolean) =>
+    send<DomainInfo>('PUT', `/sites/${enc(site)}/domain`, { domain, redirectOther }),
+  removeDomain: (site: string) => send<DomainInfo>('DELETE', `/sites/${enc(site)}/domain`),
+  checkDomain: (site: string) => send<DnsCheck>('POST', `/sites/${enc(site)}/domain/check`),
   integrations: (site: string) => get<Record<StudioApp, Integration>>(`/sites/${enc(site)}/integrations`),
   saveIntegration: (site: string, app: StudioApp, value: { url: string; key?: string | null }) =>
     send<Integration>('PUT', `/sites/${enc(site)}/integrations/${app}`, value),

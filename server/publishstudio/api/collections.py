@@ -131,6 +131,6 @@ def preview_item(site_id: str, body: ItemPreview, cfg: Cfg, lib: Lib) -> HTMLRes
     item = ItemData(body.item_id, body.slug, body.values, "published", body.published_at)
     with sites.site_db(cfg, site_id) as conn:
         site_lib = templates.site_library(conn, lib)
-    html = render_page(data, page, sites.load_sections(cfg, site_id, page.id), site_lib, base=f"/site/{site_id}",
+    html = render_page(data, page, sites.load_sections(cfg, site_id, page.id), site_lib, base=f"{cfg.base_path}/site/{site_id}",
                        item=item)  # fmt: skip
     return HTMLResponse(html, headers={"Content-Security-Policy": page_csp(data), "Cache-Control": "no-store"})
