@@ -96,7 +96,7 @@ def create_from_template_folder(settings: Settings, folder: Path, name: str | No
         with transaction(conn):
             conn.execute(
                 "INSERT INTO site (id, name, template_id, template_version, theme, globals, settings,"
-                " updated_at) VALUES (?, ?, ?, ?, ?, ?, '{}', ?)",
+                " updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     site_id,
                     site_name,
@@ -104,6 +104,7 @@ def create_from_template_folder(settings: Settings, folder: Path, name: str | No
                     template.get("version"),
                     json.dumps(template.get("theme") or {}),
                     json.dumps(globals_),
+                    json.dumps({"globals_schema": template.get("globalsSchema") or []}),
                     stamp,
                 ),
             )
@@ -136,6 +137,8 @@ def create_from_template_folder(settings: Settings, folder: Path, name: str | No
                             s_sort,
                         ),
                     )
+            for collection in template.get("collections") or []:
+                _add_collection(conn, collection, stamp)
     finally:
         conn.close()
 
@@ -145,6 +148,22 @@ def create_from_template_folder(settings: Settings, folder: Path, name: str | No
             (site_id, site_name, stamp, stamp),
         )
     return site_id
+
+
+def _add_collection(conn: sqlite3.Connection, collection: dict[str, Any], stamp: str) -> None:
+    """A template's collection, and its items, into a new site (the template was checked on install)."""
+    definition = {key: collection[key] for key in ("path", "sort", "feed", "fields", "itemPage", "indexPage", "preset")}
+    conn.execute(
+        "INSERT INTO collections (id, name, definition) VALUES (?, ?, ?)",
+        (collection["id"], collection["name"], json.dumps(definition)),
+    )
+    for item in collection.get("items") or []:
+        conn.execute(
+            'INSERT INTO items (id, collection_id, slug, "values", status, published_at, created_at, updated_at)'
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (new_id("itm", 10), collection["id"], item["slug"], json.dumps(item["values"]), item["status"],
+             item.get("published_at"), stamp, stamp),
+        )  # fmt: skip
 
 
 SAMPLE_TEMPLATE = "org.studioapps.templates.product-site"

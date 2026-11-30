@@ -9,6 +9,8 @@ from fastapi.testclient import TestClient
 from publishstudio.app import create_app
 from publishstudio.config import Settings
 
+STARTERS = Path(__file__).parent / "fixtures" / "starters"
+
 OWNER = {"email": "owner@example.com", "name": "Olive Owner", "password": "correct horse battery"}
 
 
@@ -18,7 +20,9 @@ def settings(tmp_path: Path) -> Settings:
     web = tmp_path / "web"
     web.mkdir()
     (web / "index.html").write_text("<!doctype html><html><body><div id=app></div></body></html>")
-    return Settings(data_dir=tmp_path / "data", web_dir=web)
+    # The tests' own copy of the starters (the 0.2 Product site, three pages), so they don't change
+    # whenever the real starters do. test_starters.py checks the real ones.
+    return Settings(data_dir=tmp_path / "data", web_dir=web, starters_dir=STARTERS)
 
 
 @pytest.fixture

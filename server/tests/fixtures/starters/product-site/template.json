@@ -1,0 +1,304 @@
+{
+  "format": "studiosite/1",
+  "id": "org.studioapps.templates.product-site",
+  "name": "Product site",
+  "version": "0.2.1",
+  "author": {
+    "name": "Gavin Melhuish",
+    "url": "https://getstudioapps.com"
+  },
+  "license": "MIT",
+  "derivedFrom": null,
+  "description": "A calm site for a software product: hero, features, a closing call to action.",
+  "screenshot": "screenshot.webp",
+  "tags": [
+    "product",
+    "business",
+    "dark-mode"
+  ],
+  "theme": {
+    "colors": {
+      "light": {
+        "bg": "#F4EFE6",
+        "text": "#1E2430",
+        "accent": "#A34D26",
+        "muted": "#5F6673"
+      },
+      "dark": {
+        "bg": "#141B2D",
+        "text": "#E8E6E1",
+        "accent": "#E08A5F",
+        "muted": "#A3ABBA"
+      }
+    },
+    "fonts": {
+      "heading": "Gelasio",
+      "body": "DM Sans"
+    },
+    "radius": "14px",
+    "maxWidth": "1160px",
+    "spacing": "comfortable",
+    "fontFiles": [
+      {
+        "family": "Gelasio",
+        "file": "assets/fonts/gelasio.woff2",
+        "weight": "400 700",
+        "style": "normal"
+      },
+      {
+        "family": "DM Sans",
+        "file": "assets/fonts/dm-sans.woff2",
+        "weight": "100 1000",
+        "style": "normal"
+      }
+    ]
+  },
+  "requires": [
+    "core/nav@^1",
+    "core/hero@^1",
+    "core/cards-grid@^1",
+    "core/image-text@^1",
+    "core/text@^1",
+    "core/cta@^1",
+    "core/footer@^1"
+  ],
+  "globals": {
+    "siteName": "Lumen",
+    "description": "Lumen is a calm, capable app for people who like their tools quiet.",
+    "nav": [
+      {
+        "label": "Features",
+        "page": "features"
+      },
+      {
+        "label": "About",
+        "page": "about"
+      },
+      {
+        "label": "Start free",
+        "link": "#start",
+        "style": "button"
+      }
+    ]
+  },
+  "pages": [
+    {
+      "id": "home",
+      "slug": "/",
+      "title": "Lumen",
+      "sections": [
+        {
+          "component": "core/nav",
+          "values": {}
+        },
+        {
+          "component": "core/hero",
+          "variant": "image-right",
+          "values": {
+            "eyebrow": "Now in early access",
+            "heading": "Do the work. Skip the clutter.",
+            "text": "Lumen keeps everything you need one click away and nothing you don't in the way. Use it hosted, or run it on your own server.",
+            "image": "assets/hero.webp",
+            "imageAlt": "The Lumen app showing a chart and its settings",
+            "buttons": [
+              {
+                "label": "Start free",
+                "link": "#start",
+                "style": "primary"
+              },
+              {
+                "label": "See the features",
+                "link": "/features",
+                "style": "secondary"
+              }
+            ]
+          }
+        },
+        {
+          "component": "core/cards-grid",
+          "values": {
+            "eyebrow": "Why Lumen",
+            "heading": "Built to stay out of your way",
+            "intro": "Three ideas shape everything in the app.",
+            "cards": [
+              {
+                "icon": "◐",
+                "title": "Everything visible",
+                "text": "One toolbar across the top. No menus inside menus, no settings you can't find."
+              },
+              {
+                "icon": "◇",
+                "title": "Yours to keep",
+                "text": "Your data lives in one file you can back up, move or take with you."
+              },
+              {
+                "icon": "○",
+                "title": "Light or dark",
+                "text": "Easy on the eyes in either mode, and it follows your computer's setting."
+              }
+            ]
+          }
+        },
+        {
+          "component": "core/image-text",
+          "values": {
+            "eyebrow": "Self-hosted",
+            "heading": "Your own server, in a few minutes",
+            "body": "One command installs Lumen on a small VPS, sets up HTTPS and keeps itself up to date.\n\nNo database to look after and **nothing to maintain**.",
+            "image": "assets/studio.webp",
+            "imageAlt": "",
+            "side": "right",
+            "linkLabel": "How self-hosting works",
+            "link": "/about"
+          }
+        },
+        {
+          "component": "core/cta",
+          "values": {
+            "heading": "Try Lumen today",
+            "text": "Free while in early access. No card needed.",
+            "buttons": [
+              {
+                "label": "Start free",
+                "link": "#start",
+                "style": "primary"
+              }
+            ]
+          }
+        },
+        {
+          "component": "core/footer",
+          "values": {
+            "text": "Made with care by a small team.",
+            "links": [
+              {
+                "label": "Features",
+                "link": "/features"
+              },
+              {
+                "label": "About",
+                "link": "/about"
+              },
+              {
+                "label": "Privacy",
+                "link": "/about#privacy"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "features",
+      "slug": "/features",
+      "title": "Features",
+      "sections": [
+        {
+          "component": "core/nav",
+          "values": {}
+        },
+        {
+          "component": "core/hero",
+          "variant": "centered",
+          "values": {
+            "eyebrow": "Features",
+            "heading": "Everything you need, nothing you don't",
+            "text": "A short tour of what Lumen does."
+          }
+        },
+        {
+          "component": "core/image-text",
+          "values": {
+            "heading": "Charts that read at a glance",
+            "body": "Clear lines, sensible defaults and **presets** for the views you use most.",
+            "image": "assets/hero.webp",
+            "imageAlt": "A chart in Lumen",
+            "side": "left"
+          }
+        },
+        {
+          "component": "core/image-text",
+          "values": {
+            "heading": "Themes for day and night",
+            "body": "Pick light or dark, or let Lumen follow your computer.",
+            "image": "assets/studio.webp",
+            "imageAlt": "",
+            "side": "right"
+          }
+        },
+        {
+          "component": "core/cta",
+          "values": {
+            "heading": "Ready to try it?",
+            "buttons": [
+              {
+                "label": "Start free",
+                "link": "#start",
+                "style": "primary"
+              }
+            ]
+          }
+        },
+        {
+          "component": "core/footer",
+          "values": {
+            "text": "Made with care by a small team.",
+            "links": [
+              {
+                "label": "Features",
+                "link": "/features"
+              },
+              {
+                "label": "About",
+                "link": "/about"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "about",
+      "slug": "/about",
+      "title": "About",
+      "sections": [
+        {
+          "component": "core/nav",
+          "values": {}
+        },
+        {
+          "component": "core/page-header",
+          "values": {
+            "eyebrow": "About",
+            "heading": "About Lumen",
+            "text": "Made by a small, independent team."
+          }
+        },
+        {
+          "component": "core/text",
+          "values": {
+            "body": "Lumen is made by a small, independent team who wanted software that respects your time.\n\n## Self-hosting\n\nEverything Lumen does hosted, it does on your own server too.\n\n## Privacy\n\nWe don't track you, and we don't sell anything about you. Ever.",
+            "width": "narrow"
+          }
+        },
+        {
+          "component": "core/footer",
+          "values": {
+            "text": "Made with care by a small team.",
+            "links": [
+              {
+                "label": "Features",
+                "link": "/features"
+              },
+              {
+                "label": "About",
+                "link": "/about"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "requiresPublishStudio": ">=0.4.0"
+}

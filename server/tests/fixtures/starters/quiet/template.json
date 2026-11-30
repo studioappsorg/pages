@@ -1,0 +1,177 @@
+{
+  "format": "studiosite/1",
+  "id": "org.studioapps.templates.quiet",
+  "name": "Quiet",
+  "version": "0.1.0",
+  "author": {
+    "name": "Gavin Melhuish",
+    "url": "https://getstudioapps.com"
+  },
+  "license": "MIT",
+  "derivedFrom": null,
+  "description": "Plain and calm: one typeface, generous space, a soft banner and notes. Good for services and small teams.",
+  "screenshot": "screenshot.webp",
+  "tags": [
+    "minimal",
+    "services",
+    "dark-mode"
+  ],
+  "requiresPublishStudio": ">=0.4.0",
+  "theme": {
+    "colors": {
+      "light": {
+        "bg": "#F7F8FA",
+        "text": "#17202B",
+        "accent": "#2F6F5E",
+        "muted": "#5B6675"
+      },
+      "dark": {
+        "bg": "#10161F",
+        "text": "#E6EAEF",
+        "accent": "#6CC2A8",
+        "muted": "#9AA5B4"
+      }
+    },
+    "fonts": {
+      "heading": "DM Sans",
+      "body": "DM Sans"
+    },
+    "radius": "10px",
+    "maxWidth": "1080px",
+    "spacing": "airy",
+    "fontFiles": [
+      {
+        "family": "DM Sans",
+        "file": "assets/fonts/dm-sans.woff2",
+        "weight": "100 1000",
+        "style": "normal"
+      }
+    ]
+  },
+  "requires": [
+    "core/nav@^1",
+    "core/feature-list@^1",
+    "core/faq@^1",
+    "core/footer@^1",
+    "core/text@^1"
+  ],
+  "globals": {
+    "siteName": "Quiet & Co.",
+    "description": "Help for small teams, without the noise.",
+    "nav": [
+      {
+        "label": "About",
+        "page": "about"
+      },
+      {
+        "label": "Get in touch",
+        "link": "mailto:hello@example.com",
+        "style": "button"
+      }
+    ]
+  },
+  "pages": [
+    {
+      "id": "home",
+      "slug": "/",
+      "title": "Quiet & Co.",
+      "sections": [
+        {
+          "component": "core/nav",
+          "values": {}
+        },
+        {
+          "component": "quiet/banner",
+          "values": {
+            "eyebrow": "Taking new clients",
+            "heading": "Calm help for busy small teams",
+            "text": "We set things up properly once, so you can stop thinking about them.",
+            "buttonLabel": "Get in touch",
+            "buttonLink": "mailto:hello@example.com"
+          }
+        },
+        {
+          "component": "core/feature-list",
+          "values": {
+            "heading": "What we do",
+            "intro": "Three things, done well.",
+            "items": [
+              {
+                "title": "Set up",
+                "text": "Email, files and accounts that just work."
+              },
+              {
+                "title": "Look after",
+                "text": "Updates and backups, quietly, every week."
+              },
+              {
+                "title": "Explain",
+                "text": "Plain answers when you need them."
+              }
+            ]
+          }
+        },
+        {
+          "component": "quiet/note",
+          "values": {
+            "title": "No lock-in",
+            "body": "Everything we set up is **yours**, documented, and easy to hand to someone else."
+          }
+        },
+        {
+          "component": "core/faq",
+          "values": {
+            "heading": "Questions",
+            "items": [
+              {
+                "question": "How much does it cost?",
+                "answer": "A fixed monthly fee, agreed up front."
+              },
+              {
+                "question": "Where are you?",
+                "answer": "Perth, and online everywhere."
+              }
+            ]
+          }
+        },
+        {
+          "component": "core/footer",
+          "values": {
+            "text": "Quiet & Co., Perth."
+          }
+        }
+      ]
+    },
+    {
+      "id": "about",
+      "slug": "/about",
+      "title": "About",
+      "sections": [
+        {
+          "component": "core/nav",
+          "values": {}
+        },
+        {
+          "component": "quiet/banner",
+          "values": {
+            "heading": "About us",
+            "text": "A small team that likes tidy systems."
+          }
+        },
+        {
+          "component": "core/text",
+          "values": {
+            "body": "We started Quiet & Co. because small teams deserve the same calm, well-run systems big companies have.",
+            "width": "narrow"
+          }
+        },
+        {
+          "component": "core/footer",
+          "values": {
+            "text": "Quiet & Co., Perth."
+          }
+        }
+      ]
+    }
+  ]
+}

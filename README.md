@@ -10,11 +10,11 @@ everything you need and nothing you don't.
 
 The full design is in [docs/design.md](docs/design.md).
 
-> **Status: 0.8.0** — sign-in, the section editor, media, themes, site settings, templates,
-> collections with RSS, static publishing with a Lighthouse and accessibility check in CI, FormStudio
-> forms and MailStudio signups ([docs/integrations.md](docs/integrations.md)), and now the installer,
-> Docker image, sites on their own domains, backups and StudioHub support
-> ([docs/install.md](docs/install.md)). See the iterations table in the design doc.
+> **Status: 0.9.0** — sign-in, the section editor, media, themes, site settings, templates (which carry
+> collections and site values), collections with RSS, static publishing with a Lighthouse and accessibility
+> check in CI, FormStudio forms and MailStudio signups, the installer, Docker image, sites on their own
+> domains, backups and StudioHub support. The *Product site* starter has every page a product needs.
+> 1.0 adds a third starter and the docs. See the iterations table in the design doc.
 
 ## Install on a server
 

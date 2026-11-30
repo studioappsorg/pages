@@ -1,6 +1,7 @@
 """The quality bar, checked: publish the sample site and test the result.
 
-    python quality/check_site.py            (after `npm ci` in quality/ and `pip install -e server[dev]`)
+    python quality/check_site.py                     (after `npm ci` in quality/ and `pip install -e server[dev]`)
+    python quality/check_site.py --template X.zip    the same checks on a site made from another template
 
 1. Starts PublishStudio on a throwaway data folder, sets up the sample site with a blog post and a
    guide, and publishes it.
@@ -40,8 +41,9 @@ def chrome() -> str:
     sys.exit("Chrome not found: set CHROME_PATH.")
 
 
-def build_sample(data_dir: Path) -> Path:
-    """The sample site with a post and a guide, published. Returns its public/ folder."""
+def build_sample(data_dir: Path, template_zip: Path | None = None) -> Path:
+    """The sample site with a post and a guide, published (or, given a template zip, a site made
+    from it with the same post and guide added). Returns its public/ folder."""
     sys.path.insert(0, str(ROOT / "server"))
     from fastapi.testclient import TestClient
     from pypdf import PdfWriter
@@ -54,22 +56,25 @@ def build_sample(data_dir: Path) -> Path:
         r = client.post("/api/v1/auth/setup", json={"email": "check@example.com", "name": "Check", "password": "quality check pw"})
         client.headers["X-CSRF-Token"] = r.json()["csrf"]
         site = client.get("/api/v1/sites").json()[0]["id"]
+        if template_zip is not None:
+            up = client.post("/api/v1/templates/upload", files={"file": (template_zip.name, template_zip.read_bytes(), "application/zip")})
+            assert up.status_code == 201, up.text
+            print("Template report:", json.dumps(up.json()["report"]))
+            site = client.post("/api/v1/sites", json={"template": up.json()["template"]["id"]}).json()["id"]
         api = f"/api/v1/sites/{site}"
         client.put(f"{api}/publishing", json={"value": {"url": "https://lumen.example", "shareImage": "assets/hero.webp"}})
-        blog = client.post(f"{api}/collections", json={"preset": "blog"}).json()
-        post = client.post(f"{api}/collections/{blog['id']}/items", json={"values": {
+        post = client.post(f"{api}/collections/blog/items", json={"values": {
             "title": "Why we built Lumen", "summary": "A short story about quiet software.", "category": "News",
             "tags": "lumen, design", "cover": "assets/studio.webp", "coverAlt": "Soft shapes in warm colours",
             "body": "## The idea\n\nWe wanted software that **stays out of the way**.\n\n- One toolbar\n- Light and dark",
         }}).json()  # fmt: skip
         client.patch(f"{api}/items/{post['id']}", json={"status": "published", "published_at": "2026-11-01"})
-        guides = client.post(f"{api}/collections", json={"preset": "guides"}).json()
         writer = PdfWriter()
         writer.add_blank_page(width=595, height=842)
         buf = io.BytesIO()
         writer.write(buf)
         pdf = client.post(f"{api}/media", files={"file": ("Getting started.pdf", buf.getvalue())}).json()
-        guide = client.post(f"{api}/collections/{guides['id']}/items", json={"values": {
+        guide = client.post(f"{api}/collections/guides/items", json={"values": {
             "title": "Getting started", "summary": "Everything to begin with.", "category": "Basics", "file": pdf["path"],
         }}).json()  # fmt: skip
         client.patch(f"{api}/items/{guide['id']}", json={"status": "published", "published_at": "2026-11-01"})
@@ -147,11 +152,13 @@ def axe(base: str, paths: list[str]) -> list[str]:
 
 def main() -> int:
     REPORTS.mkdir(exist_ok=True)
+    template = Path(sys.argv[sys.argv.index("--template") + 1]).resolve() if "--template" in sys.argv else None
     data = Path(tempfile.mkdtemp(prefix="ps-quality-"))
     try:
-        public = build_sample(data)
+        public = build_sample(data, template)
         server, base = serve(public)
-        paths = ["/", "/features/", "/about/", "/blog/", "/blog/why-we-built-lumen/", "/guides/", "/nope/"]
+        paths = ["/", "/features/", "/get-started/", "/self-host/", "/blog/", "/blog/why-we-built-lumen/", "/guides/",
+                 "/releases/", "/about/", "/contact/", "/nope/"]
         failures = []
         print("\nLighthouse (minimum 95):")
         for path in paths[:-1]:

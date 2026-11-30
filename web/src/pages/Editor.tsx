@@ -277,7 +277,7 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
   // ------------------------------------------------------------------ render
 
   if (sites && !sites.length)
-    return <main class="content"><div class="empty"><h2>No sites yet</h2><p>Creating sites from templates arrives in 0.4.</p></div></main>;
+    return <main class="content"><div class="empty"><h2>No sites yet</h2><p>Start one from a template: open <strong>Templates</strong>, choose one and press <strong>Start a new site with it</strong>.</p></div></main>;
 
   const current = page?.sections.find((s) => s.id === selected) ?? null;
   const component = current ? byId.get(current.component) : undefined;

@@ -1,4 +1,4 @@
-# PublishStudio — Design Doc (draft v0.10)
+# PublishStudio — Design Doc (draft v0.11)
 
 *StudioApps.org PublishStudio · install path `/publish`*
 
@@ -135,6 +135,15 @@ Notes
 - **`requires`** lists components the template expects from the built-in or installed library, with semver ranges. Missing ones are offered for install, or the import fails cleanly with a list.
 - **`derivedFrom`** records lineage when a template is built on another (`{ "id": "...", "version": "..." }`), so credit and update hints carry through.
 - **Sample content is optional.** On export the user chooses *with content* (a full site copy) or *structure only* (values reset to component defaults).
+- **Collections, as built (0.9).** Each collection gives:
+  - `id`, `name` and `preset` (`blog`, `guides`, `releases` or `custom`);
+  - `path`, which is its index page's address;
+  - `sort`, `feed` and `fields`;
+  - `indexPage`, and `itemPage`: a page marked `"template": true`, at `<path>/item-template`;
+  - optionally `items`, each with `slug`, `status`, `published_at` and `values`.
+
+  Sections refer to a collection by its id. A collection that doesn't check out is left out with a warning; the rest of the template still installs. Export writes collections, and their items when exporting *with content*.
+- **`globalsSchema`** lists the owner's own site values (key, type, label), with their values in `globals`. They work as `{{globals.key}}` in any text, in any link (filled in before the address is checked) and in the menu. A site made from the template keeps them.
 
 ---
 
@@ -327,6 +336,26 @@ These are the v1 quality bar, checked against the Kirby build:
 - **Targets:** Lighthouse 95+ for performance, accessibility, best practices and SEO, and passing WCAG 2.2 AA contrast in both modes
 - **SEO parity** with the Kirby plan: sitemap, canonical URLs, per-page meta and share images, RSS for each collection, and `www` redirect
 - **Editing** is at least as easy as Kirby's Panel: every page the site has is editable in the same section editor, with live preview
+
+### Status (0.9)
+
+The structure is built as **Product site 0.3.0**, made by `scripts/product_site.py` from a content dictionary:
+- **Pages:** Home, Features, Get started, Self-host, Guides, Blog, Releases, About, Contact, Privacy and Terms.
+- **Collections:** Guides, Blog and Releases.
+- **Site values:** `appUrl`, `signupPath`, `loginPath`, `hostedLimit`, `installerCommand`, `footerText` and `copyright`.
+
+astrologystudio.online is the same generator given the Kirby build's starter words. It's a separate template (`astrologystudio-online-0.9.0.zip`, kept outside this repository).
+
+**Checked:**
+- Every page passes the quality bar (Lighthouse 95+ on mobile and desktop, no axe violations in light or dark, at 1280 and 390 px).
+- Rolled out on Docker with the real installer and shared Caddy, through the app's own screens: install the template, start the site, set its address and domain, publish. The `www` name redirects, the installer command copies, and **Start free** goes to the app.
+
+**Still yours before launch:**
+- Real screenshots in place of the placeholder images.
+- The Privacy and Terms text.
+- The guides (PDFs) uploaded to the Guides collection.
+- A FormStudio contact form chosen on the Contact page.
+- DNS for `astrologystudio.online` and `www`.
 
 ### Migration
 
@@ -530,7 +559,7 @@ Each iteration ends with passing tests, a tagged release, a zip and a short chan
 | 0.6 | Static publish (incremental, sitemap, robots, Open Graph, 404), analytics setting, dev site server, Lighthouse and accessibility checks in CI |
 | 0.7 | Studio Apps connections; FormStudio form embed (FormStudio's frame, fits itself) and MailStudio signup (native, in the site's theme), §16 |
 | 0.8 | Installer on the shared Caddy (studio-edge), Docker image on GHCR, sites on their own domains (served by the app), CLI, backup/restore, StudioHub support (base path, gateway sign-in, signed hub calls, per-account folders) |
-| 0.9 | *Product site* starter template: astrologystudio.online built in PublishStudio on a test server, with fixes from that |
+| 0.9 | *Product site* 0.3.0 (eleven pages, three collections, site values); Command and Plans sections; templates carry collections and site values; astrologystudio.online built from it and rolled out on a test install; fixes from that. The real server rollout follows as 0.9.x |
 | 1.0 | astrologystudio.online live; 3 starter templates; docs (template format, component reference, user guide) |
 
 ---

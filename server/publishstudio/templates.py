@@ -284,7 +284,10 @@ def read_template(folder: Path, core: Library, report: Report) -> tuple[dict[str
             sections.append({"component": component.id, "variant": variant, "values": values})
         title = str(raw.get("title") or pid)[:200]
         seo = raw.get("seo") if isinstance(raw.get("seo"), dict) else {}
-        pages.append({"id": pid, "slug": slug, "title": title, "seo": seo, "sections": sections})
+        page = {"id": pid, "slug": slug, "title": title, "seo": seo, "sections": sections}
+        if raw.get("template"):
+            page["template"] = True  # a collection's item page
+        pages.append(page)
     if not pages:
         report.errors.append("The template has no pages.")
 
@@ -320,8 +323,72 @@ def read_template(folder: Path, core: Library, report: Report) -> tuple[dict[str
         "globals": globals_,
         "globalsSchema": schema,
         "pages": pages,
+        "collections": _read_collections(data, pages, report),
     }
     return clean, components
+
+
+COLLECTION_ID = re.compile(r"^[a-z][a-z0-9_-]{0,40}$")
+ITEM_SLUG = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?$")
+_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}(?:T[0-9:.]+Z?)?$")
+PRESET_NAMES = ("blog", "guides", "releases", "custom")
+MAX_ITEMS = 500
+
+
+def _read_collections(data: dict[str, Any], pages: list[dict[str, Any]], report: Report) -> list[dict[str, Any]]:
+    """A template's collections (0.9): each with its fields, its index and item pages, and
+    optionally its items. A collection that doesn't check out is left out, with a warning."""
+    from .collections import check_definition
+
+    by_id = {p["id"]: p for p in pages}
+    out: list[dict[str, Any]] = []
+    for raw in data.get("collections") or []:
+        if not isinstance(raw, dict):
+            continue
+        cid = str(raw.get("id", ""))
+        label = str(raw.get("name") or cid)[:80]
+        index, item_page = by_id.get(str(raw.get("indexPage", ""))), by_id.get(str(raw.get("itemPage", "")))
+        problem = ""
+        if not COLLECTION_ID.match(cid) or any(c["id"] == cid for c in out):
+            problem = "its id should be lowercase letters, digits, - and _, and unique"
+        elif index is None or item_page is None or not item_page.get("template"):
+            problem = "it needs its index page and its item page (marked as a template) in the template"
+        elif index["slug"] != raw.get("path"):
+            problem = "its address must be its index page's address"
+        else:
+            try:
+                check_definition(raw.get("fields"), str(raw.get("path")), str(raw.get("sort", "-date")))
+            except Conflict as exc:
+                problem = str(exc)
+        if problem:
+            report.warnings.append(f"The collection {label} was left out: {problem}.")
+            continue
+        assert index is not None and item_page is not None
+        items: list[dict[str, Any]] = []
+        for it in (raw.get("items") or [])[:MAX_ITEMS]:
+            if not isinstance(it, dict) or not isinstance(it.get("values"), dict):
+                continue
+            slug = str(it.get("slug", ""))
+            if not ITEM_SLUG.match(slug) or any(i["slug"] == slug for i in items):
+                report.warnings.append(f"{label}: an item with the address {slug!r} was left out.")
+                continue
+            if len(json.dumps(it["values"])) > 256 * 1024:
+                report.warnings.append(f"{label}: the item {slug} holds too much content and was left out.")
+                continue
+            date = it.get("published_at")
+            items.append({
+                "slug": slug,
+                "status": "published" if it.get("status") == "published" else "draft",
+                "published_at": date if isinstance(date, str) and _DATE.match(date) else None,
+                "values": it["values"],
+            })  # fmt: skip
+        preset = raw.get("preset") if raw.get("preset") in PRESET_NAMES else "custom"
+        out.append({
+            "id": cid, "name": label, "preset": preset, "path": raw["path"], "sort": str(raw.get("sort", "-date")),
+            "feed": bool(raw.get("feed")), "fields": raw["fields"], "indexPage": index["id"],
+            "itemPage": item_page["id"], "items": items,
+        })  # fmt: skip
+    return out
 
 
 def _component_json(c: Component) -> dict[str, Any]:
@@ -701,10 +768,34 @@ def export_site(
             values = portable(json.loads(r["values"] or "{}")) if with_content else {}
             sections.append({"component": r["component_id"], "variant": r["variant"], "values": values})
         seo = json.loads(page["seo"] or "{}") if with_content else {}
-        out_pages.append(
-            {"id": page["id"], "slug": page["slug"], "title": page["title"], "seo": seo, "sections": sections}
-        )
+        out_page: dict[str, Any] = {
+            "id": page["id"], "slug": page["slug"], "title": page["title"], "seo": seo, "sections": sections,
+        }  # fmt: skip
+        if page["is_item_template"]:
+            out_page["template"] = True
+        out_pages.append(out_page)
     kept_ids = {p["id"] for p in out_pages}
+    out_collections = []
+    for row in conn.execute("SELECT id, name, definition FROM collections ORDER BY name").fetchall():
+        definition = json.loads(row["definition"] or "{}")
+        if definition.get("indexPage") not in kept_ids or definition.get("itemPage") not in kept_ids:
+            continue
+        items = []
+        if with_content:
+            items = [
+                {"slug": r["slug"], "status": r["status"], "published_at": r["published_at"],
+                 "values": portable(json.loads(r["values"] or "{}"))}
+                for r in conn.execute(
+                    'SELECT slug, status, published_at, "values" FROM items WHERE collection_id = ? ORDER BY published_at',
+                    (row["id"],),
+                )
+            ]  # fmt: skip
+        out_collections.append({
+            "id": row["id"], "name": row["name"], "preset": definition.get("preset", "custom"),
+            "path": definition.get("path"), "sort": definition.get("sort", "-date"), "feed": bool(definition.get("feed")),
+            "fields": definition.get("fields", []), "indexPage": definition["indexPage"],
+            "itemPage": definition["itemPage"], "items": items,
+        })  # fmt: skip
     nav = [n for n in globals_.get("nav") or [] if "link" in n or n.get("page") in kept_ids]
     out_globals = {
         "siteName": globals_.get("siteName", name),
@@ -734,6 +825,7 @@ def export_site(
         "globals": out_globals,
         "globalsSchema": schema,
         "pages": out_pages,
+        "collections": out_collections,
     }
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zf:

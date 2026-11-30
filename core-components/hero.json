@@ -1,6 +1,6 @@
 {
   "id": "core/hero",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "name": "Hero",
   "category": "Headers",
   "icon": "layout-top",
@@ -63,12 +63,17 @@
           ]
         }
       ]
+    },
+    {
+      "key": "note",
+      "type": "text",
+      "label": "Small print under the buttons"
     }
   ],
   "variants": [
     "image-right",
     "centered"
   ],
-  "html": "<section class=\"hero\">\n  <div class=\"ps-container hero__inner\">\n    <div class=\"hero__copy\">\n      {{#if eyebrow}}<p class=\"ps-eyebrow\">{{eyebrow}}</p>{{/if}}\n      <h1 class=\"hero__heading\">{{heading}}</h1>\n      {{#if text}}<p class=\"ps-lead\">{{text}}</p>{{/if}}\n      {{#if buttons}}<div class=\"ps-buttons\">{{#each buttons}}<a class=\"ps-btn ps-btn--{{style}}\" href=\"{{link}}\">{{label}}</a>{{/each}}</div>{{/if}}\n    </div>\n    {{#if video}}<figure class=\"hero__media\"><video class=\"hero__video\" src=\"{{video}}\" poster=\"{{image}}\" autoplay muted loop playsinline></video>{{#if image}}<img class=\"hero__poster\" src=\"{{image}}\" alt=\"{{imageAlt}}\">{{/if}}</figure>{{else}}{{#if image}}<figure class=\"hero__media\"><img src=\"{{image}}\" alt=\"{{imageAlt}}\" fetchpriority=\"high\"></figure>{{/if}}{{/if}}\n  </div>\n</section>",
-  "css": "& .hero { padding-block: var(--ps-space-xl) var(--ps-space-l); }\n& .hero__inner { display: grid; gap: var(--ps-space-l); align-items: center; }\n& .hero__heading { max-width: 16ch; }\n& .hero__copy .ps-lead { max-width: 38ch; }\n& .hero__media { margin: 0; }\n& .hero__media img, & .hero__video { width: 100%; border-radius: var(--ps-radius); box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 24px 48px -24px rgb(0 0 0 / .28); }\n&.ps-v-image-right .hero__inner { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }\n&.ps-v-centered .hero__inner { text-align: center; justify-items: center; }\n&.ps-v-centered .hero__heading, &.ps-v-centered .ps-lead { margin-inline: auto; }\n&.ps-v-centered .ps-buttons { justify-content: center; }\n@media (max-width: 52rem) { &.ps-v-image-right .hero__inner { grid-template-columns: 1fr; } }\n& .hero__media:has(.hero__video) .hero__poster { display: none; }\n@media (prefers-reduced-motion: reduce) { & .hero__video { display: none; } & .hero__media .hero__poster { display: block; } }"
+  "html": "<section class=\"hero\">\n  <div class=\"ps-container hero__inner\">\n    <div class=\"hero__copy\">\n      {{#if eyebrow}}<p class=\"ps-eyebrow\">{{eyebrow}}</p>{{/if}}\n      <h1 class=\"hero__heading\">{{heading}}</h1>\n      {{#if text}}<p class=\"ps-lead\">{{text}}</p>{{/if}}\n      {{#if buttons}}<div class=\"ps-buttons\">{{#each buttons}}<a class=\"ps-btn ps-btn--{{style}}\" href=\"{{link}}\">{{label}}</a>{{/each}}</div>{{/if}}\n      {{#if note}}<p class=\"hero__note\">{{note}}</p>{{/if}}\n    </div>\n    {{#if video}}<figure class=\"hero__media\"><video class=\"hero__video\" src=\"{{video}}\" poster=\"{{image}}\" autoplay muted loop playsinline></video>{{#if image}}<img class=\"hero__poster\" src=\"{{image}}\" alt=\"{{imageAlt}}\">{{/if}}</figure>{{else}}{{#if image}}<figure class=\"hero__media\"><img src=\"{{image}}\" alt=\"{{imageAlt}}\" fetchpriority=\"high\"></figure>{{/if}}{{/if}}\n  </div>\n</section>",
+  "css": "& .hero { padding-block: var(--ps-space-xl) var(--ps-space-l); }\n& .hero__inner { display: grid; gap: var(--ps-space-l); align-items: center; }\n& .hero__heading { max-width: 16ch; }\n& .hero__copy .ps-lead { max-width: 38ch; }\n& .hero__media { margin: 0; }\n& .hero__media img, & .hero__video { width: 100%; border-radius: var(--ps-radius); box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 24px 48px -24px rgb(0 0 0 / .28); }\n&.ps-v-image-right .hero__inner { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }\n&.ps-v-centered .hero__inner { text-align: center; justify-items: center; }\n&.ps-v-centered .hero__heading, &.ps-v-centered .ps-lead { margin-inline: auto; }\n&.ps-v-centered .ps-buttons { justify-content: center; }\n@media (max-width: 52rem) { &.ps-v-image-right .hero__inner { grid-template-columns: 1fr; } }\n& .hero__media:has(.hero__video) .hero__poster { display: none; }\n@media (prefers-reduced-motion: reduce) { & .hero__video { display: none; } & .hero__media .hero__poster { display: block; } }\n& .hero__note { margin-top: var(--ps-space-s); font-size: var(--ps-step--1); color: var(--ps-muted); max-width: 44ch; }\n&.ps-v-centered .hero__note { margin-inline: auto; }"
 }

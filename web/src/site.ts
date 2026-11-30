@@ -3,7 +3,7 @@
  * use the last one opened, or the first site.
  */
 
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { api, type SiteSummary } from './api';
 import { isString, setPref, usePref } from './prefs';
 
@@ -18,6 +18,15 @@ export function useCurrentSite(): { siteId: string | null; sites: SiteSummary[] 
   useEffect(() => {
     api.sites().then(setSites, (e: Error) => setError(e.message));
   }, []);
+  // A site made since the list was loaded (Templates → Start a new site): load it again, rather
+  // than quietly falling back to the first site.
+  const asked = useRef<string | null>(null);
+  useEffect(() => {
+    if (sites && remembered && asked.current !== remembered && !sites.some((s) => s.id === remembered)) {
+      asked.current = remembered; // once per site, so a deleted one can't make it ask forever
+      api.sites().then(setSites, (e: Error) => setError(e.message));
+    }
+  }, [remembered, sites]);
   const siteId = sites ? (sites.find((s) => s.id === remembered)?.id ?? sites[0]?.id ?? null) : null;
   return { siteId, sites, error };
 }

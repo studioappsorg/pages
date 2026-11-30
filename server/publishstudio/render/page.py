@@ -108,20 +108,27 @@ class PublishInfo:
     share_image: str = ""  # a site-wide share image (media path), used when a page has none
 
 
-def _nav(site: SiteData, current: PageData, resolve: Any, published_only: bool = False) -> list[dict[str, Any]]:
+def _nav(
+    site: SiteData,
+    current: PageData,
+    resolve: Any,
+    published_only: bool = False,
+    values: Mapping[str, Any] | None = None,
+) -> list[dict[str, Any]]:
     pages = {p.id: p for p in site.pages}
+    values = values if values is not None else site.globals
     items = []
     for entry in site.globals.get("nav") or []:
         if not isinstance(entry, Mapping):
             continue
-        label = str(entry.get("label") or "")
+        label = str(fill_globals(str(entry.get("label") or ""), values))
         page = pages.get(str(entry.get("page") or ""))
         if page and published_only and page.status != "published":
             continue  # a menu link to a draft page would lead nowhere on the published site
         if page:
             href, is_current = resolve(page.slug), page.id == current.id
         else:
-            link = safe_url(entry.get("link"))
+            link = safe_url(fill_globals(str(entry.get("link") or ""), values))
             if not link:
                 continue
             href, is_current = resolve(link), False
@@ -156,7 +163,10 @@ def fill_globals(value: Any, globals_: Mapping[str, Any]) -> Any:
 
 
 def render_section(component: Component, section: SectionData, shared: Mapping[str, Any], resolve: Any) -> str:
-    values = fill_globals(prepare(component.fields, section.values, resolve), shared.get("globals") or {})
+    # Site values are filled in before the fields are checked, so a link like
+    # "{{globals.appUrl}}/signup" is judged (and pointed) as the address it becomes.
+    globals_ = shared.get("globals") or {}
+    values = fill_globals(prepare(component.fields, fill_globals(section.values, globals_), resolve), globals_)
     site: SiteData | None = shared.get("_site")
     for f in component.fields:
         if f["type"] != "collection":
@@ -223,6 +233,17 @@ _FRAME_SCRIPT = (
     "if(d.formstudio==='loaded'){f._n=(f._n||0)+1;if(f._n>1&&f.getBoundingClientRect().top<0)"
     "f.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}"
     "})});</script>"
+)
+
+
+# The Command section's Copy button: hidden until this runs, so without JavaScript (or without the
+# clipboard) the command is simply there to select. The change is announced to screen readers.
+_COPY_SCRIPT = (
+    "<script>document.querySelectorAll('[data-ps-copy]').forEach(function(b){if(!navigator.clipboard)return;"
+    "b.hidden=false;b.addEventListener('click',function(){var box=b.closest('[data-ps-code]'),"
+    "s=box.querySelector('[role=status]');navigator.clipboard.writeText(box.querySelector('code').textContent)"
+    ".then(function(){b.textContent='Copied';s.textContent='Copied to the clipboard';"
+    "setTimeout(function(){b.textContent=b.getAttribute('data-ps-copy');s.textContent=''},2000)})})});</script>"
 )
 
 
@@ -325,7 +346,8 @@ def render_page(
     publish: PublishInfo | None = None,
 ) -> str:
     resolve = relative_resolver(publish.path) if publish else url_resolver(base)
-    nav = _nav(site, page, resolve, published_only=publish is not None)
+    custom_values = prepare(site.globals_schema, site.globals, lambda u: u) if site.globals_schema else {}
+    nav = _nav(site, page, resolve, published_only=publish is not None, values={**site.globals, **custom_values})
     item_values: dict[str, Any] = {}
     item_collection = (
         next((c for c in site.collections if c.item_page == page.id), None) if page.item_template else None
@@ -403,6 +425,8 @@ def render_page(
     ]
     if any("data-ps-frame=" in part for part in main):
         body.append(_FRAME_SCRIPT)
+    if any("data-ps-copy=" in part for part in main):
+        body.append(_COPY_SCRIPT)
     return (
         f'<!doctype html>\n<html lang="{html.escape(site.lang)}">\n<head>\n'
         + "\n".join(h for h in head if h)

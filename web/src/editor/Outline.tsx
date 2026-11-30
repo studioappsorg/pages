@@ -5,6 +5,7 @@
 
 import { useState } from 'preact/hooks';
 import type { Component, Section } from '../api';
+import { humanise } from '../ui';
 
 export const DRAG_COMPONENT = 'application/x-publishstudio-component';
 const DRAG_SECTION = 'application/x-publishstudio-section';
@@ -12,7 +13,11 @@ const DRAG_SECTION = 'application/x-publishstudio-section';
 export function summary(section: Section, component: Component | undefined): string {
   for (const key of ['heading', 'title', 'quote', 'text', 'label', 'body']) {
     const v = section.values[key];
-    if (typeof v === 'string' && v.trim()) return v.trim().replace(/[#*_>`]/g, '').slice(0, 60);
+    if (typeof v === 'string' && v.trim()) {
+      // A site value shows by name ("Footer text"), not as {{globals.footerText}}.
+      const named = v.trim().replace(/\{\{\s*globals\.([A-Za-z_][A-Za-z0-9_]*)\s*\}\}/g, (_, k: string) => humanise(k));
+      return named.replace(/[#*_>`]/g, '').slice(0, 60);
+    }
   }
   return component?.name ?? section.component;
 }
