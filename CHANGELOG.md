@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.3.0 — 30 November 2026
+
+Media, themes and site-wide settings.
+
+- **Media library** (new Media screen): upload by button or drag and drop. Every image is checked to be
+  a real JPEG, PNG, WebP, GIF or AVIF, turned the right way up, stripped of camera and location details,
+  saved as WebP at no more than 2400 px wide, with smaller copies at 480, 960 and 1600 px. Animated GIFs
+  are kept as they are. Name and describe each image, see which pages use it, and delete it (with a warning
+  naming those pages).
+- **Image fields** open the media library in a dialog (upload from there too), keep the template's own
+  images in a list, and still take an https address.
+- **Responsive images:** library images get `srcset`, `sizes`, `width` and `height` automatically, and the
+  library's description is used whenever a section leaves its own blank.
+- **Theme editor** (Settings → Theme, owners): colours for light and dark mode, heading and text fonts,
+  corners, page width and spacing, with a live preview of the home page that switches between modes.
+  Saved themes are checked token by token.
+- **Site settings:** the site's name and description, and the navigation menu (pages or addresses, in
+  order, any of them shown as a button).
+- **Site values:** owners add their own values (text, formatted text, link, image address, number, yes/no).
+  Write `{{globals.key}}` in any text on any page and it shows the value; change it once in Settings and
+  every page follows. Only these tokens are filled in, as plain text; nothing else in a field is treated
+  as a template.
+- **Saved sections:** "Save to palette" keeps a section as it is; it appears under Saved in the palette.
+- API: theme, site values and their schema, media (upload, list, update, usage, delete), presets, and a
+  theme to try out in the preview.
+- 89 tests, plus a browser run-through of media, saved sections and every Settings tab.
+
 ## 0.2.0 — 30 November 2026
 
 Editing.

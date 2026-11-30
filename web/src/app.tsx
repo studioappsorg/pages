@@ -2,6 +2,8 @@ import { useEffect } from 'preact/hooks';
 import { AppBar } from './nav';
 import { match, navigate, usePath } from './router';
 import { Editor } from './pages/Editor';
+import { Media } from './pages/Media';
+import { Settings } from './pages/Settings';
 import { Soon } from './pages/Soon';
 
 export function App() {
@@ -19,9 +21,8 @@ export function App() {
   else if (path === '/templates')
     screen = <Soon title="Templates" version="0.4"
                    text="Installed templates as a grid of cards, with live preview, activate, upload (.zip) and export." />;
-  else if (path === '/settings')
-    screen = <Soon title="Settings" version="0.3"
-                   text="Theme tokens, site-wide values and, later, domains and analytics." />;
+  else if (path === '/settings') screen = <Settings />;
+  else if (path === '/media') screen = <Media />;
   else screen = <Soon title="Not found" text="There's no screen at this address." />;
 
   return (

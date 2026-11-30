@@ -10,7 +10,8 @@ from fastapi import APIRouter, FastAPI
 
 from . import __version__, devsite, errors, web
 from .api import auth as auth_api
-from .api import components, sites, system
+from .api import components, media, sites, system
+from .api import settings as settings_api
 from .auth import LoginThrottle
 from .config import Settings
 from .db import migrate
@@ -48,7 +49,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     errors.install(app)
 
     v1 = APIRouter(prefix="/api/v1")
-    for module in (system, auth_api, sites, components):
+    for module in (system, auth_api, sites, settings_api, media, components):
         v1.include_router(module.router)
     app.include_router(v1)
     app.include_router(devsite.router)

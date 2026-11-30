@@ -44,6 +44,8 @@ _SPACING = {"compact": 0.8, "comfortable": 1.0, "airy": 1.25}
 def _font_stack(name: Any, fallback: str) -> str:
     if not isinstance(name, str) or not _FONT.match(name):
         return fallback
+    if name == "System":
+        return fallback
     stack = _SERIF if name.lower() in _SERIF_FONTS else fallback
     return f'"{name}", {stack}'
 
@@ -115,3 +117,35 @@ def theme_css(theme: Mapping[str, Any] | None) -> str:
         f"{{ {_color_vars(dark)} color-scheme: dark; }} }}\n"
         f":root[data-theme='dark'] {{ {_color_vars(dark)} color-scheme: dark; }}\n"
     )
+
+
+FONT_CHOICES = (
+    "Inter", "System", "Fraunces", "Lora", "Playfair Display", "Merriweather", "Source Serif", "EB Garamond",
+    "Georgia", "Work Sans", "Manrope", "DM Sans",
+)  # fmt: skip
+
+
+def normalise_theme(theme: Any) -> dict[str, Any]:
+    """Keep only valid tokens (for saving). Anything unrecognised or malformed is dropped, and
+    missing tokens take the defaults, so a saved theme is always complete and safe."""
+    theme = theme if isinstance(theme, Mapping) else {}
+    colors_in = theme.get("colors") if isinstance(theme.get("colors"), Mapping) else {}
+    assert isinstance(colors_in, Mapping)
+    colors = {mode: _colors(colors_in.get(mode), DEFAULT_THEME["colors"][mode]) for mode in ("light", "dark")}
+    fonts_in = theme.get("fonts") if isinstance(theme.get("fonts"), Mapping) else {}
+    assert isinstance(fonts_in, Mapping)
+    fonts = {
+        role: (fonts_in.get(role) if isinstance(fonts_in.get(role), str) and _FONT.match(fonts_in[role])
+               else DEFAULT_THEME["fonts"][role])
+        for role in ("heading", "body")
+    }  # fmt: skip
+    radius = str(theme.get("radius", ""))
+    width = str(theme.get("maxWidth", ""))
+    spacing = str(theme.get("spacing", ""))
+    return {
+        "colors": colors,
+        "fonts": fonts,
+        "radius": radius if _LENGTH.match(radius) else DEFAULT_THEME["radius"],
+        "maxWidth": width if _LENGTH.match(width) else DEFAULT_THEME["maxWidth"],
+        "spacing": spacing if spacing in _SPACING else DEFAULT_THEME["spacing"],
+    }

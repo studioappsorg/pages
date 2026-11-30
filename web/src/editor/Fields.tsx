@@ -5,9 +5,11 @@
 
 import { useState } from 'preact/hooks';
 import type { Asset, Component, Field, PageSummary, Section, Values } from '../api';
+import { MediaPicker } from '../media/Picker';
 import { humanise } from '../ui';
 
 export interface FieldContext {
+  siteId: string;
   /** Where the site's own addresses resolve in this app (/site/<id>), for thumbnails. */
   base: string;
   assets: Asset[];
@@ -181,24 +183,37 @@ function FieldInput({ field, value, onValue, ctx }: {
 function ImageInput({ id, label, value, onValue, ctx }: {
   id: string; label: string; value: string; onValue: (v: unknown) => void; ctx: FieldContext;
 }) {
-  const images = ctx.assets.filter((a) => a.image);
+  const [picking, setPicking] = useState(false);
+  const templateImages = ctx.assets.filter((a) => a.image);
   const preview = /^https?:/.test(value) ? value : `${ctx.base}/${value.replace(/^\/+/, '')}`;
   return (
     <div class="field">
       <span>{label}</span>
       <div class="image-input">
-        <div class="image-input__thumb">{value ? <img src={preview} alt="" /> : <span class="muted small">None</span>}</div>
+        <button type="button" class="image-input__thumb" onClick={() => setPicking(true)} aria-label={`${label}: choose from Media`}>
+          {value ? <img src={preview} alt="" /> : <span class="muted small">Choose</span>}
+        </button>
         <div class="image-input__pick">
-          <select aria-label={`${label}: choose an image`} value={images.some((a) => a.path === value) ? value : ''}
-                  onChange={(e) => onValue(e.currentTarget.value)}>
-            <option value="">{images.length ? 'Choose an image…' : 'No images yet'}</option>
-            {images.map((a) => <option key={a.path} value={a.path}>{a.name}</option>)}
-          </select>
-          <input id={id} aria-label={`${label}: or an address`} value={value} placeholder="…or https://"
+          <div class="actions">
+            <button type="button" class="btn btn--small" onClick={() => setPicking(true)}>Choose…</button>
+            {value && <button type="button" class="btn btn--small" onClick={() => onValue('')}>Remove</button>}
+          </div>
+          {templateImages.length > 0 && (
+            <select aria-label={`${label}: the template's own images`}
+                    value={templateImages.some((a) => a.path === value) ? value : ''}
+                    onChange={(e) => e.currentTarget.value && onValue(e.currentTarget.value)}>
+              <option value="">Template images…</option>
+              {templateImages.map((a) => <option key={a.path} value={a.path}>{a.name}</option>)}
+            </select>
+          )}
+          <input id={id} aria-label={`${label}: address`} value={value} placeholder="…or an https:// address"
                  onInput={(e) => onValue(e.currentTarget.value)} />
         </div>
       </div>
-      <small class="hint">Uploading images arrives with the media library in 0.3.</small>
+      {picking && (
+        <MediaPicker siteId={ctx.siteId} current={value} onClose={() => setPicking(false)}
+                     onPick={(item) => onValue(item.path)} />
+      )}
     </div>
   );
 }

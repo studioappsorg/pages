@@ -7,6 +7,7 @@ while editing is exactly what visitors get.
 from __future__ import annotations
 
 import html
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -15,7 +16,7 @@ from typing import Any
 
 from .components import Component, Library
 from .fields import prepare, safe_url
-from .placeholders import render
+from .placeholders import Markup, render
 from .theme import theme_css
 
 _BASE_CSS = resources.files("publishstudio.render").joinpath("base.css").read_text(encoding="utf-8")
@@ -49,6 +50,9 @@ class SiteData:
     globals: dict[str, Any]
     pages: list[PageData]
     lang: str = "en"
+    globals_schema: list[dict[str, Any]] = field(default_factory=list)
+    media: dict[str, dict[str, Any]] = field(default_factory=dict)
+    """Library images by path ("media/med_….webp"): sizes, smaller copies, alt text."""
 
 
 def url_resolver(base: str) -> Any:
@@ -84,13 +88,74 @@ def _nav(site: SiteData, current: PageData, resolve: Any) -> list[dict[str, Any]
     return items
 
 
+_GLOBAL_TOKEN = re.compile(r"\{\{\s*globals\.([A-Za-z_][A-Za-z0-9_]*)\s*\}\}")
+
+
+def fill_globals(value: Any, globals_: Mapping[str, Any]) -> Any:
+    """Let people write {{globals.hostedLimit}} inside their own text: each token becomes that
+    site value, as plain text. Nothing else in a field is ever treated as a template."""
+
+    def text_of(key: str) -> str:
+        v = globals_.get(key)
+        if isinstance(v, bool):
+            return "yes" if v else "no"
+        if isinstance(v, int | float | str) and not isinstance(v, Markup):
+            return str(v)
+        return ""
+
+    if isinstance(value, Markup):
+        return Markup(_GLOBAL_TOKEN.sub(lambda m: html.escape(text_of(m.group(1))), value))
+    if isinstance(value, str):
+        return _GLOBAL_TOKEN.sub(lambda m: text_of(m.group(1)), value)
+    if isinstance(value, list):
+        return [fill_globals(v, globals_) for v in value]
+    if isinstance(value, dict):
+        return {k: fill_globals(v, globals_) for k, v in value.items()}
+    return value
+
+
 def render_section(component: Component, section: SectionData, shared: Mapping[str, Any], resolve: Any) -> str:
-    values = prepare(component.fields, section.values, resolve)
+    values = fill_globals(prepare(component.fields, section.values, resolve), shared.get("globals") or {})
     variant = section.variant if section.variant in component.variants else None
     inner = render(component.html, {**shared, **values})
     classes = f"ps-section {component.css_class}" + (f" ps-v-{variant}" if variant else "")
     sid = html.escape(section.id)
     return f'<div class="{classes}" id="s-{sid}" data-ps-section="{sid}">{inner}</div>'
+
+
+_IMG = re.compile(r"<img\b[^>]*>")
+_ATTR = re.compile(r'\s([a-z-]+)="([^"]*)"')
+
+
+def _responsive_images(markup: str, media: Mapping[str, Mapping[str, Any]], resolve: Any) -> str:
+    """Give library images their smaller copies (srcset), their size (no layout shift once
+    loaded), and the library's alt text when the section left it blank."""
+    if not media:
+        return markup
+    by_url = {resolve(path): item for path, item in media.items()}
+
+    def fix(match: re.Match[str]) -> str:
+        tag = match.group(0)
+        attrs = dict(_ATTR.findall(tag))
+        item = by_url.get(html.unescape(attrs.get("src", "")))
+        if item is None:
+            return tag
+        extra = []
+        if "srcset" not in attrs and item["variants"]:
+            sources = [f"{resolve(v['path'])} {v['width']}w" for v in item["variants"]]
+            sources.append(f"{resolve(item['path'])} {item['width']}w")
+            extra.append(f'srcset="{html.escape(", ".join(sources))}"')
+            extra.append('sizes="(min-width: 1200px) 1200px, 100vw"')
+        if "width" not in attrs and "height" not in attrs and item["width"]:
+            extra.append(f'width="{int(item["width"])}" height="{int(item["height"])}"')
+        if attrs.get("alt") == "" and item.get("alt"):
+            tag = tag.replace('alt=""', f'alt="{html.escape(item["alt"])}"', 1)
+        if not extra:
+            return tag
+        end = -2 if tag.endswith("/>") else -1
+        return f"{tag[:end].rstrip()} {' '.join(extra)}{tag[end:]}"
+
+    return _IMG.sub(fix, markup)
 
 
 def render_page(
@@ -103,8 +168,9 @@ def render_page(
 ) -> str:
     resolve = url_resolver(base)
     nav = _nav(site, page, resolve)
+    custom = prepare(site.globals_schema, site.globals, resolve) if site.globals_schema else {}
     shared = {
-        "globals": site.globals,
+        "globals": {**site.globals, **custom},
         "site": {"name": site.name},
         "page": {"title": page.title, "slug": page.slug},
         "nav": nav,
@@ -122,7 +188,7 @@ def render_page(
             continue
         used[component.id] = component
         target = {"header": header, "footer": footer}.get(component.placement, main)
-        target.append(render_section(component, section, shared, resolve))
+        target.append(_responsive_images(render_section(component, section, shared, resolve), site.media, resolve))
 
     component_css = "\n".join(f".{c.css_class} {{\n{c.css}\n}}" for c in used.values() if c.css.strip())
     description = str(page.seo.get("description") or site.globals.get("description") or "")

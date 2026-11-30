@@ -15,6 +15,7 @@ from ..auth import current_user
 from ..config import Settings
 from ..render.components import Component, Library
 from ..render.page import SectionData, render_page
+from ..render.theme import normalise_theme
 from .deps import library, settings
 
 router = APIRouter(tags=["sites"], dependencies=[Depends(current_user)])
@@ -64,7 +65,7 @@ def list_assets(site_id: str, cfg: Cfg) -> list[dict[str, Any]]:
     """The site's images and files (uploading arrives with the media library in 0.3)."""
     sites.get_site(cfg, site_id)
     root = sites.assets_dir(cfg, site_id)
-    found = []
+    found: list[dict[str, Any]] = []
     for path in sorted(root.rglob("*")) if root.is_dir() else []:
         if path.is_file() and not path.name.startswith("."):
             mime = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
@@ -259,6 +260,8 @@ class PreviewSection(BaseModel):
 class PreviewBody(BaseModel):
     page: str
     sections: list[PreviewSection] | None = Field(default=None, max_length=500)
+    theme: dict[str, Any] | None = None
+    """A theme to try out (the theme editor), instead of the saved one."""
 
 
 def _html(html: str) -> HTMLResponse:
@@ -278,6 +281,8 @@ def preview_draft(site_id: str, body: PreviewBody, cfg: Cfg, lib: Lib) -> HTMLRe
     not, so the preview keeps up with typing."""
     data = sites.load_site(cfg, site_id)
     page = sites.page_by_id(data, body.page)
+    if body.theme is not None:
+        data.theme = normalise_theme(body.theme)
     if body.sections is None:
         sections = sites.load_sections(cfg, site_id, page.id)
     else:

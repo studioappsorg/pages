@@ -26,10 +26,13 @@ Cfg = Annotated[Settings, Depends(settings)]
 Lib = Annotated[Library, Depends(library)]
 
 
-@router.get("/site/{site_id}/assets/{path:path}")
-def asset(site_id: str, path: str, cfg: Cfg) -> Response:
+@router.get("/site/{site_id}/{folder}/{path:path}")
+def asset(site_id: str, folder: str, path: str, cfg: Cfg, lib: Lib) -> Response:
+    """A file from the site's assets/ (template files) or media/ (the media library)."""
+    if folder not in ("assets", "media"):
+        return page(site_id, cfg, lib, f"{folder}/{path}")
     try:
-        root = sites.assets_dir(cfg, site_id).resolve()
+        root = (sites.assets_dir(cfg, site_id) if folder == "assets" else sites.media_dir(cfg, site_id)).resolve()
     except ValueError as exc:
         raise HTTPException(404) from exc
     candidate = (root / path).resolve()

@@ -1,0 +1,392 @@
+/**
+ * Settings: the site's name and description, its menu, its theme (owners) with a live preview,
+ * and the owner's own site values, usable as {{globals.<key>}} in any text.
+ */
+
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { api, type CustomField, type Globals, type NavItem, type PageSummary, type Theme } from '../api';
+import { oneOf, usePref } from '../prefs';
+import { useSession } from '../session';
+import { useCurrentSite } from '../site';
+import { describe, humanise, Notice } from '../ui';
+
+type Tab = 'site' | 'menu' | 'theme' | 'values';
+const isTab = oneOf<Tab>('site', 'menu', 'theme', 'values');
+
+export function Settings() {
+  const { siteId, error } = useCurrentSite();
+  const { user } = useSession();
+  const owner = user.role === 'owner';
+  const [tab, setTab] = usePref<Tab>('settings-tab', 'site', isTab);
+  const [globals, setGlobals] = useState<Globals | null>(null);
+  const [schema, setSchema] = useState<CustomField[]>([]);
+  const [pages, setPages] = useState<PageSummary[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!siteId) return;
+    api.globals(siteId).then((g) => { setGlobals(g.globals); setSchema(g.schema); }, (e) => setLoadError(describe(e)));
+    api.pages(siteId).then(setPages, () => setPages([]));
+  }, [siteId]);
+
+  const tabs: [Tab, string][] = [['site', 'Site'], ['menu', 'Menu'], ['theme', 'Theme'], ['values', 'Site values']];
+  return (
+    <main class="content content--wide">
+      <div class="page-header">
+        <div>
+          <h1>Settings</h1>
+          <p class="muted">{globals?.siteName ?? ''}</p>
+        </div>
+      </div>
+      <div class="tabs tabs--page" role="tablist">
+        {tabs.map(([key, label]) => (
+          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>{label}</button>
+        ))}
+      </div>
+      {(error || loadError) && <Notice tone="error">{error ?? loadError}</Notice>}
+      {siteId && globals && tab === 'site' && <SiteTab siteId={siteId} globals={globals} onSaved={setGlobals} />}
+      {siteId && globals && tab === 'menu' && <MenuTab siteId={siteId} globals={globals} pages={pages} onSaved={setGlobals} />}
+      {siteId && tab === 'theme' && (owner ? <ThemeTab siteId={siteId} pages={pages} /> : <OwnersOnly />)}
+      {siteId && globals && tab === 'values' && (
+        <ValuesTab siteId={siteId} globals={globals} schema={schema} owner={owner}
+                   onSaved={(g, s) => { setGlobals(g); setSchema(s); }} />
+      )}
+    </main>
+  );
+}
+
+function OwnersOnly() {
+  return <div class="card"><p>Only the site's owners can change this.</p></div>;
+}
+
+/** Save button state shared by the tabs. */
+function useSave(): { busy: boolean; done: boolean; error: string | null; run: (action: () => Promise<void>) => Promise<void> } {
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const run = async (action: () => Promise<void>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+      setDone(true);
+      setTimeout(() => setDone(false), 1800);
+    } catch (e) {
+      setError(describe(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { busy, done, error, run };
+}
+
+function SaveBar({ busy, done, dirty, onSave }: { busy: boolean; done: boolean; dirty: boolean; onSave: () => void }) {
+  return (
+    <div class="save-bar">
+      <button type="button" class="btn btn--primary" disabled={busy || !dirty} onClick={onSave}>
+        {busy ? 'Saving…' : 'Save changes'}
+      </button>
+      <span class="muted small" role="status">{done ? 'Saved.' : dirty ? 'Unsaved changes' : ''}</span>
+    </div>
+  );
+}
+
+// --------------------------------------------------------------------------- site
+
+function SiteTab({ siteId, globals, onSaved }: { siteId: string; globals: Globals; onSaved: (g: Globals) => void }) {
+  const [name, setName] = useState(globals.siteName);
+  const [description, setDescription] = useState(globals.description ?? '');
+  const save = useSave();
+  const dirty = name !== globals.siteName || description !== (globals.description ?? '');
+  return (
+    <div class="card form-card settings-card">
+      {save.error && <Notice tone="error">{save.error}</Notice>}
+      <label class="field">
+        <span>Site name</span>
+        <input value={name} maxLength={120} onInput={(e) => setName(e.currentTarget.value)} />
+      </label>
+      <div class="field">
+        <label for="site-description">Description</label>
+        <textarea id="site-description" rows={3} maxLength={300} value={description} aria-describedby="site-description-hint"
+                  onInput={(e) => setDescription(e.currentTarget.value)} />
+        <small class="hint" id="site-description-hint">Shown by search engines for pages without their own description.</small>
+      </div>
+      <SaveBar {...save} dirty={dirty}
+               onSave={() => void save.run(async () => onSaved((await api.saveGlobals(siteId, { ...globals, siteName: name, description })).globals))} />
+    </div>
+  );
+}
+
+// --------------------------------------------------------------------------- menu
+
+function MenuTab({ siteId, globals, pages, onSaved }: {
+  siteId: string; globals: Globals; pages: PageSummary[]; onSaved: (g: Globals) => void;
+}) {
+  const [items, setItems] = useState<NavItem[]>(globals.nav ?? []);
+  const save = useSave();
+  const dirty = JSON.stringify(items) !== JSON.stringify(globals.nav ?? []);
+  const set = (i: number, item: NavItem) => setItems(items.map((x, j) => (j === i ? item : x)));
+  const move = (i: number, to: number) => {
+    if (to < 0 || to >= items.length) return;
+    const next = [...items];
+    const [item] = next.splice(i, 1);
+    next.splice(to, 0, item!);
+    setItems(next);
+  };
+  return (
+    <div class="card form-card settings-card">
+      <p class="muted">The links in the navigation bar, in order. A page link follows the page if its address changes.</p>
+      {save.error && <Notice tone="error">{save.error}</Notice>}
+      <ol class="menu-list">
+        {items.map((item, i) => (
+          <li key={i} class="menu-item">
+            <label class="field">
+              <span>Label</span>
+              <input value={item.label} maxLength={60} onInput={(e) => set(i, { ...item, label: e.currentTarget.value })} />
+            </label>
+            <label class="field">
+              <span>Goes to</span>
+              <select value={item.page ? `page:${item.page}` : 'link'}
+                      onChange={(e) => {
+                        const v = e.currentTarget.value;
+                        set(i, v === 'link' ? { label: item.label, link: item.link ?? '', style: item.style }
+                                            : { label: item.label, page: v.slice(5), style: item.style });
+                      }}>
+                {pages.map((p) => <option key={p.id} value={`page:${p.id}`}>{p.title} ({p.slug})</option>)}
+                <option value="link">Another address…</option>
+              </select>
+            </label>
+            {!item.page && (
+              <label class="field">
+                <span>Address</span>
+                <input value={item.link ?? ''} placeholder="https://… or #section"
+                       onInput={(e) => set(i, { ...item, link: e.currentTarget.value })} />
+              </label>
+            )}
+            <div class="menu-item__tools">
+              <label class="check">
+                <input type="checkbox" checked={item.style === 'button'}
+                       onChange={(e) => set(i, { ...item, style: e.currentTarget.checked ? 'button' : undefined })} />
+                <span>Show as a button</span>
+              </label>
+              <span>
+                <button type="button" class="icon-btn" aria-label="Move up" disabled={i === 0} onClick={() => move(i, i - 1)}>↑</button>
+                <button type="button" class="icon-btn" aria-label="Move down" disabled={i === items.length - 1} onClick={() => move(i, i + 1)}>↓</button>
+                <button type="button" class="icon-btn icon-btn--danger" aria-label={`Remove ${item.label}`}
+                        onClick={() => setItems(items.filter((_, j) => j !== i))}>✕</button>
+              </span>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <button type="button" class="btn btn--small" disabled={items.length >= 20}
+              onClick={() => setItems([...items, { label: 'New link', page: pages[0]?.id }])}>Add a link</button>
+      <SaveBar {...save} dirty={dirty}
+               onSave={() => void save.run(async () => onSaved((await api.saveGlobals(siteId, { ...globals, nav: items })).globals))} />
+    </div>
+  );
+}
+
+// --------------------------------------------------------------------------- theme
+
+const COLOR_ROLES: [string, string][] = [['bg', 'Background'], ['text', 'Text'], ['accent', 'Accent'], ['muted', 'Quiet text']];
+const RADII = ['0px', '6px', '10px', '14px', '20px'];
+const WIDTHS = ['960px', '1120px', '1160px', '1280px'];
+
+function ThemeTab({ siteId, pages }: { siteId: string; pages: PageSummary[] }) {
+  const [saved, setSaved] = useState<Theme | null>(null);
+  const [theme, setTheme] = useState<Theme | null>(null);
+  const [fonts, setFonts] = useState<string[]>([]);
+  const [mode, setMode] = useState<'light' | 'dark'>('light');
+  const save = useSave();
+  useEffect(() => {
+    api.theme(siteId).then((t) => { setSaved(t.theme); setTheme(t.theme); setFonts(t.fonts); }, () => undefined);
+  }, [siteId]);
+  if (!theme || !saved) return null;
+  const dirty = JSON.stringify(theme) !== JSON.stringify(saved);
+  const setColor = (role: string, value: string) =>
+    setTheme({ ...theme, colors: { ...theme.colors, [mode]: { ...theme.colors[mode], [role]: value } } });
+  const home = pages.find((p) => p.slug === '/') ?? pages[0];
+
+  return (
+    <div class="theme-editor">
+      <div class="card form-card">
+        {save.error && <Notice tone="error">{save.error}</Notice>}
+        <div class="field">
+          <span id="theme-mode">Colours for</span>
+          <div class="segmented segmented--field" role="group" aria-labelledby="theme-mode">
+            <button type="button" aria-pressed={mode === 'light'} onClick={() => setMode('light')}>Light mode</button>
+            <button type="button" aria-pressed={mode === 'dark'} onClick={() => setMode('dark')}>Dark mode</button>
+          </div>
+        </div>
+        <div class="color-grid">
+          {COLOR_ROLES.map(([role, label]) => (
+            <label key={role} class="color-field">
+              <input type="color" value={theme.colors[mode][role] ?? '#000000'} onInput={(e) => setColor(role, e.currentTarget.value)} />
+              <span><strong>{label}</strong><code>{theme.colors[mode][role]}</code></span>
+            </label>
+          ))}
+        </div>
+        <div class="form-grid">
+          {(['heading', 'body'] as const).map((role) => (
+            <label key={role} class="field">
+              <span>{role === 'heading' ? 'Headings font' : 'Text font'}</span>
+              <select value={theme.fonts[role]} onChange={(e) => setTheme({ ...theme, fonts: { ...theme.fonts, [role]: e.currentTarget.value } })}>
+                {[...new Set([theme.fonts[role], ...fonts])].map((f) => <option key={f} value={f}>{f}</option>)}
+              </select>
+            </label>
+          ))}
+          <label class="field">
+            <span>Corners</span>
+            <select value={theme.radius} onChange={(e) => setTheme({ ...theme, radius: e.currentTarget.value })}>
+              {[...new Set([theme.radius, ...RADII])].map((r) => <option key={r} value={r}>{r === '0px' ? 'Square' : r}</option>)}
+            </select>
+          </label>
+          <label class="field">
+            <span>Page width</span>
+            <select value={theme.maxWidth} onChange={(e) => setTheme({ ...theme, maxWidth: e.currentTarget.value })}>
+              {[...new Set([theme.maxWidth, ...WIDTHS])].map((w) => <option key={w} value={w}>{w}</option>)}
+            </select>
+          </label>
+        </div>
+        <div class="field">
+          <span id="theme-spacing">Spacing</span>
+          <div class="segmented segmented--field" role="group" aria-labelledby="theme-spacing">
+            {(['compact', 'comfortable', 'airy'] as const).map((s) => (
+              <button key={s} type="button" aria-pressed={theme.spacing === s} onClick={() => setTheme({ ...theme, spacing: s })}>{humanise(s)}</button>
+            ))}
+          </div>
+        </div>
+        <p class="hint">Fonts other than the system's are used when visitors have them installed; bundled web fonts arrive with templates in 0.4.</p>
+        <div class="save-bar">
+          <button type="button" class="btn btn--primary" disabled={save.busy || !dirty}
+                  onClick={() => void save.run(async () => { const t = await api.saveTheme(siteId, theme); setSaved(t.theme); setTheme(t.theme); })}>
+            {save.busy ? 'Saving…' : 'Save theme'}
+          </button>
+          <button type="button" class="btn" disabled={!dirty} onClick={() => setTheme(saved)}>Undo changes</button>
+          <span class="muted small" role="status">{save.done ? 'Saved.' : ''}</span>
+        </div>
+      </div>
+      {home && <ThemePreview siteId={siteId} pageId={home.id} theme={theme} mode={mode} />}
+    </div>
+  );
+}
+
+function ThemePreview({ siteId, pageId, theme, mode }: { siteId: string; pageId: string; theme: Theme; mode: 'light' | 'dark' }) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const scroll = useRef(0);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      api.previewHtml(siteId, pageId, null, theme).then((html) => {
+        if (!frame.current) return;
+        scroll.current = frame.current.contentWindow?.scrollY ?? 0;
+        frame.current.srcdoc = html;
+      }, () => undefined);
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [siteId, pageId, theme]);
+  const apply = () => {
+    const doc = frame.current?.contentDocument;
+    if (doc) doc.documentElement.dataset.theme = mode;
+  };
+  useEffect(apply, [mode]);
+  return (
+    <div class="theme-preview">
+      <iframe ref={frame} class="preview-frame" title="Theme preview" sandbox="allow-same-origin"
+              onLoad={() => { apply(); frame.current?.contentWindow?.scrollTo(0, scroll.current); }} />
+    </div>
+  );
+}
+
+// --------------------------------------------------------------------------- site values
+
+const TYPES: [CustomField['type'], string][] = [
+  ['text', 'Text'], ['markdown', 'Formatted text'], ['link', 'Link'], ['image', 'Image address'], ['number', 'Number'], ['toggle', 'Yes / no'],
+];
+
+function ValuesTab({ siteId, globals, schema, owner, onSaved }: {
+  siteId: string; globals: Globals; schema: CustomField[]; owner: boolean; onSaved: (g: Globals, s: CustomField[]) => void;
+}) {
+  const [fields, setFields] = useState<CustomField[]>(schema);
+  const [values, setValues] = useState<Globals>(globals);
+  const save = useSave();
+  const schemaDirty = JSON.stringify(fields) !== JSON.stringify(schema);
+  const valuesDirty = JSON.stringify(values) !== JSON.stringify(globals);
+
+  const setField = (i: number, f: CustomField) => setFields(fields.map((x, j) => (j === i ? f : x)));
+  const keyFrom = (label: string) =>
+    label.trim().toLowerCase().replace(/[^a-z0-9]+(.)?/g, (_, c: string | undefined) => (c ? c.toUpperCase() : '')).replace(/^[^a-z]+/, '') || 'value';
+
+  return (
+    <div class="values-tab">
+      <div class="card form-card settings-card">
+        <h2>Values</h2>
+        <p class="muted">
+          Use these anywhere in your text by writing <code>{'{{globals.key}}'}</code>, for example <code>{'{{globals.phone}}'}</code>.
+          Change one here and every page that uses it follows.
+        </p>
+        {save.error && <Notice tone="error">{save.error}</Notice>}
+        {schema.length === 0 && <p class="muted small">No values yet.{owner ? ' Add some below.' : ''}</p>}
+        {schema.map((f) => (
+          <label key={f.key} class={f.type === 'toggle' ? 'check' : 'field'}>
+            {f.type === 'toggle' ? (
+              <>
+                <input type="checkbox" checked={Boolean(values[f.key])} onChange={(e) => setValues({ ...values, [f.key]: e.currentTarget.checked })} />
+                <span>{f.label} <code class="muted">{`{{globals.${f.key}}}`}</code></span>
+              </>
+            ) : (
+              <>
+                <span>{f.label} <code class="muted">{`{{globals.${f.key}}}`}</code></span>
+                {f.type === 'markdown' || f.multiline ? (
+                  <textarea rows={3} value={String(values[f.key] ?? '')} onInput={(e) => setValues({ ...values, [f.key]: e.currentTarget.value })} />
+                ) : (
+                  <input type={(f.type === 'number' ? 'number' : 'text') as 'text'} value={String(values[f.key] ?? '')}
+                         onInput={(e) => setValues({ ...values, [f.key]: e.currentTarget.value })} />
+                )}
+              </>
+            )}
+          </label>
+        ))}
+        {schema.length > 0 && (
+          <SaveBar {...save} dirty={valuesDirty}
+                   onSave={() => void save.run(async () => { const r = await api.saveGlobals(siteId, values); onSaved(r.globals, r.schema); setValues(r.globals); })} />
+        )}
+      </div>
+      {owner && (
+        <div class="card form-card settings-card">
+          <h2>Which values</h2>
+          <p class="muted">Add the details you repeat across pages: a phone number, an app's address, a price.</p>
+          {fields.map((f, i) => (
+            <div key={i} class="schema-row">
+              <label class="field">
+                <span>Label</span>
+                <input value={f.label} onInput={(e) => {
+                  const label = e.currentTarget.value;
+                  const isNew = !schema.some((s) => s.key === f.key);
+                  setField(i, { ...f, label, key: isNew ? keyFrom(label) : f.key });
+                }} />
+              </label>
+              <label class="field">
+                <span>Key</span>
+                <input value={f.key} spellcheck={false} onInput={(e) => setField(i, { ...f, key: e.currentTarget.value })} />
+              </label>
+              <label class="field">
+                <span>Type</span>
+                <select value={f.type} onChange={(e) => setField(i, { ...f, type: e.currentTarget.value as CustomField['type'] })}>
+                  {TYPES.map(([t, l]) => <option key={t} value={t}>{l}</option>)}
+                </select>
+              </label>
+              <button type="button" class="icon-btn icon-btn--danger" aria-label={`Remove ${f.label}`}
+                      onClick={() => setFields(fields.filter((_, j) => j !== i))}>✕</button>
+            </div>
+          ))}
+          <button type="button" class="btn btn--small" onClick={() => setFields([...fields, { key: 'value', type: 'text', label: '' }])}>
+            Add a value
+          </button>
+          <SaveBar {...save} dirty={schemaDirty}
+                   onSave={() => void save.run(async () => { const r = await api.saveSchema(siteId, fields); onSaved(r.globals, r.schema); setFields(r.schema); })} />
+        </div>
+      )}
+    </div>
+  );
+}

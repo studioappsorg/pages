@@ -12,8 +12,10 @@
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
-  api, type Asset, type Component, type PageDetail, type PageSummary, type Section, type SiteDetail, type Values,
+  api, type Asset, type Component, type PageDetail, type PageSummary, type Preset, type Section, type SiteDetail,
+  type Values,
 } from '../api';
+import { rememberSite } from '../site';
 import { SectionFields } from '../editor/Fields';
 import { Outline } from '../editor/Outline';
 import { PageSettings } from '../editor/PageSettings';
@@ -37,6 +39,7 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
   const [site, setSite] = useState<SiteDetail | null>(null);
   const [components, setComponents] = useState<Component[]>([]);
   const [assets, setAssets] = useState<Asset[]>([]);
+  const [presets, setPresets] = useState<Preset[]>([]);
   const [pages, setPages] = useState<PageSummary[] | null>(null);
   const [page, setPage] = useState<PageDetail | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -73,6 +76,8 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
     api.site(siteId).then(setSite, fail);
     api.pages(siteId).then(setPages, fail);
     api.assets(siteId).then(setAssets, () => setAssets([]));
+    api.presets(siteId).then(setPresets, () => setPresets([]));
+    rememberSite(siteId);
   }, [siteId]);
 
   useEffect(() => {
@@ -147,14 +152,14 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
     }
   };
 
-  const addSection = (componentId: string, position?: number) =>
+  const addSection = (componentId: string, position?: number, preset?: Preset) =>
     run(async () => {
       if (!siteId || !page) return;
       // Below the selected section; otherwise at the end of the page, above its footer.
       const footer = page.sections.findIndex((s) => byId.get(s.component)?.placement === 'footer');
       const end = footer === -1 ? page.sections.length : footer;
       const at = position ?? (selected ? page.sections.findIndex((s) => s.id === selected) + 1 : end);
-      const section = await api.addSection(siteId, page.id, componentId, at);
+      const section = await api.addSection(siteId, page.id, componentId, at, preset?.values, preset?.variant);
       setPage((p) => {
         if (!p) return p;
         const sections = [...p.sections];
@@ -205,6 +210,26 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
       if (!siteId || !page) return;
       const updated = await api.updateSection(siteId, id, variant ? { variant } : { clear_variant: true });
       setPage((p) => p && { ...p, sections: p.sections.map((s) => (s.id === id ? { ...s, variant: updated.variant } : s)) });
+    });
+
+  // ------------------------------------------------------------------ saved sections
+
+  const savePreset = (section: Section) =>
+    run(async () => {
+      if (!siteId) return;
+      const name = prompt('Name this saved section (it appears in the palette under Saved):',
+                          `${byId.get(section.component)?.name ?? 'Section'} – ${page?.title ?? ''}`.trim());
+      if (!name?.trim()) return;
+      const preset = await api.savePreset(siteId, { name: name.trim(), component: section.component,
+                                                    values: section.values, variant: section.variant });
+      setPresets((list) => [...list, preset].sort((a, b) => a.name.localeCompare(b.name)));
+    });
+
+  const deletePreset = (preset: Preset) =>
+    run(async () => {
+      if (!siteId || !confirm(`Remove "${preset.name}" from the palette? Sections already on pages stay.`)) return;
+      await api.deletePreset(siteId, preset.id);
+      setPresets((list) => list.filter((p) => p.id !== preset.id));
     });
 
   // ------------------------------------------------------------------ pages
@@ -318,7 +343,10 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
                   <h2 class="panel-title">Add a section{selected ? ' below the selected one' : ''}</h2>
                   <button type="button" class="icon-btn" aria-label="Close" onClick={() => setAdding(false)}>✕</button>
                 </div>
-                <Palette components={components} onAdd={(id) => void addSection(id)} />
+                <Palette components={components} onAdd={(id) => void addSection(id)}
+                         presets={presets.filter((p) => byId.has(p.component))}
+                         onAddPreset={(p) => void addSection(p.component, undefined, p)}
+                         onDeletePreset={(p) => void deletePreset(p)} />
               </div>
             ) : (
               <button type="button" class="btn btn--block btn--add" onClick={() => setAdding(true)}>＋ Add section</button>
@@ -365,7 +393,11 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
           {current ? (
             <>
               <button type="button" class="link-btn" onClick={() => setSelected(null)}>← Page settings</button>
-              <h2>{component?.name ?? current.component}</h2>
+              <div class="side-head__row">
+                <h2>{component?.name ?? current.component}</h2>
+                {component && <button type="button" class="btn btn--small" onClick={() => void savePreset(current)}
+                                      title="Keep this section, as it is now, in the palette">Save to palette</button>}
+              </div>
             </>
           ) : (
             <h2>Page settings</h2>
@@ -374,7 +406,7 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
         <div class="editor__scroll">
           {current && component && site && (
             <SectionFields key={current.id} component={component} section={current}
-                           ctx={{ base: site.preview_base, assets, pages: pages ?? [], colors }}
+                           ctx={{ siteId: site.id, base: site.preview_base, assets, pages: pages ?? [], colors }}
                            onValues={(v) => setValues(current.id, v)}
                            onVariant={(v) => void setVariant(current.id, v)} />
           )}

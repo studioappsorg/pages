@@ -145,6 +145,55 @@ export interface Asset {
   size: number;
 }
 
+export interface Theme {
+  colors: { light: Record<string, string>; dark: Record<string, string> };
+  fonts: { heading: string; body: string };
+  radius: string;
+  maxWidth: string;
+  spacing: 'compact' | 'comfortable' | 'airy';
+}
+
+export interface NavItem {
+  label: string;
+  page?: string;
+  link?: string;
+  style?: 'button';
+}
+
+export interface Globals extends Record<string, unknown> {
+  siteName: string;
+  description: string;
+  nav: NavItem[];
+}
+
+export interface CustomField {
+  key: string;
+  type: 'text' | 'markdown' | 'image' | 'link' | 'number' | 'toggle';
+  label: string;
+  multiline?: boolean;
+}
+
+export interface MediaItem {
+  id: string;
+  path: string;
+  mime: string;
+  width: number;
+  height: number;
+  alt: string;
+  name: string;
+  size: number;
+  variants: { width: number; path: string }[];
+  created_at: string;
+}
+
+export interface Preset {
+  id: string;
+  name: string;
+  component: string;
+  values: Values;
+  variant: string | null;
+}
+
 export interface Health {
   status: string;
   version: string;
@@ -177,8 +226,10 @@ export const api = {
     send<PageDetail>('POST', `/sites/${enc(site)}/pages/${enc(page)}/duplicate`),
   orderPages: (site: string, ids: string[]) => send<void>('PUT', `/sites/${enc(site)}/pages/order`, { ids }),
 
-  addSection: (site: string, page: string, component: string, position?: number) =>
-    send<Section>('POST', `/sites/${enc(site)}/pages/${enc(page)}/sections`, { component, position }),
+  addSection: (site: string, page: string, component: string, position?: number, values?: Values, variant?: string | null) =>
+    send<Section>('POST', `/sites/${enc(site)}/pages/${enc(page)}/sections`, {
+      component, position, values: values ?? {}, variant: variant ?? null,
+    }),
   updateSection: (site: string, id: string, changes: { values?: Values; variant?: string; clear_variant?: boolean }) =>
     send<Section>('PATCH', `/sites/${enc(site)}/sections/${enc(id)}`, changes),
   deleteSection: (site: string, id: string) => send<void>('DELETE', `/sites/${enc(site)}/sections/${enc(id)}`),
@@ -187,7 +238,48 @@ export const api = {
   orderSections: (site: string, page: string, ids: string[]) =>
     send<void>('PUT', `/sites/${enc(site)}/pages/${enc(page)}/sections/order`, { ids }),
 
-  previewHtml: (site: string, page: string, sections: Pick<Section, 'id' | 'component' | 'variant' | 'values'>[]) =>
-    send<string>('POST', `/sites/${enc(site)}/preview`, { page, sections }),
+  previewHtml: (site: string, page: string, sections: Pick<Section, 'id' | 'component' | 'variant' | 'values'>[] | null,
+                theme?: Theme) =>
+    send<string>('POST', `/sites/${enc(site)}/preview`, { page, sections, theme }),
+
+  theme: (site: string) => get<{ theme: Theme; fonts: string[] }>(`/sites/${enc(site)}/theme`),
+  saveTheme: (site: string, theme: Theme) =>
+    send<{ theme: Theme; fonts: string[] }>('PUT', `/sites/${enc(site)}/theme`, { value: theme }),
+  globals: (site: string) => get<{ globals: Globals; schema: CustomField[] }>(`/sites/${enc(site)}/globals`),
+  saveGlobals: (site: string, globals: Globals) =>
+    send<{ globals: Globals; schema: CustomField[] }>('PUT', `/sites/${enc(site)}/globals`, { value: globals }),
+  saveSchema: (site: string, schema: CustomField[]) =>
+    send<{ globals: Globals; schema: CustomField[] }>('PUT', `/sites/${enc(site)}/globals/schema`, { value: schema }),
+
+  media: (site: string) => get<MediaItem[]>(`/sites/${enc(site)}/media`),
+  upload: async (site: string, file: File, alt = ''): Promise<MediaItem> => {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('alt', alt);
+    const response = await fetch(`${BASE}/api/v1/sites/${enc(site)}/media`, {
+      method: 'POST', body: form, headers: { 'X-CSRF-Token': csrf, Accept: 'application/json' }, credentials: 'same-origin',
+    });
+    if (!response.ok) {
+      let message = `${response.status} ${response.statusText}`;
+      try {
+        const problem = (await response.json()) as { detail?: string };
+        if (typeof problem.detail === 'string') message = problem.detail;
+      } catch {
+        // keep the status line
+      }
+      throw new ApiError(response.status, message);
+    }
+    return (await response.json()) as MediaItem;
+  },
+  updateMedia: (site: string, id: string, changes: { alt?: string; name?: string }) =>
+    send<MediaItem>('PATCH', `/sites/${enc(site)}/media/${enc(id)}`, changes),
+  mediaUsage: (site: string, id: string) =>
+    get<{ id: string; title: string; slug: string }[]>(`/sites/${enc(site)}/media/${enc(id)}/usage`),
+  deleteMedia: (site: string, id: string) => send<void>('DELETE', `/sites/${enc(site)}/media/${enc(id)}`),
+
+  presets: (site: string) => get<Preset[]>(`/sites/${enc(site)}/presets`),
+  savePreset: (site: string, preset: Omit<Preset, 'id'>) => send<Preset>('POST', `/sites/${enc(site)}/presets`, preset),
+  deletePreset: (site: string, id: string) => send<void>('DELETE', `/sites/${enc(site)}/presets/${enc(id)}`),
+  mediaUrl: (site: string, path: string) => `${BASE}/site/${enc(site)}/${path}`,
   siteUrl: (site: string, slug: string) => `${BASE}/site/${enc(site)}${slug === '/' ? '/' : slug}`,
 };

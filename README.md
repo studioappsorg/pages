@@ -10,9 +10,9 @@ everything you need and nothing you don't.
 
 The full design is in [docs/design.md](docs/design.md).
 
-> **Status: 0.2.0** — sign-in and the section editor: add, arrange and fill in sections with a live
-> preview, and manage pages. Themes and the media library arrive in 0.3. See the iterations table in
-> the design doc.
+> **Status: 0.3.0** — sign-in, the section editor, the media library, the theme editor and site-wide
+> settings (menu and your own site values). Templates (install, activate, export) arrive in 0.4. See the
+> iterations table in the design doc.
 
 ## Run it (VS Code, one press of play)
 

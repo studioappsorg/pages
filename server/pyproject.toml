@@ -1,6 +1,6 @@
 [project]
 name = "publishstudio"
-version = "0.2.0"
+version = "0.3.0"
 description = "Simple, elegant websites from templates and sections"
 readme = "README.md"
 license = "MIT"
@@ -11,6 +11,8 @@ dependencies = [
   "pydantic>=2.7",
   "nh3>=0.2.17",
   "markdown-it-py>=3.0",
+  "python-multipart>=0.0.9",
+  "Pillow>=10.4",
   "tzdata>=2024.1",
 ]
 

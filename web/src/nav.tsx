@@ -9,6 +9,7 @@ import { useTheme } from './theme';
 
 export const NAV = [
   { href: '/pages', label: 'Pages' },
+  { href: '/media', label: 'Media' },
   { href: '/templates', label: 'Templates' },
   { href: '/settings', label: 'Settings' },
 ];
