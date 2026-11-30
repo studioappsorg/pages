@@ -8,7 +8,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
-from .. import media, sites
+from .. import media, sites, templates
 from ..auth import current_user
 from ..config import Settings
 from ..db import now, transaction
@@ -86,7 +86,8 @@ def list_presets(site_id: str, cfg: Cfg) -> list[dict[str, Any]]:
 
 @router.post("/sites/{site_id}/presets", status_code=201)
 def create_preset(site_id: str, body: NewPreset, cfg: Cfg, lib: Lib) -> dict[str, Any]:
-    component = lib.get(body.component)
+    with sites.site_db(cfg, site_id) as conn:
+        component = templates.site_library(conn, lib).get(body.component)
     if component is None:
         raise HTTPException(422, f"There's no component called {body.component}.")
     if body.variant and body.variant not in component.variants:

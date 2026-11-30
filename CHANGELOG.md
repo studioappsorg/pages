@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.4.0 — 30 November 2026
+
+Templates.
+
+- **Templates screen**, laid out like WordPress's Themes: installed templates as cards (the active one
+  first), search, details, live preview, activate, and an Add template card.
+- **Install from a zip** (owners). Before anything is installed, the zip is checked: paths that leave its
+  folder, links, unknown file types, too many or too large files and zip bombs are refused; every image
+  and font must really be one; `template.json` is checked field by field. Component HTML is rebuilt with
+  only allowed elements and attributes (no scripts, event handlers, inline styles, frames or forms; no
+  unsafe addresses), and CSS is left out if its braces don't balance, it uses escapes outside strings,
+  `@import`, `expression()` or `url()` pointing anywhere but the template's own assets. You get a report
+  of what was taken out.
+- **Every time a template's section is rendered**, its finished HTML is cleaned again with nh3.
+- **Live preview** shows your own site in another template's design (any page, light or dark) before
+  anything changes.
+- **Activate** changes the design only. Pages, sections, images and settings stay. Sections whose
+  component the new template doesn't have keep working in the new colours and fonts, or can be switched
+  to one of its components as part of activating.
+- **Start a new site** from any template, and **add pages** from a template to the current site (as drafts).
+- **Export as template:** name, id, version, licence, which pages, with content or structure only.
+  Images from the media library travel with it; menu links to pages left out are dropped. The zip
+  installs again as a template.
+- **Bundled web fonts:** templates can include WOFF2/WOFF fonts in `assets/fonts/`, loaded with
+  `@font-face` for every visitor. The theme editor marks them "(included)".
+- **Starters:** *Product site* now uses Gelasio and DM Sans (SIL Open Font License, included), and a second
+  starter, **Quiet**, brings two sections of its own (Quiet banner and Note). Starters install or update
+  themselves on start-up.
+- The palette shows each site's own components as well as the core library.
+- 103 tests, including unsafe zips and components, plus a browser run-through of the Templates screen.
+
 ## 0.3.0 — 30 November 2026
 
 Media, themes and site-wide settings.

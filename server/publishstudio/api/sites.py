@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
-from .. import editing, sites
+from .. import editing, sites, templates
 from ..auth import current_user
 from ..config import Settings
 from ..render.components import Component, Library
@@ -30,7 +30,12 @@ PAGE_CSP = (
 _IMAGE_TYPES = {"image/webp", "image/png", "image/jpeg", "image/gif", "image/avif", "image/svg+xml"}
 
 
-def _component(lib: Lib, cid: str) -> Component:
+def _site_lib(cfg: Settings, site_id: str, lib: Library) -> Library:
+    with sites.site_db(cfg, site_id) as conn:
+        return templates.site_library(conn, lib)
+
+
+def _component(lib: Library, cid: str) -> Component:
     component = lib.get(cid)
     if component is None:
         raise HTTPException(422, f"There's no component called {cid}.")
@@ -110,6 +115,7 @@ def list_pages(site_id: str, cfg: Cfg) -> list[dict[str, Any]]:
 @router.post("/sites/{site_id}/pages", status_code=201)
 def create_page(site_id: str, body: NewPage, cfg: Cfg, lib: Lib) -> dict[str, Any]:
     """A new page starts with the home page's navigation and footer, so it fits the site."""
+    lib = _site_lib(cfg, site_id, lib)
     with sites.site_db(cfg, site_id) as conn:
         page_id = editing.create_page(conn, body.title, body.slug)
         home = conn.execute("SELECT id FROM pages WHERE slug = '/'").fetchone()
@@ -201,7 +207,7 @@ class CopyTo(BaseModel):
 
 @router.post("/sites/{site_id}/pages/{page_id}/sections", status_code=201)
 def add_section(site_id: str, page_id: str, body: NewSection, cfg: Cfg, lib: Lib) -> dict[str, Any]:
-    component = _component(lib, body.component)
+    component = _component(_site_lib(cfg, site_id, lib), body.component)
     # Start from the component's defaults, so what's stored is what you see.
     values = {f["key"]: f["default"] for f in component.fields if "default" in f} | body.values
     with sites.site_db(cfg, site_id) as conn:
@@ -228,7 +234,7 @@ def update_section(site_id: str, section_id: str, body: SectionChanges, cfg: Cfg
         if body.clear_variant:
             changes["variant"] = None
         elif body.variant is not None:
-            component = _component(lib, row["component_id"])
+            component = _component(_site_lib(cfg, site_id, lib), row["component_id"])
             changes["variant"] = _variant(component, body.variant)
         editing.update_section(conn, section_id, changes)
         return editing.section_dict(editing.section_row(conn, section_id))
@@ -272,7 +278,8 @@ def _html(html: str) -> HTMLResponse:
 def preview(site_id: str, page_id: str, cfg: Cfg, lib: Lib) -> HTMLResponse:
     data = sites.load_site(cfg, site_id)
     page = sites.page_by_id(data, page_id)
-    return _html(render_page(data, page, sites.load_sections(cfg, site_id, page.id), lib, base=f"/site/{site_id}"))
+    sections = sites.load_sections(cfg, site_id, page.id)
+    return _html(render_page(data, page, sections, _site_lib(cfg, site_id, lib), base=f"/site/{site_id}"))
 
 
 @router.post("/sites/{site_id}/preview", response_class=HTMLResponse)
@@ -287,4 +294,4 @@ def preview_draft(site_id: str, body: PreviewBody, cfg: Cfg, lib: Lib) -> HTMLRe
         sections = sites.load_sections(cfg, site_id, page.id)
     else:
         sections = [SectionData(s.id, s.component, s.values, s.variant) for s in body.sections]
-    return _html(render_page(data, page, sections, lib, base=f"/site/{site_id}"))
+    return _html(render_page(data, page, sections, _site_lib(cfg, site_id, lib), base=f"/site/{site_id}"))

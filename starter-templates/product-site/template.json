@@ -2,7 +2,7 @@
   "format": "studiosite/1",
   "id": "org.studioapps.templates.product-site",
   "name": "Product site",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": {
     "name": "Gavin Melhuish",
     "url": "https://getstudioapps.com"
@@ -16,7 +16,6 @@
     "business",
     "dark-mode"
   ],
-  "requiresSiteStudio": ">=0.1.0",
   "theme": {
     "colors": {
       "light": {
@@ -33,12 +32,26 @@
       }
     },
     "fonts": {
-      "heading": "Fraunces",
-      "body": "Inter"
+      "heading": "Gelasio",
+      "body": "DM Sans"
     },
     "radius": "14px",
     "maxWidth": "1160px",
-    "spacing": "comfortable"
+    "spacing": "comfortable",
+    "fontFiles": [
+      {
+        "family": "Gelasio",
+        "file": "assets/fonts/gelasio.woff2",
+        "weight": "400 700",
+        "style": "normal"
+      },
+      {
+        "family": "DM Sans",
+        "file": "assets/fonts/dm-sans.woff2",
+        "weight": "100 1000",
+        "style": "normal"
+      }
+    ]
   },
   "requires": [
     "core/nav@^1",
@@ -279,5 +292,6 @@
         }
       ]
     }
-  ]
+  ],
+  "requiresPublishStudio": ">=0.4.0"
 }

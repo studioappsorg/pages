@@ -17,6 +17,7 @@ from typing import Any
 from .components import Component, Library
 from .fields import prepare, safe_url
 from .placeholders import Markup, render
+from .safety import clean_output, resolve_css_urls
 from .theme import theme_css
 
 _BASE_CSS = resources.files("publishstudio.render").joinpath("base.css").read_text(encoding="utf-8")
@@ -118,6 +119,8 @@ def render_section(component: Component, section: SectionData, shared: Mapping[s
     values = fill_globals(prepare(component.fields, section.values, resolve), shared.get("globals") or {})
     variant = section.variant if section.variant in component.variants else None
     inner = render(component.html, {**shared, **values})
+    if component.source != "core":
+        inner = clean_output(inner)
     classes = f"ps-section {component.css_class}" + (f" ps-v-{variant}" if variant else "")
     sid = html.escape(section.id)
     return f'<div class="{classes}" id="s-{sid}" data-ps-section="{sid}">{inner}</div>'
@@ -165,6 +168,7 @@ def render_page(
     library: Library,
     *,
     base: str = "",
+    theme_resolve: Any = None,
 ) -> str:
     resolve = url_resolver(base)
     nav = _nav(site, page, resolve)
@@ -190,7 +194,11 @@ def render_page(
         target = {"header": header, "footer": footer}.get(component.placement, main)
         target.append(_responsive_images(render_section(component, section, shared, resolve), site.media, resolve))
 
-    component_css = "\n".join(f".{c.css_class} {{\n{c.css}\n}}" for c in used.values() if c.css.strip())
+    component_css = "\n".join(
+        f".{c.css_class} {{\n{c.css if c.source == 'core' else resolve_css_urls(c.css, resolve)}\n}}"
+        for c in used.values()
+        if c.css.strip()
+    )
     description = str(page.seo.get("description") or site.globals.get("description") or "")
     title = page.title if page.slug == "/" and page.title == site.name else f"{page.title} · {site.name}"
     accent = str((site.theme.get("colors") or {}).get("light", {}).get("accent", "#A34D26"))
@@ -201,7 +209,7 @@ def render_page(
         f'<meta name="description" content="{html.escape(description)}">' if description else "",
         f'<meta name="theme-color" content="{html.escape(accent)}">',
         f'<meta property="og:title" content="{html.escape(page.title)}">',
-        f"<style>\n{_BASE_CSS}\n{theme_css(site.theme)}\n{component_css}\n</style>",
+        f"<style>\n{_BASE_CSS}\n{theme_css(site.theme, theme_resolve or resolve)}\n{component_css}\n</style>",
     ]
     body = [
         '<a class="ps-skip" href="#main">Skip to content</a>',

@@ -76,6 +76,8 @@ def create_from_template_folder(settings: Settings, folder: Path, name: str | No
     template = json.loads((folder / "template.json").read_text(encoding="utf-8"))
     if template.get("format") != "studiosite/1":
         raise ValueError("Not a studiosite/1 template")
+    from .templates import store_components
+
     site_id = new_id("site")
     globals_ = template.get("globals") or {}
     site_name = name or str(globals_.get("siteName") or template.get("name") or "New site")
@@ -103,6 +105,7 @@ def create_from_template_folder(settings: Settings, folder: Path, name: str | No
                     stamp,
                 ),
             )
+            store_components(conn, template.get("components") or [])
             for sort, page in enumerate(template.get("pages") or []):
                 conn.execute(
                     "INSERT INTO pages (id, slug, title, seo, is_item_template, sort, status, updated_at)"
@@ -142,14 +145,20 @@ def create_from_template_folder(settings: Settings, folder: Path, name: str | No
     return site_id
 
 
+SAMPLE_TEMPLATE = "org.studioapps.templates.product-site"
+
+
 def seed_sample(settings: Settings) -> str | None:
     """On a fresh install, a sample site to look at, made from the Product site starter."""
+    from .templates import template_folder
+
     if not settings.seed_sample or list_sites(settings):
         return None
-    starter = settings.starters_dir / "product-site"
-    if not (starter / "template.json").is_file():
+    try:
+        folder = template_folder(settings, SAMPLE_TEMPLATE)
+    except LookupError:
         return None
-    return create_from_template_folder(settings, starter)
+    return create_from_template_folder(settings, folder)
 
 
 # --------------------------------------------------------------------------- reading

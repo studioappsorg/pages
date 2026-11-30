@@ -96,4 +96,5 @@ def test_draft_preview_uses_what_is_on_screen(client: TestClient, site_id: str) 
 
 def test_assets_are_listed(client: TestClient, site_id: str) -> None:
     assets = client.get(f"/api/v1/sites/{site_id}/assets").json()
-    assert {"path": "assets/hero.webp", "image": True}.items() <= assets[0].items()
+    hero = next(a for a in assets if a["path"] == "assets/hero.webp")
+    assert hero["image"] is True

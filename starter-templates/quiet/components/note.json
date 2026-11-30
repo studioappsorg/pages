@@ -1,0 +1,22 @@
+{
+  "id": "quiet/note",
+  "version": "1.0.0",
+  "name": "Note",
+  "category": "Content",
+  "icon": "info",
+  "fields": [
+    {
+      "key": "title",
+      "type": "text",
+      "label": "Title",
+      "default": "Good to know"
+    },
+    {
+      "key": "body",
+      "type": "markdown",
+      "label": "Text"
+    }
+  ],
+  "html": "<section class=\"qn\"><div class=\"ps-narrow\"><aside class=\"qn__box\"><p class=\"qn__title\">{{title}}</p><div class=\"ps-prose\">{{body}}</div></aside></div></section>",
+  "css": "& .qn { padding-block: var(--ps-space-m); }\n& .qn__box { padding: var(--ps-space-m); border-radius: var(--ps-radius); border: 1px solid color-mix(in oklab, var(--ps-accent) 35%, var(--ps-border)); background: color-mix(in oklab, var(--ps-accent) 6%, var(--ps-bg)); }\n& .qn__title { font-weight: 700; color: var(--ps-accent-text); margin-bottom: 0.4em; }"
+}

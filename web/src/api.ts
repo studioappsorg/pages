@@ -151,6 +151,50 @@ export interface Theme {
   radius: string;
   maxWidth: string;
   spacing: 'compact' | 'comfortable' | 'airy';
+  fontFiles?: { family: string; file: string; weight: string; style: string }[];
+}
+
+export interface TemplateSummary {
+  id: string;
+  version: string;
+  name: string;
+  author: string;
+  description: string;
+  tags: string[];
+  source: 'starter' | 'upload';
+  installed_at: string;
+  active_on: string[];
+}
+
+export interface TemplateDetails {
+  id: string;
+  name: string;
+  version: string;
+  author: { name: string; url: string };
+  license: string;
+  description: string;
+  tags: string[];
+  derivedFrom: { id: string; version: string } | null;
+  readme_html: string;
+  pages: { id: string; title: string; slug: string; sections: number }[];
+  components: { id: string; name: string; own: boolean }[];
+  fonts: string[];
+  active_on: string[];
+}
+
+export interface ImportReport {
+  errors: string[];
+  warnings: string[];
+  removed: string[];
+}
+
+export interface ActivationPlan {
+  template: string;
+  keep: { component: string; name: string; sections: number; pages: string[] }[];
+  choices: {
+    component: string; name: string; sections: number; pages: string[]; installed: boolean;
+    options: { id: string; name: string }[];
+  }[];
 }
 
 export interface NavItem {
@@ -215,6 +259,46 @@ export const api = {
   site: (site: string) => get<SiteDetail>(`/sites/${enc(site)}`),
   assets: (site: string) => get<Asset[]>(`/sites/${enc(site)}/assets`),
   components: () => get<Component[]>('/components'),
+  siteComponents: (site: string) => get<Component[]>(`/sites/${enc(site)}/components`),
+
+  templates: () => get<TemplateSummary[]>('/templates'),
+  template: (id: string) => get<TemplateDetails>(`/templates/${enc(id)}`),
+  templateScreenshot: (id: string, version: string) => `${BASE}/api/v1/templates/${enc(id)}/screenshot?v=${enc(version)}`,
+  templatePreviewUrl: (site: string, id: string, page?: string) =>
+    `${BASE}/api/v1/sites/${enc(site)}/preview/template/${enc(id)}${page ? `?page=${enc(page)}` : ''}`,
+  uploadTemplate: async (file: File): Promise<{ template?: { id: string; name: string; version: string }; report: ImportReport; error?: string }> => {
+    const form = new FormData();
+    form.append('file', file);
+    const response = await fetch(`${BASE}/api/v1/templates/upload`, {
+      method: 'POST', body: form, headers: { 'X-CSRF-Token': csrf, Accept: 'application/json' }, credentials: 'same-origin',
+    });
+    const body = (await response.json().catch(() => ({}))) as { template?: { id: string; name: string; version: string };
+      report?: ImportReport; detail?: string };
+    const report = body.report ?? { errors: [], warnings: [], removed: [] };
+    if (!response.ok) return { report, error: body.detail ?? `${response.status} ${response.statusText}` };
+    return { template: body.template, report };
+  },
+  deleteTemplate: (id: string) => send<void>('DELETE', `/templates/${enc(id)}`),
+  activationPlan: (site: string, template: string) =>
+    send<ActivationPlan>('POST', `/sites/${enc(site)}/activate/plan`, { template }),
+  activate: (site: string, template: string, mapping: Record<string, string>) =>
+    send<{ template: string }>('POST', `/sites/${enc(site)}/activate`, { template, mapping }),
+  createSite: (template: string, name?: string) => send<SiteSummary>('POST', '/sites', { template, name }),
+  importPages: (site: string, template: string, pages: string[]) =>
+    send<{ pages: string[] }>('POST', `/sites/${enc(site)}/pages/import`, { template, pages }),
+  exportSite: async (site: string, options: { name: string; id: string; version: string; description: string;
+                                               license: string; pages: string[] | null; with_content: boolean }) => {
+    const response = await fetch(`${BASE}/api/v1/sites/${enc(site)}/export`, {
+      method: 'POST', body: JSON.stringify(options), credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
+    });
+    if (!response.ok) {
+      const problem = (await response.json().catch(() => ({}))) as { detail?: string };
+      throw new ApiError(response.status, problem.detail ?? response.statusText);
+    }
+    const name = /filename="([^"]+)"/.exec(response.headers.get('content-disposition') ?? '')?.[1] ?? 'template.zip';
+    return { blob: await response.blob(), name };
+  },
 
   pages: (site: string) => get<PageSummary[]>(`/sites/${enc(site)}/pages`),
   page: (site: string, page: string) => get<PageDetail>(`/sites/${enc(site)}/pages/${enc(page)}`),

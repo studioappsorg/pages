@@ -232,7 +232,9 @@ function ThemeTab({ siteId, pages }: { siteId: string; pages: PageSummary[] }) {
             <label key={role} class="field">
               <span>{role === 'heading' ? 'Headings font' : 'Text font'}</span>
               <select value={theme.fonts[role]} onChange={(e) => setTheme({ ...theme, fonts: { ...theme.fonts, [role]: e.currentTarget.value } })}>
-                {[...new Set([theme.fonts[role], ...fonts])].map((f) => <option key={f} value={f}>{f}</option>)}
+                {[...new Set([theme.fonts[role], ...(theme.fontFiles ?? []).map((f) => f.family), ...fonts])].map((f) => (
+                  <option key={f} value={f}>{f}{theme.fontFiles?.some((x) => x.family === f) ? ' (included)' : ''}</option>
+                ))}
               </select>
             </label>
           ))}
@@ -257,7 +259,7 @@ function ThemeTab({ siteId, pages }: { siteId: string; pages: PageSummary[] }) {
             ))}
           </div>
         </div>
-        <p class="hint">Fonts other than the system's are used when visitors have them installed; bundled web fonts arrive with templates in 0.4.</p>
+        <p class="hint">Fonts marked "included" come with the template and work for every visitor. Others are used when the visitor's computer has them.</p>
         <div class="save-bar">
           <button type="button" class="btn btn--primary" disabled={save.busy || !dirty}
                   onClick={() => void save.run(async () => { const t = await api.saveTheme(siteId, theme); setSaved(t.theme); setTheme(t.theme); })}>
@@ -287,7 +289,7 @@ function ThemePreview({ siteId, pageId, theme, mode }: { siteId: string; pageId:
   }, [siteId, pageId, theme]);
   const apply = () => {
     const doc = frame.current?.contentDocument;
-    if (doc) doc.documentElement.dataset.theme = mode;
+    if (doc?.documentElement) doc.documentElement.dataset.theme = mode;
   };
   useEffect(apply, [mode]);
   return (

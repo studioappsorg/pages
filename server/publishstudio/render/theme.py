@@ -11,7 +11,7 @@ a shared template can't smuggle anything else into the CSS.
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import Any
 
 _HEX = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
@@ -35,8 +35,11 @@ DEFAULT_THEME: dict[str, Any] = {
 _SERIF = '"Iowan Old Style", "Palatino Linotype", Palatino, Georgia, ui-serif, serif'
 _SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif'
 _SERIF_FONTS = {
-    "fraunces", "playfair display", "lora", "merriweather", "source serif", "georgia", "eb garamond",
+    "fraunces", "playfair display", "lora", "merriweather", "source serif", "georgia", "eb garamond", "gelasio",
+    "crimson text", "cardo", "bitter",
 }  # fmt: skip
+_FONT_FILE = re.compile(r"^assets/fonts/[A-Za-z0-9][A-Za-z0-9._-]{0,80}\.(?:woff2|woff)$")
+_WEIGHT = re.compile(r"^[1-9]00(?: [1-9]00| 1000)?$")
 
 _SPACING = {"compact": 0.8, "comfortable": 1.0, "airy": 1.25}
 
@@ -94,8 +97,30 @@ def _color_vars(colors: Mapping[str, str]) -> str:
     return " ".join(lines)
 
 
-def theme_css(theme: Mapping[str, Any] | None) -> str:
-    """The stylesheet block that defines a theme's variables for light and dark."""
+def font_files(value: Any) -> list[dict[str, str]]:
+    """Web fonts a template brings (WOFF2/WOFF in its assets/fonts/ folder), checked."""
+    out: list[dict[str, str]] = []
+    for item in value if isinstance(value, list) else []:
+        if not isinstance(item, Mapping) or len(out) >= 8:
+            continue
+        family, file = str(item.get("family", "")), str(item.get("file", ""))
+        weight, style = str(item.get("weight", "400")), str(item.get("style", "normal"))
+        if _FONT.match(family) and _FONT_FILE.match(file) and _WEIGHT.match(weight) and style in ("normal", "italic"):
+            out.append({"family": family, "file": file, "weight": weight, "style": style})
+    return out
+
+
+def _font_faces(files: list[dict[str, str]], resolve: Callable[[str], str]) -> str:
+    return "".join(
+        f'@font-face {{ font-family: "{f["family"]}"; src: url("{resolve(f["file"])}") '
+        f'format("{"woff2" if f["file"].endswith(".woff2") else "woff"}"); font-weight: {f["weight"]}; '
+        f"font-style: {f['style']}; font-display: swap; }}\n"
+        for f in files
+    )
+
+
+def theme_css(theme: Mapping[str, Any] | None, resolve: Callable[[str], str] = lambda u: u) -> str:
+    """The stylesheet block that defines a theme's variables for light and dark (and its fonts)."""
     theme = theme or {}
     colors = theme.get("colors") if isinstance(theme.get("colors"), Mapping) else {}
     assert isinstance(colors, Mapping)
@@ -111,7 +136,7 @@ def theme_css(theme: Mapping[str, Any] | None) -> str:
         f"--ps-font-body: {_font_stack(fonts.get('body'), _SANS)}; "
         f"--ps-radius: {radius}; --ps-max-width: {width}; --ps-space-scale: {scale};"
     )
-    return (
+    return _font_faces(font_files(theme.get("fontFiles")), resolve) + (
         f":root {{ {common} {_color_vars(light)} color-scheme: light; }}\n"
         f"@media (prefers-color-scheme: dark) {{ :root:not([data-theme='light']) "
         f"{{ {_color_vars(dark)} color-scheme: dark; }} }}\n"
@@ -121,7 +146,7 @@ def theme_css(theme: Mapping[str, Any] | None) -> str:
 
 FONT_CHOICES = (
     "Inter", "System", "Fraunces", "Lora", "Playfair Display", "Merriweather", "Source Serif", "EB Garamond",
-    "Georgia", "Work Sans", "Manrope", "DM Sans",
+    "Georgia", "Work Sans", "Manrope", "DM Sans", "Gelasio",
 )  # fmt: skip
 
 
@@ -148,4 +173,5 @@ def normalise_theme(theme: Any) -> dict[str, Any]:
         "radius": radius if _LENGTH.match(radius) else DEFAULT_THEME["radius"],
         "maxWidth": width if _LENGTH.match(width) else DEFAULT_THEME["maxWidth"],
         "spacing": spacing if spacing in _SPACING else DEFAULT_THEME["spacing"],
+        "fontFiles": font_files(theme.get("fontFiles")),
     }

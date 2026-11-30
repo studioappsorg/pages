@@ -62,7 +62,6 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
 
   useEffect(() => {
     api.sites().then(setSites, fail);
-    api.components().then(setComponents, fail);
   }, []);
 
   useEffect(() => {
@@ -76,6 +75,7 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
     api.site(siteId).then(setSite, fail);
     api.pages(siteId).then(setPages, fail);
     api.assets(siteId).then(setAssets, () => setAssets([]));
+    api.siteComponents(siteId).then(setComponents, fail);
     api.presets(siteId).then(setPresets, () => setPresets([]));
     rememberSite(siteId);
   }, [siteId]);

@@ -12,7 +12,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse, HTMLResponse, Response
 
-from . import sites
+from . import sites, templates
 from .api.deps import library, settings
 from .api.sites import PAGE_CSP
 from .auth import current_user
@@ -49,5 +49,7 @@ def page(site_id: str, cfg: Cfg, lib: Lib, path: str = "") -> HTMLResponse:
         found = sites.page_by_slug(data, path)
     except (sites.NotFound, ValueError) as exc:
         raise HTTPException(404, "No such page") from exc
-    html = render_page(data, found, sites.load_sections(cfg, site_id, found.id), lib, base=f"/site/{site_id}")
+    with sites.site_db(cfg, site_id) as conn:
+        site_lib = templates.site_library(conn, lib)
+    html = render_page(data, found, sites.load_sections(cfg, site_id, found.id), site_lib, base=f"/site/{site_id}")
     return HTMLResponse(html, headers={"Content-Security-Policy": PAGE_CSP, "Cache-Control": "no-store"})

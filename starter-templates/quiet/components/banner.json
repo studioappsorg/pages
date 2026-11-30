@@ -1,0 +1,38 @@
+{
+  "id": "quiet/banner",
+  "version": "1.0.0",
+  "name": "Quiet banner",
+  "category": "Headers",
+  "icon": "layout-top",
+  "fields": [
+    {
+      "key": "eyebrow",
+      "type": "text",
+      "label": "Small line above"
+    },
+    {
+      "key": "heading",
+      "type": "text",
+      "label": "Heading",
+      "default": "Say it simply"
+    },
+    {
+      "key": "text",
+      "type": "text",
+      "label": "Text",
+      "multiline": true
+    },
+    {
+      "key": "buttonLabel",
+      "type": "text",
+      "label": "Button label"
+    },
+    {
+      "key": "buttonLink",
+      "type": "link",
+      "label": "Button link"
+    }
+  ],
+  "html": "<section class=\"qb\">\n  <div class=\"ps-container qb__inner\">\n    {{#if eyebrow}}<p class=\"qb__eyebrow\">{{eyebrow}}</p>{{/if}}\n    <h1 class=\"qb__heading\">{{heading}}</h1>\n    {{#if text}}<p class=\"qb__text\">{{text}}</p>{{/if}}\n    {{#if buttonLink}}<p><a class=\"ps-btn ps-btn--primary\" href=\"{{buttonLink}}\">{{buttonLabel}}</a></p>{{/if}}\n  </div>\n</section>",
+  "css": "& .qb { padding-block: var(--ps-space-xl); background: linear-gradient(180deg, color-mix(in oklab, var(--ps-accent) 9%, var(--ps-bg)), var(--ps-bg)); }\n& .qb__inner { text-align: center; }\n& .qb__eyebrow { display: inline-block; padding: 0.3em 0.9em; border-radius: 999px; border: 1px solid var(--ps-border); font-size: var(--ps-step--1); color: var(--ps-muted); margin-bottom: var(--ps-space-s); }\n& .qb__heading { font-size: var(--ps-step-4); font-weight: 700; letter-spacing: -0.03em; max-width: 18ch; margin-inline: auto; }\n& .qb__text { font-size: var(--ps-step-1); color: var(--ps-muted); max-width: 40ch; margin: 0 auto var(--ps-space-m); }"
+}

@@ -5,6 +5,7 @@ import { Editor } from './pages/Editor';
 import { Media } from './pages/Media';
 import { Settings } from './pages/Settings';
 import { Soon } from './pages/Soon';
+import { Templates } from './pages/Templates';
 
 export function App() {
   const path = usePath();
@@ -18,9 +19,7 @@ export function App() {
   if (page) screen = <Editor siteId={page.site!} pageId={page.page!} />;
   else if (site) screen = <Editor siteId={site.site!} />;
   else if (path === '/pages') screen = <Editor />;
-  else if (path === '/templates')
-    screen = <Soon title="Templates" version="0.4"
-                   text="Installed templates as a grid of cards, with live preview, activate, upload (.zip) and export." />;
+  else if (path === '/templates') screen = <Templates />;
   else if (path === '/settings') screen = <Settings />;
   else if (path === '/media') screen = <Media />;
   else screen = <Soon title="Not found" text="There's no screen at this address." />;

@@ -518,9 +518,8 @@ Each iteration ends with passing tests, a tagged release, a zip and a short chan
 
 ## 18. Open questions
 
-**Decided:** templates are zips uploaded and shown WordPress-style. The blog is in v1. The name is StudioApps.org PublishStudio, at `/publish`. Custom domains are in v1 (needed for astrologystudio.online). astrologystudio.online is built on PublishStudio, not Kirby. Forms come from FormStudio only.
+**Decided:** on Activate, sections whose component the new template lacks keep their component (styled by the new theme), and can optionally be switched to one of the new template's components. Templates are zips uploaded and shown WordPress-style. The blog is in v1. The name is StudioApps.org PublishStudio, at `/publish`. Custom domains are in v1 (needed for astrologystudio.online). astrologystudio.online is built on PublishStudio, not Kirby. Forms come from FormStudio only.
 
-1. On **Activate**, should unmapped sections be kept with a fallback "plain" rendering, or must the user resolve them before activating?
 2. Should component versions in a site auto-upgrade on minor bumps, or always pin until the user opts in?
 3. Should "structure only" export keep component *default* text, or blank everything?
 4. Should the FormStudio form embed render server-side at publish (static HTML form posting to FormStudio) or as a small JS widget? Static is proposed: it works without JavaScript and matches the theme exactly.
