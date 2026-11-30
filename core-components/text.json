@@ -1,0 +1,31 @@
+{
+  "id": "core/text",
+  "version": "1.0.0",
+  "name": "Text",
+  "category": "Content",
+  "icon": "text",
+  "fields": [
+    {
+      "key": "heading",
+      "type": "text",
+      "label": "Heading"
+    },
+    {
+      "key": "body",
+      "type": "markdown",
+      "label": "Text",
+      "default": "Write something here."
+    },
+    {
+      "key": "width",
+      "type": "select",
+      "label": "Width",
+      "options": [
+        "narrow",
+        "wide"
+      ]
+    }
+  ],
+  "html": "<section class=\"text\">\n  <div class=\"text__inner text__inner--{{width}} ps-prose\">\n    {{#if heading}}<h2>{{heading}}</h2>{{/if}}\n    {{body}}\n  </div>\n</section>",
+  "css": "& .text { padding-block: var(--ps-space-l); }\n& .text__inner { width: min(100% - 2 * var(--ps-gutter), 46rem); margin-inline: auto; }\n& .text__inner--wide { width: min(100% - 2 * var(--ps-gutter), var(--ps-max-width)); }"
+}

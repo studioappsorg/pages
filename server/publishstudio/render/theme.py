@@ -1,0 +1,119 @@
+"""Theme tokens → CSS custom properties.
+
+A theme is a handful of design tokens (colours for light and dark, two fonts, a corner radius,
+a page width and a spacing scale). Components only ever use the variables made here, which is
+why any component looks right in any template, in either mode.
+
+Every token is checked against a strict pattern before it reaches the stylesheet, so a theme from
+a shared template can't smuggle anything else into the CSS.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Mapping
+from typing import Any
+
+_HEX = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
+_LENGTH = re.compile(r"^(?:0|\d{1,4}(?:\.\d{1,3})?(?:px|rem|em|ch|%))$")
+_FONT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 \-]{0,40}$")
+
+COLOR_NAMES = ("bg", "text", "accent", "muted", "surface", "border", "accent-text", "on-accent")
+
+DEFAULT_THEME: dict[str, Any] = {
+    "colors": {
+        "light": {"bg": "#F4EFE6", "text": "#1E2430", "accent": "#A34D26", "muted": "#5F6673"},
+        "dark": {"bg": "#141B2D", "text": "#E8E6E1", "accent": "#E08A5F", "muted": "#A3ABBA"},
+    },
+    "fonts": {"heading": "Fraunces", "body": "Inter"},
+    "radius": "12px",
+    "maxWidth": "1120px",
+    "spacing": "comfortable",
+}
+
+# Fallbacks so a site looks composed before (or without) any web font loading.
+_SERIF = '"Iowan Old Style", "Palatino Linotype", Palatino, Georgia, ui-serif, serif'
+_SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif'
+_SERIF_FONTS = {
+    "fraunces", "playfair display", "lora", "merriweather", "source serif", "georgia", "eb garamond",
+}  # fmt: skip
+
+_SPACING = {"compact": 0.8, "comfortable": 1.0, "airy": 1.25}
+
+
+def _font_stack(name: Any, fallback: str) -> str:
+    if not isinstance(name, str) or not _FONT.match(name):
+        return fallback
+    stack = _SERIF if name.lower() in _SERIF_FONTS else fallback
+    return f'"{name}", {stack}'
+
+
+def _colors(values: Any, defaults: Mapping[str, str]) -> dict[str, str]:
+    out = dict(defaults)
+    if isinstance(values, Mapping):
+        for name in COLOR_NAMES:
+            value = values.get(name)
+            if isinstance(value, str) and _HEX.match(value):
+                out[name] = value
+    return out
+
+
+def _luminance(hex_color: str) -> float:
+    h = hex_color.lstrip("#")
+    if len(h) == 3:
+        h = "".join(c * 2 for c in h)
+    channels = []
+    for i in (0, 2, 4):
+        c = int(h[i : i + 2], 16) / 255
+        channels.append(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4)
+    r, g, b = channels
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def on_color(background: str) -> str:
+    """White or near-black text, whichever reads better on `background` (WCAG contrast)."""
+    lum = _luminance(background)
+    white = 1.05 / (lum + 0.05)
+    dark = (lum + 0.05) / (_luminance("#14161c") + 0.05)
+    return "#ffffff" if white >= dark else "#14161c"
+
+
+def _color_vars(colors: Mapping[str, str]) -> str:
+    lines = [f"--ps-{name}: {colors[name]};" for name in ("bg", "text", "accent", "muted") if name in colors]
+    # Derived colours, unless the theme sets them itself.
+    derived = {
+        "surface": "color-mix(in oklab, var(--ps-bg), var(--ps-text) 5%)",
+        "border": "color-mix(in oklab, var(--ps-bg), var(--ps-text) 14%)",
+        "accent-text": "color-mix(in oklab, var(--ps-accent), var(--ps-text) 20%)",
+        "on-accent": on_color(colors["accent"]),
+    }
+    for name, fallback in derived.items():
+        lines.append(f"--ps-{name}: {colors.get(name, fallback)};")
+    return " ".join(lines)
+
+
+def theme_css(theme: Mapping[str, Any] | None) -> str:
+    """The stylesheet block that defines a theme's variables for light and dark."""
+    theme = theme or {}
+    colors = theme.get("colors") if isinstance(theme.get("colors"), Mapping) else {}
+    assert isinstance(colors, Mapping)
+    light = _colors(colors.get("light"), DEFAULT_THEME["colors"]["light"])
+    dark = _colors(colors.get("dark"), DEFAULT_THEME["colors"]["dark"])
+    fonts = theme.get("fonts") if isinstance(theme.get("fonts"), Mapping) else {}
+    assert isinstance(fonts, Mapping)
+    radius = theme.get("radius") if _LENGTH.match(str(theme.get("radius", ""))) else DEFAULT_THEME["radius"]
+    width = (
+        theme.get("maxWidth") if _LENGTH.match(str(theme.get("maxWidth", ""))) else DEFAULT_THEME["maxWidth"]
+    )
+    scale = _SPACING.get(str(theme.get("spacing", "")), 1.0)
+    common = (
+        f"--ps-font-heading: {_font_stack(fonts.get('heading'), _SANS)}; "
+        f"--ps-font-body: {_font_stack(fonts.get('body'), _SANS)}; "
+        f"--ps-radius: {radius}; --ps-max-width: {width}; --ps-space-scale: {scale};"
+    )
+    return (
+        f":root {{ {common} {_color_vars(light)} color-scheme: light; }}\n"
+        f"@media (prefers-color-scheme: dark) {{ :root:not([data-theme='light']) "
+        f"{{ {_color_vars(dark)} color-scheme: dark; }} }}\n"
+        f":root[data-theme='dark'] {{ {_color_vars(dark)} color-scheme: dark; }}\n"
+    )

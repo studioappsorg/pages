@@ -1,0 +1,43 @@
+{
+  // One press of play: Run and Debug → "Run PublishStudio" (F5).
+  // The pre-launch task sets up .venv and node_modules the first time, then builds the web app
+  // and keeps rebuilding it as you edit. The server runs in the Debug Console and opens your
+  // browser at http://localhost:8040 when it's ready. The sample site is at /site/<site id>/.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run PublishStudio",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "publishstudio.cli",
+      "args": ["serve", "--port", "8040"],
+      "cwd": "${workspaceFolder}",
+      "python": "${workspaceFolder}/.venv/bin/python",
+      "windows": { "python": "${workspaceFolder}\\.venv\\Scripts\\python.exe" },
+      "env": {
+        "PUBLISHSTUDIO_DATA_DIR": "${workspaceFolder}/.data",
+        "PUBLISHSTUDIO_BASE_URL": "http://localhost:8040"
+      },
+      "preLaunchTask": "web: watch",
+      "justMyCode": true,
+      "console": "internalConsole",
+      "serverReadyAction": {
+        "pattern": "Uvicorn running on",
+        "uriFormat": "http://localhost:8040",
+        "action": "openExternally"
+      }
+    },
+    {
+      "name": "Tests: this file",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": ["-q", "${file}"],
+      "cwd": "${workspaceFolder}/server",
+      "python": "${workspaceFolder}/.venv/bin/python",
+      "windows": { "python": "${workspaceFolder}\\.venv\\Scripts\\python.exe" },
+      "justMyCode": false,
+      "console": "internalConsole"
+    }
+  ]
+}

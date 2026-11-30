@@ -1,0 +1,93 @@
+/* PublishStudio base styles for published sites.
+   Everything takes its colour, type and spacing from the theme's --ps-* variables, with fluid
+   sizes so pages look composed at every width without per-section adjustments. */
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+:root {
+  --ps-step--1: clamp(0.84rem, 0.82rem + 0.1vw, 0.9rem);
+  --ps-step-0: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+  --ps-step-1: clamp(1.2rem, 1.12rem + 0.4vw, 1.45rem);
+  --ps-step-2: clamp(1.44rem, 1.28rem + 0.8vw, 1.9rem);
+  --ps-step-3: clamp(1.73rem, 1.44rem + 1.4vw, 2.6rem);
+  --ps-step-4: clamp(2.07rem, 1.6rem + 2.4vw, 3.6rem);
+  --ps-space-xs: calc(0.5rem * var(--ps-space-scale, 1));
+  --ps-space-s: calc(1rem * var(--ps-space-scale, 1));
+  --ps-space-m: calc(clamp(1.5rem, 1.2rem + 1.2vw, 2.25rem) * var(--ps-space-scale, 1));
+  --ps-space-l: calc(clamp(2.5rem, 1.8rem + 3vw, 4.5rem) * var(--ps-space-scale, 1));
+  --ps-space-xl: calc(clamp(3.5rem, 2.4rem + 5vw, 7rem) * var(--ps-space-scale, 1));
+  --ps-gutter: clamp(1.1rem, 0.6rem + 2.5vw, 2.5rem);
+}
+
+body {
+  margin: 0;
+  background: var(--ps-bg);
+  color: var(--ps-text);
+  font-family: var(--ps-font-body);
+  font-size: var(--ps-step-0);
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--ps-font-heading);
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  font-weight: 600;
+  margin: 0 0 0.5em;
+  text-wrap: balance;
+}
+h1 { font-size: var(--ps-step-4); }
+h2 { font-size: var(--ps-step-3); }
+h3 { font-size: var(--ps-step-1); }
+p { margin: 0 0 1em; text-wrap: pretty; }
+p:last-child { margin-bottom: 0; }
+a { color: var(--ps-accent-text); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+img, video { max-width: 100%; height: auto; display: block; }
+:focus-visible { outline: 2px solid var(--ps-accent); outline-offset: 3px; border-radius: 4px; }
+
+.ps-container { width: min(100% - 2 * var(--ps-gutter), var(--ps-max-width)); margin-inline: auto; }
+.ps-narrow { width: min(100% - 2 * var(--ps-gutter), 46rem); margin-inline: auto; }
+.ps-eyebrow {
+  font-size: var(--ps-step--1); font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--ps-accent-text); margin-bottom: var(--ps-space-xs);
+}
+.ps-lead { font-size: var(--ps-step-1); line-height: 1.5; color: color-mix(in oklab, var(--ps-text), var(--ps-bg) 18%); }
+.ps-muted { color: var(--ps-muted); }
+
+.ps-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5em;
+  padding: 0.8em 1.35em; border-radius: calc(var(--ps-radius) * 0.75);
+  font-weight: 600; font-size: var(--ps-step--1); letter-spacing: 0.01em; line-height: 1.2;
+  text-decoration: none; border: 1px solid transparent;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+.ps-btn--primary { background: var(--ps-accent); color: var(--ps-on-accent); }
+.ps-btn--primary:hover { background: color-mix(in oklab, var(--ps-accent), var(--ps-text) 14%); }
+.ps-btn--secondary { border-color: var(--ps-border); color: var(--ps-text); background: transparent; }
+.ps-btn--secondary:hover { border-color: var(--ps-text); }
+.ps-btn:active { transform: translateY(1px); }
+.ps-buttons { display: flex; flex-wrap: wrap; gap: var(--ps-space-xs); margin-top: var(--ps-space-m); }
+
+.ps-prose > * + * { margin-top: 1em; }
+.ps-prose h2 { font-size: var(--ps-step-2); margin-top: 1.6em; }
+.ps-prose h3 { margin-top: 1.4em; }
+.ps-prose ul, .ps-prose ol { padding-left: 1.3em; }
+.ps-prose li + li { margin-top: 0.35em; }
+.ps-prose blockquote {
+  margin: 1.5em 0; padding-left: 1.2em; border-left: 3px solid var(--ps-accent);
+  font-family: var(--ps-font-heading); font-size: var(--ps-step-1); line-height: 1.45;
+}
+.ps-prose code { font-size: 0.9em; background: var(--ps-surface); padding: 0.1em 0.35em; border-radius: 4px; }
+.ps-prose hr { border: 0; border-top: 1px solid var(--ps-border); margin: 2em 0; }
+
+.ps-skip {
+  position: absolute; left: 1rem; top: 1rem; z-index: 10; padding: 0.6em 1em;
+  background: var(--ps-accent); color: var(--ps-on-accent); border-radius: 8px;
+  transform: translateY(calc(-100% - 2rem));
+}
+.ps-skip:focus { transform: none; }

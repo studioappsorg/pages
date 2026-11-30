@@ -1,0 +1,49 @@
+{
+  // Terminal → Run Task… lists these. "web: watch" runs automatically before the server.
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "dev: setup",
+      "type": "shell",
+      "command": "node scripts/dev-setup.mjs",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "web: watch",
+      "type": "shell",
+      "command": "npm run dev",
+      "options": { "cwd": "${workspaceFolder}/web" },
+      "dependsOn": ["dev: setup"],
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "esbuild",
+        "pattern": { "regexp": "^✘ \\[ERROR\\] (.*)$", "message": 1 },
+        "background": {
+          "activeBegins": true,
+          "beginsPattern": "\\[watch\\] build started",
+          "endsPattern": "\\[watch\\] build finished"
+        }
+      }
+    },
+    {
+      "label": "web: build",
+      "type": "shell",
+      "command": "npm run build",
+      "options": { "cwd": "${workspaceFolder}/web" },
+      "group": "build",
+      "problemMatcher": "$tsc"
+    },
+    {
+      "label": "check: everything (as on GitHub)",
+      "type": "shell",
+      "command": "cd server && ../.venv/bin/ruff check . && ../.venv/bin/ruff format --check . && ../.venv/bin/mypy publishstudio && ../.venv/bin/pytest -q && cd ../web && npm run typecheck && npm run build",
+      "windows": {
+        "command": "cd server; ..\\.venv\\Scripts\\ruff check .; if ($?) { ..\\.venv\\Scripts\\ruff format --check . }; if ($?) { ..\\.venv\\Scripts\\mypy publishstudio }; if ($?) { ..\\.venv\\Scripts\\pytest -q }; if ($?) { cd ../web; npm run typecheck }; if ($?) { npm run build }"
+      },
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": "test",
+      "problemMatcher": []
+    }
+  ]
+}

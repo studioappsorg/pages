@@ -1,0 +1,23 @@
+{
+  "id": "core/nav",
+  "version": "1.0.0",
+  "name": "Navigation bar",
+  "category": "Headers",
+  "icon": "menu",
+  "placement": "header",
+  "fields": [
+    {
+      "key": "logo",
+      "type": "image",
+      "label": "Logo (optional)"
+    },
+    {
+      "key": "sticky",
+      "type": "toggle",
+      "label": "Stay at the top when scrolling",
+      "default": true
+    }
+  ],
+  "html": "<header class=\"nav{{#if sticky}} nav--sticky{{/if}}\">\n  <div class=\"ps-container nav__inner\">\n    <a class=\"nav__brand\" href=\"{{home}}\">{{#if logo}}<img src=\"{{logo}}\" alt=\"{{site.name}}\" height=\"32\">{{else}}{{site.name}}{{/if}}</a>\n    <nav class=\"nav__links\" aria-label=\"Main\">\n      {{#each nav}}<a class=\"nav__link{{#if current}} is-current{{/if}}{{#if style}} nav__link--{{style}}{{/if}}\" href=\"{{href}}\"{{#if current}} aria-current=\"page\"{{/if}}>{{label}}</a>{{/each}}\n    </nav>\n  </div>\n</header>",
+  "css": "& .nav { background: color-mix(in oklab, var(--ps-bg) 88%, transparent); border-bottom: 1px solid var(--ps-border); }\n& .nav--sticky { position: sticky; top: 0; z-index: 5; backdrop-filter: saturate(1.4) blur(10px); -webkit-backdrop-filter: saturate(1.4) blur(10px); }\n& .nav__inner { display: flex; align-items: center; justify-content: space-between; gap: var(--ps-space-s); min-height: 4.25rem; flex-wrap: wrap; padding-block: 0.5rem; }\n& .nav__brand { font-family: var(--ps-font-heading); font-weight: 650; font-size: var(--ps-step-1); color: var(--ps-text); text-decoration: none; letter-spacing: -0.01em; }\n& .nav__links { display: flex; align-items: center; gap: 0.25rem; flex-wrap: wrap; }\n& .nav__link { padding: 0.45em 0.8em; border-radius: 999px; color: var(--ps-text); text-decoration: none; font-size: var(--ps-step--1); font-weight: 500; }\n& .nav__link:hover { background: var(--ps-surface); }\n& .nav__link.is-current { color: var(--ps-accent-text); background: color-mix(in oklab, var(--ps-accent) 12%, transparent); }\n& .nav__link--button { background: var(--ps-accent); color: var(--ps-on-accent); margin-left: 0.35rem; }\n& .nav__link--button:hover { background: color-mix(in oklab, var(--ps-accent), var(--ps-text) 14%); }"
+}

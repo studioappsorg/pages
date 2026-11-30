@@ -1,0 +1,215 @@
+"""Sites: creating them (from a template folder in 0.1), listing them, and reading one back in
+the shape the renderer wants.
+
+Each site has its own folder, `sites/<site id>/`, holding `site.db` and `assets/` (the images and
+files its pages use).
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+import sqlite3
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Any
+
+from .config import Settings
+from .db import connect, migrate_database, now, site_database, site_folder, transaction
+from .ids import new_id
+from .render.page import PageData, SectionData, SiteData
+
+
+class NotFound(LookupError):
+    pass
+
+
+_SITE_COLUMNS = "id, name, created_at, updated_at"
+
+
+@contextmanager
+def main_db(settings: Settings) -> Iterator[sqlite3.Connection]:
+    conn = connect(settings.main_database)
+    try:
+        yield conn
+    finally:
+        conn.close()
+
+
+@contextmanager
+def site_db(settings: Settings, site_id: str) -> Iterator[sqlite3.Connection]:
+    path = site_database(settings, site_id)
+    if not path.is_file():
+        raise NotFound(site_id)
+    conn = connect(path)
+    try:
+        yield conn
+    finally:
+        conn.close()
+
+
+def list_sites(settings: Settings) -> list[dict[str, Any]]:
+    with main_db(settings) as conn:
+        rows = conn.execute(f"SELECT {_SITE_COLUMNS} FROM sites ORDER BY created_at").fetchall()
+    return [dict(r) for r in rows]
+
+
+def get_site(settings: Settings, site_id: str) -> dict[str, Any]:
+    with main_db(settings) as conn:
+        row = conn.execute(f"SELECT {_SITE_COLUMNS} FROM sites WHERE id = ?", (site_id,)).fetchone()
+    if row is None:
+        raise NotFound(site_id)
+    return dict(row)
+
+
+def assets_dir(settings: Settings, site_id: str) -> Path:
+    return site_folder(settings, site_id) / "assets"
+
+
+def create_from_template_folder(settings: Settings, folder: Path, name: str | None = None) -> str:
+    """Make a new site from an unpacked template (its template.json and assets/).
+
+    Starter templates ship with the app and are trusted; zips from elsewhere go through the
+    checked importer (0.4) before they reach here.
+    """
+    template = json.loads((folder / "template.json").read_text(encoding="utf-8"))
+    if template.get("format") != "studiosite/1":
+        raise ValueError("Not a studiosite/1 template")
+    site_id = new_id("site")
+    globals_ = template.get("globals") or {}
+    site_name = name or str(globals_.get("siteName") or template.get("name") or "New site")
+    stamp = now()
+
+    migrate_database(site_database(settings, site_id), settings, "publishstudio.migrations", site_id)
+    if (folder / "assets").is_dir():
+        shutil.copytree(folder / "assets", assets_dir(settings, site_id))
+    else:
+        assets_dir(settings, site_id).mkdir(parents=True, exist_ok=True)
+
+    conn = connect(site_database(settings, site_id))
+    try:
+        with transaction(conn):
+            conn.execute(
+                "INSERT INTO site (id, name, template_id, template_version, theme, globals, settings,"
+                " updated_at) VALUES (?, ?, ?, ?, ?, ?, '{}', ?)",
+                (
+                    site_id,
+                    site_name,
+                    template.get("id"),
+                    template.get("version"),
+                    json.dumps(template.get("theme") or {}),
+                    json.dumps(globals_),
+                    stamp,
+                ),
+            )
+            for sort, page in enumerate(template.get("pages") or []):
+                conn.execute(
+                    "INSERT INTO pages (id, slug, title, seo, is_item_template, sort, status, updated_at)"
+                    " VALUES (?, ?, ?, ?, ?, ?, 'published', ?)",
+                    (
+                        page["id"],
+                        page["slug"],
+                        page.get("title") or page["id"],
+                        json.dumps(page.get("seo") or {}),
+                        1 if page.get("template") else 0,
+                        sort,
+                        stamp,
+                    ),
+                )
+                for s_sort, section in enumerate(page.get("sections") or []):
+                    conn.execute(
+                        "INSERT INTO sections (id, page_id, component_id, component_version,"
+                        ' "values", variant, sort) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                        (
+                            new_id("sec"),
+                            page["id"],
+                            section["component"],
+                            section.get("version"),
+                            json.dumps(section.get("values") or {}),
+                            section.get("variant"),
+                            s_sort,
+                        ),
+                    )
+    finally:
+        conn.close()
+
+    with main_db(settings) as main, transaction(main):
+        main.execute(
+            "INSERT INTO sites (id, name, created_at, updated_at) VALUES (?, ?, ?, ?)",
+            (site_id, site_name, stamp, stamp),
+        )
+    return site_id
+
+
+def seed_sample(settings: Settings) -> str | None:
+    """On a fresh install, a sample site to look at, made from the Product site starter."""
+    if not settings.seed_sample or list_sites(settings):
+        return None
+    starter = settings.starters_dir / "product-site"
+    if not (starter / "template.json").is_file():
+        return None
+    return create_from_template_folder(settings, starter)
+
+
+# --------------------------------------------------------------------------- reading
+
+
+def _page(row: sqlite3.Row) -> PageData:
+    return PageData(id=row["id"], slug=row["slug"], title=row["title"], seo=json.loads(row["seo"] or "{}"))
+
+
+def load_site(settings: Settings, site_id: str) -> SiteData:
+    with site_db(settings, site_id) as conn:
+        site = conn.execute("SELECT name, theme, globals FROM site").fetchone()
+        pages = conn.execute("SELECT id, slug, title, seo FROM pages ORDER BY sort, title").fetchall()
+    if site is None:
+        raise NotFound(site_id)
+    return SiteData(
+        name=site["name"],
+        theme=json.loads(site["theme"] or "{}"),
+        globals=json.loads(site["globals"] or "{}"),
+        pages=[_page(p) for p in pages],
+    )
+
+
+def page_by_slug(site: SiteData, slug: str) -> PageData:
+    wanted = "/" + slug.strip("/") if slug.strip("/") else "/"
+    for page in site.pages:
+        if page.slug == wanted:
+            return page
+    raise NotFound(wanted)
+
+
+def page_by_id(site: SiteData, page_id: str) -> PageData:
+    for page in site.pages:
+        if page.id == page_id:
+            return page
+    raise NotFound(page_id)
+
+
+def load_sections(settings: Settings, site_id: str, page_id: str) -> list[SectionData]:
+    with site_db(settings, site_id) as conn:
+        rows = conn.execute(
+            'SELECT id, component_id, "values", variant FROM sections WHERE page_id = ? ORDER BY sort',
+            (page_id,),
+        ).fetchall()
+    return [
+        SectionData(
+            id=r["id"],
+            component_id=r["component_id"],
+            values=json.loads(r["values"] or "{}"),
+            variant=r["variant"],
+        )
+        for r in rows
+    ]
+
+
+def page_summaries(settings: Settings, site_id: str) -> list[dict[str, Any]]:
+    with site_db(settings, site_id) as conn:
+        rows = conn.execute(
+            "SELECT p.id, p.slug, p.title, p.status, p.is_item_template, p.updated_at,"
+            " (SELECT COUNT(*) FROM sections s WHERE s.page_id = p.id) AS section_count"
+            " FROM pages p ORDER BY p.sort, p.title"
+        ).fetchall()
+    return [dict(r) | {"is_item_template": bool(r["is_item_template"])} for r in rows]

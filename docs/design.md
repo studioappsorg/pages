@@ -1,0 +1,526 @@
+# PublishStudio — Design Doc (draft v0.8)
+
+*StudioApps.org PublishStudio · install path `/publish`*
+
+A simple, elegant website builder for small businesses. Sites are built from **components** (sections) arranged on **pages**, styled by a **theme**, and packaged as **templates** in JSON so they can be installed from a library or a share link, edited, and exported again.
+
+Same philosophy as the other Studio apps: everything a small business needs and nothing it doesn't. SQLite storage, one press of play to run, and the same top-toolbar UI and linen/navy light and dark colours.
+
+---
+
+## 1. Goals and non-goals
+
+**Goals**
+- Build a usable site in minutes from an installed template
+- Add and reorder sections on a page from a component library, the way MailStudio does
+- Templates are plain JSON: portable, shareable, versionable, diffable
+- Any site can be exported as a new template (zip), so people can build on each other's work
+- Pull in other Studio apps (forms, signup, bookings) as components
+- Static publish: fast, cheap and close to maintenance-free
+
+**Non-goals (v1)**
+- A plugin system or server-side template logic
+- Multi-language sites
+- E-commerce beyond embedding other Studio apps
+- Free-form, pixel-level layout. Layout is section-based on purpose.
+
+---
+
+## 2. Core concepts
+
+| Concept | What it is |
+|---|---|
+| **Theme** | Design tokens: colours (light/dark), fonts, spacing, radius, max width |
+| **Component** | A reusable section type: fields schema + HTML with placeholders + scoped CSS |
+| **Section** | One instance of a component on a page, holding its field values |
+| **Page** | An ordered list of sections, plus a slug, title and SEO fields |
+| **Collection** | A repeating content type (blog posts, team, services) with an item page and a list component |
+| **Globals** | Site-wide values: site name, logo, nav, footer, contact details, social links |
+| **Template** | A JSON package bundling theme + components + page definitions + optional sample content + assets |
+
+The rule that keeps it simple: **components define fields, pages hold values, and the template only bundles them.**
+
+---
+
+## 3. Template package format
+
+**Decided:** a template is always a **zip**, uploaded the way WordPress themes are (§5a). Share links and the library also serve the same zip. There is no bare-JSON variant.
+
+```
+harbour-1.2.0.zip
+├── template.json          required: manifest, theme, components, pages (below)
+├── screenshot.webp        required: 1200×900, shown on the template card
+├── README.md              optional: shown in Template details
+├── components/            optional: one JSON file per custom component
+│   └── harbour-hero.json
+└── assets/                images, fonts and sample media referenced by template.json
+    ├── hero.jpg
+    └── fonts/
+```
+
+The zip may hold one top-level folder (as WordPress allows), which is stripped on install. Components can be inline in `template.json` or in `components/`, and both are merged.
+
+```json
+{
+  "format": "studiosite/1",
+  "id": "com.getstudioapps.templates.harbour",
+  "name": "Harbour",
+  "version": "1.2.0",
+  "author": { "name": "Gavin Melhuish", "url": "https://getstudioapps.com" },
+  "license": "MIT",
+  "derivedFrom": null,
+  "description": "Calm one-page business site with blog",
+  "screenshot": "screenshot.webp",
+  "tags": ["business", "one-page", "blog", "dark-mode"],
+  "requiresPublishStudio": ">=1.0.0",
+
+  "theme": { "$ref": "#/themes/default" },
+  "themes": {
+    "default": {
+      "colors": {
+        "light": { "bg": "#F4EFE6", "text": "#1E2430", "accent": "#B5562F", "muted": "#6B7280" },
+        "dark":  { "bg": "#141B2D", "text": "#E8E6E1", "accent": "#D9774E", "muted": "#9AA3B2" }
+      },
+      "fonts": { "heading": "Fraunces", "body": "Inter" },
+      "radius": "10px",
+      "maxWidth": "1120px",
+      "spacing": "comfortable"
+    }
+  },
+
+  "components": [ /* see §4 — bundled custom components */ ],
+  "requires": ["core/hero@^1", "core/text@^1", "core/cta@^1", "studio/form@^1"],
+
+  "globals": {
+    "siteName": "Harbour Co.",
+    "nav": [{ "label": "Home", "page": "home" }, { "label": "Blog", "page": "blog" }],
+    "footer": { "text": "© {{year}} {{siteName}}" }
+  },
+
+  "collections": [
+    {
+      "id": "posts",
+      "name": "Blog posts",
+      "fields": [
+        { "key": "title", "type": "text", "required": true },
+        { "key": "cover", "type": "image" },
+        { "key": "date",  "type": "date" },
+        { "key": "body",  "type": "markdown" }
+      ],
+      "itemPage": "post",
+      "sort": "-date"
+    }
+  ],
+
+  "pages": [
+    {
+      "id": "home",
+      "slug": "/",
+      "title": "Home",
+      "sections": [
+        { "component": "core/hero", "values": { "heading": "Welcome to Harbour", "image": "assets/hero.jpg" } },
+        { "component": "core/text", "values": { "body": "We help small businesses…" } },
+        { "component": "studio/form", "values": { "form": "contact" } }
+      ]
+    },
+    { "id": "blog", "slug": "/blog", "title": "Blog",
+      "sections": [{ "component": "core/collection-list", "values": { "collection": "posts", "perPage": 10 } }] },
+    { "id": "post", "slug": "/blog/{{item.slug}}", "title": "{{item.title}}", "template": true,
+      "sections": [{ "component": "core/article", "values": { "source": "item" } }] }
+  ]
+}
+```
+
+Notes
+- **`requires`** lists components the template expects from the built-in or installed library, with semver ranges. Missing ones are offered for install, or the import fails cleanly with a list.
+- **`derivedFrom`** records lineage when a template is built on another (`{ "id": "...", "version": "..." }`), so credit and update hints carry through.
+- **Sample content is optional.** On export the user chooses *with content* (a full site copy) or *structure only* (values reset to component defaults).
+
+---
+
+## 4. Components
+
+Components work like MailStudio's sections: a palette on the left, drag a section onto the page, edit its fields in the side panel, and see the result live.
+
+```json
+{
+  "id": "core/hero",
+  "version": "1.0.0",
+  "name": "Hero",
+  "category": "Headers",
+  "icon": "layout-top",
+  "fields": [
+    { "key": "heading",   "type": "text",     "default": "Your headline here" },
+    { "key": "subhead",   "type": "text",     "default": "" },
+    { "key": "image",     "type": "image" },
+    { "key": "align",     "type": "select",   "options": ["left", "center"], "default": "center" },
+    { "key": "buttons",   "type": "list",     "max": 2,
+      "fields": [{ "key": "label", "type": "text" }, { "key": "link", "type": "link" }] }
+  ],
+  "variants": ["image-right", "image-background"],
+  "html": "<section class=\"hero hero--{{align}}\">{{#if image}}<img src=\"{{image}}\" alt=\"\">{{/if}}<h1>{{heading}}</h1>{{#if subhead}}<p>{{subhead}}</p>{{/if}}{{#each buttons}}<a class=\"btn\" href=\"{{link}}\">{{label}}</a>{{/each}}</section>",
+  "css": ".hero{padding:var(--space-xl) 0;text-align:var(--align)} …"
+}
+```
+
+**Field types (v1):** `text`, `richtext`, `markdown`, `image`, `gallery`, `link`, `select`, `toggle`, `number`, `date`, `color` (limited to theme colours), `list` (repeater with sub-fields), `collection` (pick a collection), `studioRef` (pick a form, list or booking type from another app).
+
+**Placeholder syntax** is a deliberately small, logic-less subset: `{{field}}`, `{{#if field}}…{{/if}}`, `{{#each list}}…{{/each}}` and `{{globals.siteName}}`. All output is HTML-escaped except `richtext` and `markdown` fields, which are sanitised.
+
+**Core component library (v1)**
+
+| Category | Components |
+|---|---|
+| Headers | Nav bar, Hero, Page header |
+| Content | Text, Image + text, Image, Gallery, Video embed, Quote, FAQ (accordion) |
+| Layout | Columns (2–4), Cards grid, Feature list, Divider / spacer |
+| Business | Services, Team, Pricing table, Testimonials, Contact details + map link, Logo strip |
+| Collections | Collection list, Collection grid, Article (item view) |
+| Actions | Call to action band, Buttons |
+| Footer | Footer (uses globals) |
+| Studio Apps | `studio/form` (FormStudio), `studio/signup` (MailStudio list), `studio/booking` (BookingStudio) |
+
+Components get their colours and type from theme tokens only, as CSS variables. That way any component works in any template, and light/dark mode comes for free.
+
+---
+
+## 5. Building pages and making templates
+
+**Adding pages.** "New page" offers: a blank page, a copy of an existing page, or a page from any installed template's page definitions (e.g. take only the "Pricing" page from another template). Sections can also be copied between pages.
+
+**Saved sections.** A configured section can be saved as a *preset* ("Our standard CTA"), stored as `{ component, values }` and shown in the palette.
+
+**Export as template.** *Site → Export as template* walks through:
+1. Name, id, version and description (`derivedFrom` is filled in automatically)
+2. Pages to include
+3. With content or structure only
+4. Include custom components and presets
+5. Bundle referenced assets or leave them as URLs
+
+The result is a downloadable `<id>-<version>.zip` in the same format as §3, with a screenshot generated from the home page (replaceable). It can be published to the library as a share link.
+
+### 5a. Templates screen (modelled on WordPress Appearance → Themes)
+
+**Site → Templates** shows installed templates as a grid of cards:
+
+```
+┌──────────────────────┐ ┌──────────────────────┐ ┌──────────────────────┐ ┌ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ┐
+│   [ screenshot ]     │ │   [ screenshot ]     │ │   [ screenshot ]     │
+│                      │ │                      │ │                      │ │        ＋            │
+│ Harbour      ACTIVE  │ │ Slate & Rust         │ │ Studio Starter       │     Add template
+│ [Customise]          │ │ [Activate] [Preview] │ │ [Activate] [Preview] │ │                      │
+└──────────────────────┘ └──────────────────────┘ └──────────────────────┘  ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─
+```
+
+- **The active template comes first**, with an *Active* badge and a *Customise* button that opens the theme editor.
+- Hovering a card (tapping on mobile) shows **Activate** and **Live preview**. Clicking the card opens **Template details**: a large screenshot, name, version, author, description, tags, README, pages included, components required, and **Delete** (not offered for the active template).
+- Search box and tag filter across installed templates.
+- An **Update available** banner shows on a card when the library has a newer version.
+
+**Add template** opens two tabs, as in WordPress:
+- **Library:** browse getstudioapps.com/templates with Featured, Popular, Latest and tag filters, and one-click Install
+- **Upload:** *Upload template* → choose `.zip` → Install now. A result screen shows the import report (§6), then *Activate*, *Live preview* or *Back to templates*.
+
+**Activate vs. new site**, the same split WordPress makes between design and content:
+- **Activate** swaps the *design*: theme tokens, components and globals layout. The site's pages, sections, blog posts and media are kept. A section whose component isn't in the new template is mapped to the nearest core component, and anything unmapped is listed for review before confirming.
+- **Start a new site from this template** (in Template details) creates a new site with the template's pages and sample content.
+- **Add pages from this template** imports chosen page definitions into the current site.
+
+**Live preview** renders the current site's content in the chosen template, without publishing, before you activate.
+
+---
+
+## 6. Trust and safety for shared templates
+
+Templates come from the internet, so they are treated as untrusted data:
+- No `<script>`, inline event handlers or `javascript:` URLs in component HTML. A strict allow-list sanitiser runs at import *and* at render.
+- CSS is scoped to the component (prefixed by a section class) and stripped of `@import`, external `url()` (except fonts from an allow-list) and `expression()`.
+- Studio App embeds (`studio/*`) are the only route to interactivity in v1, and they are first-party.
+- An import report shows what was removed before the user confirms.
+- **Zip upload checks:** size cap (default 50 MB, configurable), file-type allow-list (`.json .md .webp .png .jpg .jpeg .gif .svg .woff2 .woff`), SVGs sanitised, path traversal (`../`, absolute paths, symlinks) rejected, a limit on file count and unpacked size (zip-bomb guard), and `template.json` validated against the `studiosite/1` schema before anything is written.
+- Uploads are **Owner only**.
+- Later: signed templates from the official library get a "verified" badge.
+
+---
+
+## 7. Storage (SQLite)
+
+One database per site at `/data/<account>/publish/<site-id>.db`, with uploads beside it in `media/`.
+
+```sql
+CREATE TABLE site        (id TEXT PRIMARY KEY, name TEXT, template_id TEXT, template_version TEXT,
+                          theme JSON, globals JSON, settings JSON, updated_at TEXT);
+CREATE TABLE components  (id TEXT, version TEXT, source TEXT,  -- core | template | custom
+                          definition JSON, PRIMARY KEY (id, version));
+CREATE TABLE pages       (id TEXT PRIMARY KEY, slug TEXT UNIQUE, title TEXT, seo JSON,
+                          is_item_template INTEGER DEFAULT 0, sort INTEGER,
+                          status TEXT CHECK (status IN ('draft','published')), updated_at TEXT);
+CREATE TABLE sections    (id TEXT PRIMARY KEY, page_id TEXT REFERENCES pages(id) ON DELETE CASCADE,
+                          component_id TEXT, component_version TEXT, values JSON, variant TEXT, sort INTEGER);
+CREATE TABLE collections (id TEXT PRIMARY KEY, name TEXT, definition JSON);
+CREATE TABLE items       (id TEXT PRIMARY KEY, collection_id TEXT REFERENCES collections(id),
+                          slug TEXT, values JSON, status TEXT, published_at TEXT);
+CREATE TABLE presets     (id TEXT PRIMARY KEY, name TEXT, component_id TEXT, values JSON);
+CREATE TABLE media       (id TEXT PRIMARY KEY, path TEXT, mime TEXT, width INT, height INT, alt TEXT);
+CREATE TABLE revisions   (id INTEGER PRIMARY KEY, entity TEXT, entity_id TEXT, snapshot JSON, created_at TEXT);
+```
+
+The JSON template format maps almost one-to-one onto these tables, so import and export are simple and lossless.
+
+---
+
+## 8. Rendering and publishing
+
+- **Editor preview:** server-rendered, as in MailStudio's email editor. The Preact editor sends draft values to `POST /api/v1/preview` and shows the returned HTML in an iframe at desktop, tablet and phone widths. One renderer (Python) serves both preview and publish, so they can never disagree.
+- **Publish:** the server renders every published page and collection item to static HTML, one combined CSS file (theme tokens plus the components in use) and optimised images (WebP plus a fallback). Output goes to `/data/<account>/publish/<site-id>/public/`, served by the shared Caddy edge.
+- **Incremental:** only pages whose sections, globals or theme changed are re-rendered.
+- **Extras generated:** `sitemap.xml`, `robots.txt`, RSS for collections, Open Graph tags, and 404 page.
+- **Dynamic bits** (forms, signup, booking availability) are small first-party JS widgets that call the relevant Studio app's API, so pages stay static.
+
+---
+
+## 9. Studio Apps integration
+
+- Opens as a StudioHub tab at `/publish`. Standalone install also works.
+- Sign-in through StudioHub. Roles: **Owner** (theme, publish, domains, export) and **User** (edit content).
+- `studioRef` fields list what the user can pick in other installed apps (FormStudio forms, MailStudio lists, BookingStudio booking types). If an app isn't installed, its components are hidden from the palette.
+- The site can be served on the business's own domain via the edge, alongside `studio.<domain>`.
+
+---
+
+## 10. Reference build: astrologystudio.online
+
+**Acceptance test for v1:** the astrologystudio.online site currently designed in Kirby can be rebuilt in PublishStudio with no loss of elegance or function, and ships as a starter template (*Product site*).
+
+### Page-by-page mapping
+
+| Kirby page | Kirby blueprint content | PublishStudio build |
+|---|---|---|
+| Home `/` | Hero with screenshot and two buttons; three schools; highlights; hosted/self-hosted band; closing CTA | `core/hero` (image-right variant, 2 buttons) · `core/cards-grid` (3 cards: schools) · `core/feature-list` (icon, title, text) · `core/columns` 2-up (hosted / self-hosted) · `core/cta` |
+| Features `/features` | Feature blocks: heading, text, image or video, left/right | Repeated `core/image-text` (image *or* video field, `side: left/right`) |
+| Get started `/get-started` | Hosted card and self-hosted card (heading, text, points, button); FAQ | `core/plan-cards` (pricing table with `price` optional) · `core/faq` |
+| Self-host `/self-host` | What you need, one-line installer, what it sets up, guide link | `core/text` · **`core/code`** (copy-to-clipboard command, value from globals) · `core/feature-list` |
+| Guides `/guides` | PDF downloads by category, with summary, file size, version, cover, page count, download count | **`guides` collection** (file field) · **`core/download-list`** grouped by category |
+| Blog `/blog` | Newest first, image or video header, tags, RSS | `posts` collection (§3) with a **video header** option · `core/collection-list` · `core/article` |
+| Releases `/releases` | Hand-written notes, newest first | **`releases` collection** (version, date, notes) · `core/collection-list` (timeline variant) |
+| About, Privacy, Terms | Title + blocks | Default page: `core/page-header` + `core/text` |
+| Contact `/contact` | Contact form, SMTP, sent to one address | `studio/form` pointing at a FormStudio *Contact* form (FormStudio handles delivery, spam protection and storage) |
+| Header / footer | Logo, nav, **Log in** and **Start free** to the app; footer links, GitHub | `core/nav` with button links · `core/footer` from globals |
+
+### What this adds to the design
+
+1. **General collections in v1, not just the blog.** Guides and Releases need their own fields, so v1 ships collections as a general feature, with *Blog* as the preset most sites start from. (This replaces "more collection types" in v1.x.)
+2. **Custom globals.** Owners can add their own site-wide values, and every template can use them as placeholders: `{{globals.appUrl}}`, `{{globals.signupPath}}`, `{{globals.installerCommand}}`, `{{globals.hostedLimit}}`. Changing the daily limit stays one edit, as in the Kirby version.
+3. **File field and download tracking.** Collections can hold a downloadable file, and PublishStudio shows its size and page count (PDF). Downloads go through a small `/dl/<id>` endpoint that counts them before redirecting to the static file, the only non-static route besides forms.
+4. **Forms come from FormStudio only (decided).** PublishStudio has no form builder or form handling of its own. The `studio/form` component picks a FormStudio form and renders it in the site's theme. Submissions post to FormStudio's API, and FormStudio owns validation, spam protection, storage, notifications and hand-off to MailStudio or ClientStudio. Without FormStudio installed, the form component is hidden from the palette, and an import report flags any template page that uses one.
+5. **Analytics as a setting, not a template script.** Site settings → Analytics: *None*, *GoatCounter* (URL), *Plausible* or *Umami*. PublishStudio injects the vetted snippet itself, so the no-scripts rule for templates (§6) still holds, and download and button events are wired automatically (e.g. `start-free`).
+6. **Video headers.** The image fields used for heroes and post headers accept a video (MP4/WebM with a poster image), muted autoplay only when the visitor hasn't asked for reduced motion.
+7. **Custom domains in v1.** The site has to be served at `astrologystudio.online` with `www` redirected. PublishStudio hands a site file to the shared Caddy edge (`studioapps site add`), the same mechanism the Kirby installer uses. That closes open question 4.
+
+### What "as elegant and functional" means in practice
+
+These are the v1 quality bar, checked against the Kirby build:
+- **Typography and spacing** come from the theme's type scale and spacing tokens, with fluid sizes (`clamp()`), so pages look composed at every width without per-section fiddling
+- **Light and dark** follow the visitor's setting, with a toggle, using the Studio linen/navy tokens by default
+- **Images** get responsive `srcset` in WebP/AVIF with set dimensions (no layout shift), lazy loading below the fold and editable alt text
+- **No JavaScript needed** to read any page. JS is limited to the dark-mode toggle, copy button, FAQ accordion (built on `<details>`) and embeds
+- **Targets:** Lighthouse 95+ for performance, accessibility, best practices and SEO, and passing WCAG 2.2 AA contrast in both modes
+- **SEO parity** with the Kirby plan: sitemap, canonical URLs, per-page meta and share images, RSS for each collection, and `www` redirect
+- **Editing** is at least as easy as Kirby's Panel: every page the site has is editable in the same section editor, with live preview
+
+### Migration
+
+**Decided:** astrologystudio.online is rebuilt on PublishStudio rather than launched on Kirby, so no Kirby licence is needed and the Kirby iterations stop. Any copy already drafted for the Kirby site is re-entered by hand or pasted in as Markdown. A Kirby importer is dropped from the plan.
+
+**Launch dependency:** the Contact page needs FormStudio, so FormStudio's form embed and submit API must be ready, at least for a simple contact form, by the time astrologystudio.online goes live.
+
+---
+
+## 11. v1 scope and later
+
+**v1**
+- Theme editor (tokens only), core components (including code, download list, plan cards), pages, sections, presets
+- **Collections** with the **Blog** preset (decided for v1): list/grid/timeline and article components, categories and tags, RSS, drafts and scheduled-date-aware publish. Plus custom collections (Guides, Releases)
+- Custom globals, file fields with download counts, video headers
+- Static publish, custom domains through the shared Caddy edge
+- Analytics setting (GoatCounter, Plausible, Umami)
+- Templates screen (WordPress-style grid, details, live preview, activate) and zip upload/export
+- 3 starter templates, one of them **Product site** (the astrologystudio.online build)
+- Studio embeds: form and signup
+
+**v1.x**
+- Template library site and in-app browser
+- Booking embed, revisions UI
+
+**Later**
+- Custom component editor in-app (HTML/CSS with live field schema)
+- Signed or verified templates
+- Multi-site per account in the UI, and per-page password protection
+
+---
+
+## 12. Stack
+
+Same stack as MailStudio, LedgerStudio and FormStudio, so code, conventions and UI carry across.
+
+| Layer | Choice |
+|---|---|
+| Backend | Python 3.12+ (tested to 3.14), **FastAPI**, Uvicorn |
+| Storage | **SQLite**, no ORM (plain SQL with a small migrations runner, as MailStudio does), WAL mode |
+| Front end | **Preact** SPA built with esbuild, served by FastAPI as static files |
+| Rendering | A small logic-less placeholder renderer in Python (`publishstudio/render/`), implementing exactly the §4 syntax. It's written in-house rather than as Jinja, so templates can't execute anything |
+| Sanitising | `nh3` (Rust-backed HTML sanitiser) for component HTML and rich text. `tinycss2` for component CSS scoping and stripping. `markdown-it-py` for markdown fields |
+| Images | Pillow (with AVIF support) for WebP/AVIF variants and `srcset` sizes. `pypdf` for PDF page counts |
+| Zip handling | Standard `zipfile` behind a checked extractor (§6 rules) |
+| Tests | pytest for the API and renderer. Playwright for editor flows and publish snapshots |
+| Container | One image, `ghcr.io/studioappsorg/publish_studio:<version>`, with `/data` as its only volume |
+| Licence | MIT, © Gavin Melhuish |
+
+The UI is the Studio standard: logo top left, one horizontal top toolbar for every section, resizable side panels, and linen (light) and navy (dark) colours. Panel widths and last-used tabs are remembered locally.
+
+---
+
+## 13. Repository and development
+
+**Repo:** `github.com/studioappsorg/publish_studio`, developed on version branches (`0.1.0-Dev` …) merged to `main` and tagged per release, as with MailStudio.
+
+```
+publish_studio/
+├── .vscode/
+│   ├── launch.json          "Run PublishStudio" — one press of play
+│   ├── tasks.json           dev-setup + web watch (pre-launch)
+│   └── settings.json
+├── server/
+│   ├── pyproject.toml
+│   └── publishstudio/
+│       ├── __init__.py      version
+│       ├── main.py          FastAPI app, static SPA, published-site dev server
+│       ├── config.py        PUBLIC_URL, DATA_DIR, SMTP-less (forms via FormStudio)
+│       ├── db/              schema.sql, migrations/, queries
+│       ├── api/             routers: sites, pages, sections, components, collections,
+│       │                    items, media, templates, globals, publish, preview, auth, dl
+│       ├── render/          placeholder parser, renderer, theme → CSS variables
+│       ├── templates/       zip import/export, validation (studiosite/1 JSON Schema)
+│       ├── sanitise/        HTML, CSS, SVG, zip checks
+│       ├── publish/         static build, incremental cache, sitemap, RSS, edge site file
+│       ├── integrations/    formstudio.py, mailstudio.py, studiohub.py
+│       └── cli.py           `publishstudio` command
+├── core-components/         core/*.json — the built-in component library
+├── starter-templates/       product-site/, business/, blog/ (each a template folder, zipped at build)
+├── web/                     Preact SPA (editor, templates screen, settings)
+│   ├── package.json
+│   ├── scripts/build.mjs    prints plain [watch] build started/finished lines
+│   └── src/
+├── scripts/dev-setup.mjs    creates .venv, installs server + web deps
+├── install/install.sh       one-line installer (served at getstudioapps.com/publish)
+├── docs/                    integrations.md, template-format.md, components.md
+├── Dockerfile
+└── .github/workflows/       ci.yml, release.yml (GHCR image on tags)
+```
+
+**One press of play (VS Code Run and Debug):**
+- The `Run PublishStudio` launch config has a pre-launch task that runs `dev-setup` (only does work the first time) and then `web: watch`. The task finishes when the build prints `[watch] build finished`.
+- Uvicorn runs inside the debugger in the Debug Console, with no second terminal. `serverReadyAction: openExternally` opens the browser at `http://localhost:8040`.
+- In dev, the published site is served from the same process at `http://localhost:8040/site/` (no Caddy needed), with a publish on every save, so you can watch the live result.
+- `tzdata` is a dependency, as FormStudio learnt on Windows.
+- With dev data in `./.data/`, a sample site is created on first run from the *Product site* starter template.
+
+Works on macOS (your Studio Apps machine) and Windows.
+
+---
+
+## 14. Install, edge and StudioHub
+
+**Installer:** `curl -fsSL https://getstudioapps.com/publish | sudo bash`, following the shared pattern:
+- Installs Docker if needed and the shared Caddy edge (the `studioapps` command) if it isn't there yet
+- Installs to `/opt/studioapps/publish_studio` with `compose.yml`, `.env` and `data/`
+- Creates the first Owner (or defers to StudioHub sign-in when the hub is present)
+- Registers the app with the edge at `studio.<domain>/publish`
+- Re-running keeps all settings and content and updates to the installer's pinned release. It supports `--dry-run` and `--yes`, as the other installers do
+
+**Published sites and the edge:**
+- Adding a custom domain in *Site settings → Domain* writes a site file and calls `studioapps site add publish-<site-id> --file …`. Caddy serves `/data/<account>/publish/<site-id>/public/` directly as static files, with `www` redirected, HSTS and compression.
+- Only two paths on a published site reach the app: `/dl/<id>` (download counter) and `/_ps/health`. Form posts go to FormStudio (§16).
+- The domain screen checks DNS first and tells you what record to add, and whether Cloudflare's proxy needs SSL set to *Full (strict)*.
+
+**StudioHub:**
+- Listed in StudioHub's catalogue from `ghcr.io/studioappsorg/publish_studio`, so it can be installed and updated there
+- Opens as a hub tab at `/publish`, and works standalone too
+- Sign-in through StudioHub (Pocket ID groups claim gives the role: `publish:owner` or `publish:user`), with local login kept for standalone installs
+- In the app switcher
+
+**CLI (`publishstudio` inside the container, wrapped by the installer's command):** `status`, `logs`, `update`, `backup` (SQLite online backup plus media), `restore`, `publish <site>`, `reset-password`, `template install <zip|url>`.
+
+---
+
+## 15. API
+
+All under `/api/v1`, JSON, cookie session plus CSRF for the SPA, and bearer tokens for automation. Owner-only routes are marked **O**.
+
+| Area | Endpoints |
+|---|---|
+| Auth | `POST /auth/login` · `POST /auth/logout` · `GET /auth/me` · `POST /auth/password-reset` |
+| Sites | `GET /sites` · `POST /sites` **O** (blank or from template) · `GET/PATCH /sites/{site}` · `DELETE /sites/{site}` **O** |
+| Theme & globals | `GET/PUT /sites/{site}/theme` **O** · `GET/PUT /sites/{site}/globals` · `GET/PUT /sites/{site}/globals/schema` **O** (custom globals) |
+| Pages | `GET/POST /sites/{site}/pages` · `GET/PATCH/DELETE /sites/{site}/pages/{page}` · `POST …/pages/{page}/duplicate` · `PUT …/pages/order` |
+| Sections | `POST /sites/{site}/pages/{page}/sections` · `PATCH/DELETE …/sections/{id}` · `PUT …/sections/order` · `POST …/sections/{id}/copy` (to another page) |
+| Components | `GET /components` (palette: core + template + installed, filtered by installed Studio apps) · `GET /components/{id}` |
+| Presets | `GET/POST /sites/{site}/presets` · `DELETE …/presets/{id}` |
+| Collections | `GET/POST /sites/{site}/collections` **O** · `PATCH/DELETE …/collections/{c}` **O** · `GET/POST …/collections/{c}/items` · `GET/PATCH/DELETE …/items/{id}` |
+| Media | `POST /sites/{site}/media` (upload, makes variants) · `GET /sites/{site}/media` · `PATCH/DELETE …/media/{id}` (alt text, delete) |
+| Templates | `GET /templates` · `POST /templates/upload` **O** (zip, returns import report) · `POST /templates/install` **O** (`{url}` or library id) · `GET /templates/{id}` · `DELETE /templates/{id}` **O** · `POST /sites/{site}/activate` **O** (`{template, mapping}`) · `POST /sites/{site}/activate/plan` (dry run: unmapped sections) · `POST /sites/{site}/export` **O** (options → zip) · `POST /sites/{site}/pages/import` (pages from a template) |
+| Preview | `POST /sites/{site}/preview` (`{page, overrides}` → HTML) · `GET /sites/{site}/preview/template/{id}` (live preview of another template) |
+| Publish | `POST /sites/{site}/publish` **O** (`{full?}`) · `GET /sites/{site}/publish/status` · `GET /sites/{site}/publish/history` |
+| Domains | `GET/PUT /sites/{site}/domain` **O** · `POST …/domain/check` |
+| Analytics setting | `GET/PUT /sites/{site}/analytics` **O** |
+| Downloads | `GET /dl/{item}` (public: count, then 302 to the static file) · `GET /sites/{site}/downloads` (counts) |
+| Integrations | `GET /integrations` (which Studio apps are reachable) · `GET /integrations/formstudio/forms` · `GET /integrations/mailstudio/lists` |
+| Health | `GET /health` (public, returns only `{status, version}`; no user data, learnt from ephemeralREST) |
+
+---
+
+## 16. FormStudio contract
+
+The astrologystudio.online launch depends on this, so it is fixed now. PublishStudio expects these from FormStudio (versions compatible with FormStudio 1.x, added to its `docs/integrations.md`):
+
+| Need | FormStudio endpoint |
+|---|---|
+| List forms the site can embed | `GET /api/v1/forms?status=published` → `[{id, slug, title, updated_at}]` |
+| Get a form's definition to render | `GET /api/v1/forms/{id}/schema` → fields (key, type, label, required, options, help, validation), steps, submit label, success message, consent text, spam settings |
+| Submit | `POST /f/{slug}` (FormStudio's public hosted-form endpoint). Accepts `application/x-www-form-urlencoded` and `multipart/form-data` (file uploads), and honours a `_redirect` field for no-JS success pages |
+| Spam protection | Honeypot field name and a signed, time-stamped form token from the schema, so FormStudio can reject bots and replays without a third-party captcha |
+| Change notification | Webhook or poll: `GET /api/v1/forms?updated_since=…`, so PublishStudio republishes pages whose embedded form changed |
+
+**How the embed works (proposed, open question 4):** at publish time, PublishStudio fetches the schema and renders the form as plain HTML in the site's theme, with the `action` pointing at FormStudio's `/f/{slug}`. Without JavaScript it posts and redirects to a thank-you page. With JavaScript, a 2 KB script submits in place and shows field errors returned by FormStudio. Multistep forms and file uploads use the same script, with the no-JS fallback being a single long page.
+
+Auth between the apps: a service token set up by StudioHub, or pasted in *Settings → Integrations* on standalone installs.
+
+---
+
+## 17. Iterations
+
+Each iteration ends with passing tests, a tagged release, a zip and a short changelog.
+
+| Version | Delivers |
+|---|---|
+| 0.1 | Repo, FastAPI + SQLite schema and migrations, Preact shell with Studio top toolbar and light/dark, VS Code one press of play, placeholder renderer, a page rendered from hand-written JSON |
+| 0.2 | Pages and sections: section editor (palette, drag to add/reorder, side-panel fields), server-rendered live preview at three widths, core content and layout components |
+| 0.3 | Theme tokens and the theme editor, globals and custom globals, presets, media library with image variants and alt text |
+| 0.4 | Template format: zip import with validation and sanitising, export, Templates screen (cards, details, live preview, activate with section mapping), 1 starter template |
+| 0.5 | Collections: Blog preset (list/grid/article, categories, tags, video headers, RSS), custom collections (Guides with file field and download counts, Releases with timeline) |
+| 0.6 | Static publish (incremental, sitemap, robots, Open Graph, 404), analytics setting, dev site server, Lighthouse and accessibility checks in CI |
+| 0.7 | FormStudio embed (§16) and MailStudio signup embed. FormStudio's schema endpoint and form token are added in FormStudio at the same time |
+| 0.8 | Installer, Docker image on GHCR, shared Caddy edge with custom domains, CLI, backup/restore, StudioHub listing, tab and sign-in |
+| 0.9 | *Product site* starter template: astrologystudio.online built in PublishStudio on a test server, with fixes from that |
+| 1.0 | astrologystudio.online live; 3 starter templates; docs (template format, component reference, user guide) |
+
+---
+
+## 18. Open questions
+
+**Decided:** templates are zips uploaded and shown WordPress-style. The blog is in v1. The name is StudioApps.org PublishStudio, at `/publish`. Custom domains are in v1 (needed for astrologystudio.online). astrologystudio.online is built on PublishStudio, not Kirby. Forms come from FormStudio only.
+
+1. On **Activate**, should unmapped sections be kept with a fallback "plain" rendering, or must the user resolve them before activating?
+2. Should component versions in a site auto-upgrade on minor bumps, or always pin until the user opts in?
+3. Should "structure only" export keep component *default* text, or blank everything?
+4. Should the FormStudio form embed render server-side at publish (static HTML form posting to FormStudio) or as a small JS widget? Static is proposed: it works without JavaScript and matches the theme exactly.
