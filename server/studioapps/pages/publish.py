@@ -27,7 +27,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from . import redirects, versions
+from . import hooks, redirects, versions
 from .config import Settings
 from .db import now, site_folder, transaction
 from .editing import Conflict
@@ -462,4 +462,20 @@ def publish(
         with transaction(conn):
             versions.mark_published(conn, held, user)
         entry["heldBack"] = sum(len(v) for v in held.values())
+        _tell_hooks(settings, conn, site_id, entry)
         return entry
+
+
+def _tell_hooks(settings: Settings, conn: sqlite3.Connection, site_id: str, entry: dict[str, Any]) -> None:
+    """The site's `published` hooks: what went out, and a link to a zip of it (hooks.py)."""
+    if not conn.execute("SELECT 1 FROM hooks WHERE event = 'published' AND active = 1").fetchone():
+        return
+    token = hooks.archive_link(public_dir(settings, site_id))
+    app = settings.base_url.rstrip("/")
+    if settings.base_path and not app.endswith(settings.base_path):
+        app += settings.base_path
+    address = read_settings(conn)["url"]
+    hooks.fire(conn, "published", {
+        "address": address, "pages": entry.get("pages"), "items": entry.get("items"),
+        "archive": f"{app}/_ps/archive/{token}.zip", "archiveExpires": hooks.ARCHIVE_SECONDS,
+    })  # fmt: skip

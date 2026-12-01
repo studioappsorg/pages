@@ -52,9 +52,19 @@ def site_db(settings: Settings, site_id: str) -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
-def list_sites(settings: Settings) -> list[dict[str, Any]]:
+def list_sites(settings: Settings, user_id: str | None = None) -> list[dict[str, Any]]:
+    """Every site, each with `role` "owner"; or, for a user, the sites they've been given, with
+    their role on each (access.py)."""
     with main_db(settings) as conn:
-        rows = conn.execute(f"SELECT {_SITE_COLUMNS} FROM sites ORDER BY created_at").fetchall()
+        if user_id is None:
+            rows = conn.execute(f"SELECT {_SITE_COLUMNS}, 'owner' AS role FROM sites ORDER BY created_at").fetchall()
+        else:
+            rows = conn.execute(
+                f"SELECT {', '.join('sites.' + c.strip() for c in _SITE_COLUMNS.split(','))}, site_members.role"
+                " FROM sites JOIN site_members ON site_members.site_id = sites.id AND site_members.user_id = ?"
+                " ORDER BY sites.created_at",
+                (user_id,),
+            ).fetchall()
     return [dict(r) for r in rows]
 
 

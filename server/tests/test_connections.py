@@ -10,9 +10,10 @@ from pathlib import Path
 from typing import Any, ClassVar
 
 import pytest
+from conftest import sign_in_as
 from fastapi.testclient import TestClient
 
-from studioapps.pages import auth, connections, refresh
+from studioapps.pages import connections, refresh
 from studioapps.pages.app import create_app
 from studioapps.pages.config import Settings
 
@@ -101,13 +102,7 @@ def test_connections_keep_their_key_secret(client: TestClient, settings: Setting
 
 def test_only_owners_manage_connections(client: TestClient, settings: Settings, site_id: str, api_url: str) -> None:
     _connect(client, site_id, api_url)
-    conn = sqlite3.connect(settings.main_database)
-    conn.row_factory = sqlite3.Row
-    auth.create_user(conn, "ed@example.com", "Ed", "editor password!", "user")
-    conn.commit()
-    client.cookies.clear()
-    r = client.post("/api/v1/auth/login", json={"email": "ed@example.com", "password": "editor password!"})
-    client.headers["X-CSRF-Token"] = r.json()["csrf"]
+    sign_in_as(client, settings, "editor", site_id)
     assert client.post(f"/api/v1/sites/{site_id}/connections", json={"value": {}}).status_code == 403
     assert client.delete(f"/api/v1/sites/{site_id}/connections/people").status_code == 403
     assert client.post(f"/api/v1/sites/{site_id}/connections/people/try", json={"path": "/people"}).status_code == 403

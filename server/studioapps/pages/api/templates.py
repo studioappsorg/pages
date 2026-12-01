@@ -10,14 +10,15 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel, Field
 
 from .. import sites, templates
-from ..auth import Owner, SignedIn, current_user
+from ..access import SiteUser, site_access
+from ..auth import Owner, SignedIn
 from ..config import Settings
 from ..render.components import Library
 from ..render.page import render_page, url_resolver
 from .deps import library, settings
 from .sites import page_csp
 
-router = APIRouter(tags=["templates"], dependencies=[Depends(current_user)])
+router = APIRouter(tags=["templates"], dependencies=[Depends(site_access)])
 Cfg = Annotated[Settings, Depends(settings)]
 Lib = Annotated[Library, Depends(library)]
 
@@ -140,7 +141,7 @@ def activation_plan(site_id: str, body: TemplateRef, cfg: Cfg, lib: Lib) -> dict
 
 
 @router.post("/sites/{site_id}/activate")
-def activate(site_id: str, body: Activate, cfg: Cfg, lib: Lib, _: Owner) -> dict[str, Any]:
+def activate(site_id: str, body: Activate, cfg: Cfg, lib: Lib, _: SiteUser) -> dict[str, Any]:
     _found(cfg, body.template)
     with sites.site_db(cfg, site_id) as conn:
         templates.activate(conn, cfg, site_id, body.template, body.mapping, lib)
@@ -181,7 +182,7 @@ class Export(BaseModel):
 
 
 @router.post("/sites/{site_id}/export")
-def export(site_id: str, body: Export, cfg: Cfg, lib: Lib, user: Owner) -> Response:
+def export(site_id: str, body: Export, cfg: Cfg, lib: Lib, user: SiteUser) -> Response:
     with sites.site_db(cfg, site_id) as conn:
         data, filename = templates.export_site(
             conn, cfg, site_id, lib, name=body.name, template_id=body.id, version=body.version,

@@ -44,6 +44,7 @@ from .render.components import (
     parse_component,
     read_type_folder,
 )
+from .render.fields import FIELD_TYPES
 from .render.safety import check_css, clean_component_html
 from .templates import TEMPLATE_ID, Report, extract_zip
 
@@ -73,6 +74,8 @@ class Pack:
     installed: str
     types: tuple[Component, ...] = ()
     additions: dict[str, tuple[Variation, ...]] = field(default_factory=dict)
+    field_types: tuple[dict[str, Any], ...] = ()  # pack.json fieldTypes: named, ready-made fields
+    hooks: tuple[dict[str, Any], ...] = ()  # pack.json hooks: hooks ready to fill in (hooks.py)
 
     def summary(self) -> dict[str, Any]:
         return {
@@ -81,6 +84,8 @@ class Pack:
             "installed": self.installed,
             "types": [{"id": c.id, "name": c.name, "variations": [v.name for v in c.variations]} for c in self.types],
             "additions": [{"type": t, "variations": [v.name for v in vs]} for t, vs in self.additions.items()],
+            "fieldTypes": [{"id": f["id"], "base": f["type"]} for f in self.field_types],
+            "hooks": [{"id": h["id"], "name": h["name"], "event": h["event"]} for h in self.hooks],
         }  # fmt: skip
 
 
@@ -319,7 +324,85 @@ def _meta(folder: Path, report: Report) -> dict[str, Any]:
         "id": pid, "version": str(data.get("version", "")), "name": str(data.get("name") or pid)[:80],
         "author": str(author.get("name", ""))[:120], "license": str(data.get("license", ""))[:60],
         "description": str(data.get("description", ""))[:500],
+        "fieldTypes": _field_types(data.get("fieldTypes"), report),
+        "hooks": _hook_presets(pid, data.get("hooks"), report),
     }  # fmt: skip
+
+
+_FIELD_TYPE_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}/[a-z0-9][a-z0-9-]{0,39}$")
+_FIELD_TYPE_BASES = frozenset({"text", "markdown", "number", "toggle", "select", "link", "image", "date", "color"})
+_FIELD_TYPE_KEYS = frozenset({"options", "default", "help", "multiline", "min", "max", "step", "placeholder", "label"})
+
+
+def _field_types(raw: Any, report: Report) -> list[dict[str, Any]]:
+    """pack.json `fieldTypes`: ready-made fields its section types can use by name, e.g.
+    `{"id": "astro/sign", "base": "select", "options": ["Aries", …]}` then `"type": "astro/sign"`.
+    They're filled in when the pack is read, so a field type is never more than a field."""
+    if raw is None:
+        return []
+    if not isinstance(raw, list) or len(raw) > 30:
+        report.errors.append("pack.json: fieldTypes should be a list (up to 30).")
+        return []
+    found: list[dict[str, Any]] = []
+    for i, ft in enumerate(raw):
+        if not isinstance(ft, dict) or not _FIELD_TYPE_ID.match(str(ft.get("id", ""))):
+            report.errors.append(f"pack.json: fieldTypes[{i}] needs an id like acme/sign.")
+            continue
+        base = str(ft.get("base", ""))
+        if base not in _FIELD_TYPE_BASES or base not in FIELD_TYPES:
+            report.errors.append(f"pack.json: {ft['id']} needs a base, one of {', '.join(sorted(_FIELD_TYPE_BASES))}.")
+            continue
+        extra = sorted(set(ft) - _FIELD_TYPE_KEYS - {"id", "base"})
+        if extra:
+            report.warnings.append(f"pack.json: {ft['id']}: {', '.join(extra)} left out (not a field setting).")
+        found.append({"id": ft["id"], "type": base, **{k: v for k, v in ft.items() if k in _FIELD_TYPE_KEYS}})
+    return found
+
+
+def _hook_presets(pack_id: str, raw: Any, report: Report) -> list[dict[str, Any]]:
+    """pack.json `hooks`: hooks the pack offers ready to fill in, like "copy the site to my host":
+    `{"id": "copy", "name": "…", "event": "published", "url": "https://…", "description": "…"}`."""
+    from .hooks import EVENTS
+
+    if raw is None:
+        return []
+    if not isinstance(raw, list) or len(raw) > 10:
+        report.errors.append("pack.json: hooks should be a list (up to 10).")
+        return []
+    found: list[dict[str, Any]] = []
+    for i, h in enumerate(raw):
+        hid = str(h.get("id", "")) if isinstance(h, dict) else ""
+        if not isinstance(h, dict) or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,39}", hid) or not h.get("name"):
+            report.errors.append(f"pack.json: hooks[{i}] needs an id (letters, digits, -) and a name.")
+            continue
+        if h.get("event") not in EVENTS:
+            report.errors.append(f"pack.json: hook {hid}: event should be one of {', '.join(EVENTS)}.")
+            continue
+        url = str(h.get("url") or "")
+        if url and not url.startswith("https://"):
+            report.errors.append(f"pack.json: hook {hid}: its address must start https://.")
+            continue
+        found.append({
+            "id": f"{pack_id}:{hid}", "name": str(h["name"])[:80], "event": h["event"], "url": url[:500],
+            "description": str(h.get("description") or "")[:300], "help": str(h.get("help") or "")[:300],
+        })  # fmt: skip
+    return found
+
+
+def _use_field_types(fields: Any, types: dict[str, dict[str, Any]]) -> Any:
+    """Fields with the pack's own field types filled in (their settings, then the field's own)."""
+    if not isinstance(fields, list):
+        return fields
+    out = []
+    for f in fields:
+        if isinstance(f, dict) and f.get("type") in types:
+            preset = types[f["type"]]
+            f = {**{k: v for k, v in preset.items() if k != "id"}, **{k: v for k, v in f.items() if k != "type"},
+                 "type": preset["type"], "fieldType": preset["id"]}  # fmt: skip
+        if isinstance(f, dict) and f.get("type") == "list":
+            f = {**f, "fields": _use_field_types(f.get("fields"), types)}
+        out.append(f)
+    return out
 
 
 def _clean_variations(raw: dict[str, Any], where: str, report: Report, *, scripts: bool, known: Library) -> None:
@@ -382,6 +465,7 @@ def read_pack(folder: Path, core: Library, report: Report, *, scripts: bool) -> 
     if report.errors:
         return None
     source = f"pack:{meta['id']}"
+    own_types = {f["id"]: f for f in meta["fieldTypes"]}
     types: list[Component] = []
     additions: dict[str, list[Variation]] = {}
     for sub in sorted(p for p in folder.iterdir() if p.is_dir() and (p / "type.json").is_file()):
@@ -391,6 +475,11 @@ def read_pack(folder: Path, core: Library, report: Report, *, scripts: bool) -> 
         except (ComponentError, OSError, json.JSONDecodeError, UnicodeDecodeError) as exc:
             report.errors.append(f"{sub.name}: {exc}")
             continue
+        if own_types:
+            raw["fields"] = _use_field_types(raw.get("fields"), own_types)
+            for v in raw.get("variations") or []:
+                if isinstance(v, dict) and "fields" in v:
+                    v["fields"] = _use_field_types(v["fields"], own_types)
         target = head.get("extends") if isinstance(head, dict) else None
         if target is not None:
             base = core.get(str(target))
@@ -441,8 +530,8 @@ def read_pack(folder: Path, core: Library, report: Report, *, scripts: bool) -> 
             report.errors.append(str(exc))
             continue
         types.append(replace(component, variations=tuple(replace(v, source=source) for v in component.variations)))
-    if not types and not additions and not report.errors:
-        report.errors.append("The pack has no section types or layouts.")
+    if not types and not additions and not meta["hooks"] and not report.errors:
+        report.errors.append("The pack has no section types, layouts or hooks.")
     if report.errors:
         return None
     installed = ""
@@ -451,7 +540,8 @@ def read_pack(folder: Path, core: Library, report: Report, *, scripts: bool) -> 
     return Pack(
         id=meta["id"], name=meta["name"], version=meta["version"], author=meta["author"], license=meta["license"],
         description=meta["description"], scripts=scripts, installed=installed, types=tuple(types),
-        additions={k: tuple(v) for k, v in additions.items()},
+        additions={k: tuple(v) for k, v in additions.items()}, field_types=tuple(meta["fieldTypes"]),
+        hooks=tuple(meta["hooks"]),
     )  # fmt: skip
 
 

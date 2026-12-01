@@ -9,12 +9,12 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from .. import redirects, sites
-from ..auth import current_user
+from ..access import site_access
 from ..config import Settings
 from ..db import transaction
 from .deps import settings
 
-router = APIRouter(tags=["redirects"], dependencies=[Depends(current_user)])
+router = APIRouter(tags=["redirects"], dependencies=[Depends(site_access)])
 Cfg = Annotated[Settings, Depends(settings)]
 
 

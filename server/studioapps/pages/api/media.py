@@ -9,14 +9,14 @@ from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
 from .. import media, sites, templates
-from ..auth import current_user
+from ..access import site_access
 from ..config import Settings
 from ..db import now, transaction
 from ..ids import new_id
 from ..render.components import Library
 from .deps import library, settings
 
-router = APIRouter(tags=["media"], dependencies=[Depends(current_user)])
+router = APIRouter(tags=["media"], dependencies=[Depends(site_access)])
 Cfg = Annotated[Settings, Depends(settings)]
 Lib = Annotated[Library, Depends(library)]
 

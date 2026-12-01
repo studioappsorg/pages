@@ -11,7 +11,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from .. import sites, templates, versions, visual
-from ..auth import current_user
+from ..access import site_access
 from ..config import Settings
 from ..db import now, transaction
 from ..render.components import Component, Library, variation_defaults
@@ -22,7 +22,7 @@ from .deps import library, settings
 
 _EDITOR_IDS = re.compile(r' id="s-[^"]*" data-ps-section="[^"]*"')
 
-router = APIRouter(tags=["visual"], dependencies=[Depends(current_user)])
+router = APIRouter(tags=["visual"], dependencies=[Depends(site_access)])
 Cfg = Annotated[Settings, Depends(settings)]
 Lib = Annotated[Library, Depends(library)]
 

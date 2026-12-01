@@ -10,6 +10,7 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
 from .. import sites, templates, versions
+from ..access import site_access
 from ..auth import User, current_user
 from ..config import Settings
 from ..db import transaction
@@ -19,7 +20,7 @@ from ..render.page import SectionData, render_page
 from .deps import library, settings
 from .sites import page_csp
 
-router = APIRouter(tags=["history"], dependencies=[Depends(current_user)])
+router = APIRouter(tags=["history"], dependencies=[Depends(site_access)])
 Cfg = Annotated[Settings, Depends(settings)]
 Lib = Annotated[Library, Depends(library)]
 Kind = Literal["pages", "items"]

@@ -8,16 +8,20 @@ press of play in VS Code is all you need.
 from __future__ import annotations
 
 import re
+import tempfile
+import zipfile
+from pathlib import Path
 from typing import Annotated
 
 import anyio
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
+from starlette.background import BackgroundTask
 
-from . import connections, forms, redirects, sites, templates
+from . import connections, forms, hooks, redirects, sites, templates
+from .access import site_access
 from .api.deps import library, settings
 from .api.sites import page_csp
-from .auth import current_user
 from .collections import count_download
 from .config import Settings
 from .db import site_database
@@ -30,7 +34,7 @@ from .render.search import entry as search_entry
 from .render.search import index_json as search_json
 
 # Sites may hold drafts, so in development they need a signed-in person too.
-router = APIRouter(include_in_schema=False, dependencies=[Depends(current_user)])
+router = APIRouter(include_in_schema=False, dependencies=[Depends(site_access)])
 Cfg = Annotated[Settings, Depends(settings)]
 Lib = Annotated[Library, Depends(library)]
 
@@ -84,6 +88,22 @@ async def api_call(site_id: str, name: str, path: str, request: Request, cfg: Cf
 # Forms are sent by visitors, signed in or not, without the editor's security token: this route asks
 # for nothing the published site's /_ps/form doesn't (a Contact form section's id and its fields).
 public_router = APIRouter(include_in_schema=False)
+
+
+@public_router.get("/_ps/archive/{token}.zip")
+def archive(token: str) -> Response:
+    """A published site's files as a zip, for a `published` hook's receiver (hooks.py): the link in
+    the hook's message works for an hour, without signing in."""
+    folder = hooks.archive_folder(token)
+    if folder is None or not folder.is_dir():
+        raise HTTPException(404, "This link has run out. Publish again for a new one.")
+    spool = tempfile.NamedTemporaryFile(suffix=".zip", delete=False)  # noqa: SIM115 - removed after sending
+    with spool, zipfile.ZipFile(spool, "w", zipfile.ZIP_DEFLATED) as zf:
+        for file in sorted(folder.rglob("*")):
+            if file.is_file() and not file.name.startswith(".pages-"):
+                zf.write(file, file.relative_to(folder).as_posix())
+    return FileResponse(spool.name, media_type="application/zip", filename="site.zip",
+                        background=BackgroundTask(Path(spool.name).unlink, missing_ok=True))  # fmt: skip
 
 
 @public_router.post("/site/{site_id}/_ps/form")

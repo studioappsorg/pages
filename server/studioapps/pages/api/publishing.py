@@ -9,12 +9,12 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
 from .. import publish, sites, versions
-from ..auth import Owner, current_user
+from ..access import SiteUser, site_access
 from ..config import Settings
 from ..render.components import Library
 from .deps import library, settings
 
-router = APIRouter(tags=["publishing"], dependencies=[Depends(current_user)])
+router = APIRouter(tags=["publishing"], dependencies=[Depends(site_access)])
 Cfg = Annotated[Settings, Depends(settings)]
 Lib = Annotated[Library, Depends(library)]
 
@@ -30,7 +30,7 @@ def get_settings(site_id: str, cfg: Cfg) -> dict[str, Any]:
 
 
 @router.put("/api/v1/sites/{site_id}/publishing")
-def put_settings(site_id: str, body: Body, cfg: Cfg, _: Owner) -> dict[str, Any]:
+def put_settings(site_id: str, body: Body, cfg: Cfg, _: SiteUser) -> dict[str, Any]:
     with sites.site_db(cfg, site_id) as conn:
         return publish.save_settings(conn, body.value)
 
@@ -44,7 +44,7 @@ class Choice(BaseModel):
 
 
 @router.post("/api/v1/sites/{site_id}/publish")
-def run_publish(site_id: str, cfg: Cfg, lib: Lib, user: Owner, body: Choice | None = None) -> dict[str, Any]:
+def run_publish(site_id: str, cfg: Cfg, lib: Lib, user: SiteUser, body: Choice | None = None) -> dict[str, Any]:
     sites.get_site(cfg, site_id)
     selection = versions.Selection(
         pages=frozenset(body.pages) if body and body.pages is not None else None,

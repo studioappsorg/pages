@@ -46,3 +46,28 @@ def site_id(client: TestClient) -> str:
     sites = client.get("/api/v1/sites").json()
     assert len(sites) == 1
     return str(sites[0]["id"])
+
+
+def sign_in_as(
+    client: TestClient, settings: Settings, role: str | None, site_id: str | None = None, email: str = "ed@example.com"
+) -> str:
+    """Signs the client in as a new user, given `role` on the site (none: not given the site)."""
+    import sqlite3
+
+    from studioapps.pages import auth
+
+    conn = sqlite3.connect(settings.main_database)
+    conn.row_factory = sqlite3.Row
+    user_id = auth.create_user(conn, email, email.split("@")[0].title(), "a long password!", "user")
+    if role and site_id:
+        conn.execute(
+            "INSERT INTO site_members (site_id, user_id, role, added_at) VALUES (?, ?, ?, '2026-12-01')",
+            (site_id, user_id, role),
+        )
+    conn.commit()
+    conn.close()
+    client.cookies.clear()
+    r = client.post("/api/v1/auth/login", json={"email": email, "password": "a long password!"})
+    assert r.status_code == 200, r.text
+    client.headers["X-CSRF-Token"] = r.json()["csrf"]
+    return user_id

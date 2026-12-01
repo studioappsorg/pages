@@ -9,7 +9,7 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
 from .. import collections, sites, templates
-from ..auth import Owner, current_user
+from ..access import SiteUser, site_access
 from ..config import Settings
 from ..render.components import Library
 from ..render.items import ItemData
@@ -17,7 +17,7 @@ from ..render.page import render_page
 from .deps import library, settings
 from .sites import page_csp
 
-router = APIRouter(tags=["collections"], dependencies=[Depends(current_user)])
+router = APIRouter(tags=["collections"], dependencies=[Depends(site_access)])
 Cfg = Annotated[Settings, Depends(settings)]
 Lib = Annotated[Library, Depends(library)]
 
@@ -55,7 +55,7 @@ def list_collections(site_id: str, cfg: Cfg) -> list[dict[str, Any]]:
 
 
 @router.post("/sites/{site_id}/collections", status_code=201)
-def create_collection(site_id: str, body: NewCollection, cfg: Cfg, lib: Lib, _: Owner) -> dict[str, Any]:
+def create_collection(site_id: str, body: NewCollection, cfg: Cfg, lib: Lib, _: SiteUser) -> dict[str, Any]:
     with sites.site_db(cfg, site_id) as conn:
         placements = {c.id: c.placement for c in templates.site_library(conn, lib).all()}
         return collections.create(conn, body.preset, placements, body.name, body.path)
@@ -68,13 +68,15 @@ def get_collection(site_id: str, collection_id: str, cfg: Cfg) -> dict[str, Any]
 
 
 @router.patch("/sites/{site_id}/collections/{collection_id}")
-def update_collection(site_id: str, collection_id: str, body: CollectionChanges, cfg: Cfg, _: Owner) -> dict[str, Any]:
+def update_collection(
+    site_id: str, collection_id: str, body: CollectionChanges, cfg: Cfg, _: SiteUser
+) -> dict[str, Any]:
     with sites.site_db(cfg, site_id) as conn:
         return collections.update(conn, collection_id, body.model_dump(exclude_none=True))
 
 
 @router.delete("/sites/{site_id}/collections/{collection_id}", status_code=204)
-def delete_collection(site_id: str, collection_id: str, cfg: Cfg, _: Owner) -> None:
+def delete_collection(site_id: str, collection_id: str, cfg: Cfg, _: SiteUser) -> None:
     with sites.site_db(cfg, site_id) as conn:
         collections.delete(conn, collection_id)
 
@@ -86,9 +88,9 @@ def list_items(site_id: str, collection_id: str, cfg: Cfg) -> list[dict[str, Any
 
 
 @router.post("/sites/{site_id}/collections/{collection_id}/items", status_code=201)
-def create_item(site_id: str, collection_id: str, body: NewItem, cfg: Cfg) -> dict[str, Any]:
+def create_item(site_id: str, collection_id: str, body: NewItem, cfg: Cfg, user: SiteUser) -> dict[str, Any]:
     with sites.site_db(cfg, site_id) as conn:
-        return collections.create_item(conn, collection_id, body.values)
+        return collections.create_item(conn, collection_id, body.values, user.id)
 
 
 @router.get("/sites/{site_id}/items/{item_id}")

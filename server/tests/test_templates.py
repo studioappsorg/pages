@@ -4,6 +4,7 @@ import sqlite3
 import stat
 import zipfile
 
+from conftest import sign_in_as
 from fastapi.testclient import TestClient
 from PIL import Image
 
@@ -148,15 +149,8 @@ def test_bad_template_json_is_explained(client: TestClient) -> None:
 
 
 def test_only_owners_upload(client: TestClient, settings: Settings) -> None:
-    from studioapps.pages import auth
 
-    conn = sqlite3.connect(settings.main_database)
-    conn.row_factory = sqlite3.Row
-    auth.create_user(conn, "ed@example.com", "Ed", "editor password!", "user")
-    conn.commit()
-    client.cookies.clear()
-    r = client.post("/api/v1/auth/login", json={"email": "ed@example.com", "password": "editor password!"})
-    client.headers["X-CSRF-Token"] = r.json()["csrf"]
+    sign_in_as(client, settings, None)
     assert _upload(client, _zip())[0] == 403
 
 

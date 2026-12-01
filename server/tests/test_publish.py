@@ -3,6 +3,7 @@ import json
 import re
 from pathlib import Path
 
+from conftest import sign_in_as
 from fastapi.testclient import TestClient
 from pypdf import PdfWriter
 
@@ -170,15 +171,6 @@ def test_published_files_preview(client: TestClient, site_id: str) -> None:
 
 
 def test_only_owners_publish(client: TestClient, settings: Settings, site_id: str) -> None:
-    import sqlite3
 
-    from studioapps.pages import auth
-
-    conn = sqlite3.connect(settings.main_database)
-    conn.row_factory = sqlite3.Row
-    auth.create_user(conn, "ed@example.com", "Ed", "editor password!", "user")
-    conn.commit()
-    client.cookies.clear()
-    r = client.post("/api/v1/auth/login", json={"email": "ed@example.com", "password": "editor password!"})
-    client.headers["X-CSRF-Token"] = r.json()["csrf"]
+    sign_in_as(client, settings, "author", site_id)
     assert client.post(f"/api/v1/sites/{site_id}/publish").status_code == 403

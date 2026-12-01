@@ -9,11 +9,11 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 
 from .. import forms, mail, sites
-from ..auth import Owner, current_user
+from ..access import SiteUser, site_access
 from ..config import Settings
 from .deps import settings
 
-router = APIRouter(tags=["messages"], dependencies=[Depends(current_user)])
+router = APIRouter(tags=["messages"], dependencies=[Depends(site_access)])
 Cfg = Annotated[Settings, Depends(settings)]
 
 
@@ -60,7 +60,7 @@ def get_mail(site_id: str, cfg: Cfg) -> dict[str, Any]:
 
 
 @router.put("/sites/{site_id}/mail")
-def put_mail(site_id: str, body: Body, cfg: Cfg, _: Owner) -> dict[str, Any]:
+def put_mail(site_id: str, body: Body, cfg: Cfg, _: SiteUser) -> dict[str, Any]:
     with sites.site_db(cfg, site_id) as conn:
         try:
             return mail.save(conn, cfg.data_dir, body.value)
@@ -69,7 +69,7 @@ def put_mail(site_id: str, body: Body, cfg: Cfg, _: Owner) -> dict[str, Any]:
 
 
 @router.post("/sites/{site_id}/mail/test")
-def test_mail(site_id: str, cfg: Cfg, _: Owner) -> dict[str, Any]:
+def test_mail(site_id: str, cfg: Cfg, _: SiteUser) -> dict[str, Any]:
     """Send a test email to the site's address."""
     with sites.site_db(cfg, site_id) as conn:
         name = str(conn.execute("SELECT name FROM site").fetchone()["name"])

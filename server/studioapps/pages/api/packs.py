@@ -10,13 +10,14 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel
 
 from .. import packs, sites, templates
-from ..auth import Owner, current_user
+from ..access import SiteUser, site_access
+from ..auth import Owner
 from ..config import Settings
 from ..db import now, transaction
 from ..render.components import Library
 from .deps import library, settings
 
-router = APIRouter(tags=["packs"], dependencies=[Depends(current_user)])
+router = APIRouter(tags=["packs"], dependencies=[Depends(site_access)])
 Cfg = Annotated[Settings, Depends(settings)]
 Lib = Annotated[Library, Depends(library)]
 
@@ -109,7 +110,7 @@ class OnOff(BaseModel):
 
 
 @router.put("/sites/{site_id}/packs/{pack_id}")
-def set_site_pack(site_id: str, pack_id: str, body: OnOff, cfg: Cfg, lib: Lib, _: Owner) -> dict[str, Any]:
+def set_site_pack(site_id: str, pack_id: str, body: OnOff, cfg: Cfg, lib: Lib, _: SiteUser) -> dict[str, Any]:
     if pack_id not in lib.packs:
         raise HTTPException(404, "No such pack")
     data = _site_settings(cfg, site_id)

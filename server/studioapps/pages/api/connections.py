@@ -9,12 +9,12 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from .. import connections, sites
-from ..auth import Owner, current_user
+from ..access import SiteUser, site_access
 from ..config import Settings
 from ..db import now, transaction
 from .deps import settings
 
-router = APIRouter(tags=["connections"], dependencies=[Depends(current_user)])
+router = APIRouter(tags=["connections"], dependencies=[Depends(site_access)])
 Cfg = Annotated[Settings, Depends(settings)]
 
 REFRESH = ("off", "hourly", "daily")
@@ -33,19 +33,19 @@ def list_connections(site_id: str, cfg: Cfg) -> dict[str, Any]:
 
 
 @router.post("/sites/{site_id}/connections", status_code=201)
-def add_connection(site_id: str, body: Body, cfg: Cfg, _: Owner) -> dict[str, Any]:
+def add_connection(site_id: str, body: Body, cfg: Cfg, _: SiteUser) -> dict[str, Any]:
     with sites.site_db(cfg, site_id) as conn:
         return connections.save_connection(conn, cfg.data_dir, body.value).summary()
 
 
 @router.put("/sites/{site_id}/connections/{name}")
-def change_connection(site_id: str, name: str, body: Body, cfg: Cfg, _: Owner) -> dict[str, Any]:
+def change_connection(site_id: str, name: str, body: Body, cfg: Cfg, _: SiteUser) -> dict[str, Any]:
     with sites.site_db(cfg, site_id) as conn:
         return connections.save_connection(conn, cfg.data_dir, body.value, name=name).summary()
 
 
 @router.delete("/sites/{site_id}/connections/{name}", status_code=204)
-def remove_connection(site_id: str, name: str, cfg: Cfg, _: Owner) -> None:
+def remove_connection(site_id: str, name: str, cfg: Cfg, _: SiteUser) -> None:
     with sites.site_db(cfg, site_id) as conn:
         connections.delete_connection(conn, name)
 
@@ -56,7 +56,7 @@ class TryBody(BaseModel):
 
 
 @router.post("/sites/{site_id}/connections/{name}/try")
-def try_connection(site_id: str, name: str, body: TryBody, cfg: Cfg, _: Owner) -> dict[str, Any]:
+def try_connection(site_id: str, name: str, body: TryBody, cfg: Cfg, _: SiteUser) -> dict[str, Any]:
     """Make a call as a section would, and show the answer (the key never appears in it)."""
     with sites.site_db(cfg, site_id) as conn:
         try:
@@ -88,7 +88,7 @@ def _origin(value: Any) -> str:
 
 
 @router.put("/sites/{site_id}/connections-options")
-def set_options(site_id: str, body: Body, cfg: Cfg, _: Owner) -> dict[str, Any]:
+def set_options(site_id: str, body: Body, cfg: Cfg, _: SiteUser) -> dict[str, Any]:
     """Addresses sections' scripts may reach directly (public APIs), and how often the site
     republishes to refresh what it shows from APIs."""
     value = body.value if isinstance(body.value, dict) else {}

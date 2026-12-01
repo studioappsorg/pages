@@ -11,6 +11,7 @@ import anyio
 from fastapi import APIRouter, FastAPI
 
 from . import __version__, devsite, errors, own_sections, refresh, web
+from . import hooks as hooks_module
 from .api import auth as auth_api
 from .api import (
     builder,
@@ -19,10 +20,12 @@ from .api import (
     connections,
     domains,
     history,
+    hooks,
     integrations,
     media,
     messages,
     packs,
+    people,
     publishing,
     redirects,
     sites,
@@ -55,6 +58,8 @@ async def _refresher(settings: Settings, library: Library) -> None:
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
+    # Behind StudioHub other accounts' apps share the server: hooks can't reach its private addresses.
+    hooks_module.PRIVATE_OK = not settings.hub
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -107,6 +112,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         history,
         redirects,
         messages,
+        people,
+        hooks,
     ):
         v1.include_router(module.router)
     app.include_router(v1)

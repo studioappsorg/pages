@@ -1,12 +1,11 @@
 import io
 import json
-import sqlite3
 import zipfile
 from typing import Any
 
+from conftest import sign_in_as
 from fastapi.testclient import TestClient
 
-from studioapps.pages import auth
 from studioapps.pages.config import Settings
 from studioapps.pages.packs import brand_problems
 
@@ -216,13 +215,7 @@ def test_bad_packs_are_refused(client: TestClient) -> None:
 
 
 def test_only_owners_install_packs(client: TestClient, settings: Settings, site_id: str) -> None:
-    conn = sqlite3.connect(settings.main_database)
-    conn.row_factory = sqlite3.Row
-    auth.create_user(conn, "ed@example.com", "Ed", "editor password!", "user")
-    conn.commit()
-    client.cookies.clear()
-    r = client.post("/api/v1/auth/login", json={"email": "ed@example.com", "password": "editor password!"})
-    client.headers["X-CSRF-Token"] = r.json()["csrf"]
+    sign_in_as(client, settings, "editor", site_id)
     assert client.post("/api/v1/packs/upload", files={"file": ("p.zip", _pack(), "application/zip")}).status_code == 403
     assert client.put(f"/api/v1/sites/{site_id}/packs/x", json={"on": False}).status_code == 403
 

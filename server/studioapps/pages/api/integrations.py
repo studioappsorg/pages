@@ -8,11 +8,11 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from .. import integrations, sites
-from ..auth import Owner, current_user
+from ..access import SiteUser, site_access
 from ..config import Settings
 from .deps import settings
 
-router = APIRouter(tags=["integrations"], dependencies=[Depends(current_user)])
+router = APIRouter(tags=["integrations"], dependencies=[Depends(site_access)])
 Cfg = Annotated[Settings, Depends(settings)]
 
 
@@ -35,7 +35,7 @@ def get_integrations(site_id: str, cfg: Cfg) -> dict[str, Any]:
 
 
 @router.put("/sites/{site_id}/integrations/{app}")
-def put_integration(site_id: str, app: str, body: Connection, cfg: Cfg, _: Owner) -> dict[str, Any]:
+def put_integration(site_id: str, app: str, body: Connection, cfg: Cfg, _: SiteUser) -> dict[str, Any]:
     """Save the address and key, then check them straight away."""
     with sites.site_db(cfg, site_id) as conn:
         saved = integrations.save(conn, _app(app), body.url, body.key)
@@ -43,7 +43,7 @@ def put_integration(site_id: str, app: str, body: Connection, cfg: Cfg, _: Owner
 
 
 @router.post("/sites/{site_id}/integrations/{app}/check")
-def check_integration(site_id: str, app: str, cfg: Cfg, _: Owner) -> dict[str, Any]:
+def check_integration(site_id: str, app: str, cfg: Cfg, _: SiteUser) -> dict[str, Any]:
     with sites.site_db(cfg, site_id) as conn:
         return integrations.check(conn, _app(app))
 

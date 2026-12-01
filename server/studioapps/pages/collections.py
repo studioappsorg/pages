@@ -253,7 +253,7 @@ def _item(row: sqlite3.Row) -> dict[str, Any]:
         "id": row["id"], "collection_id": row["collection_id"], "slug": row["slug"],
         "values": json.loads(row["values"] or "{}"), "status": row["status"], "published_at": row["published_at"],
         "downloads": row["downloads"], "created_at": row["created_at"], "updated_at": row["updated_at"],
-        "hold": bool(row["hold"]), "live": bool(row["live_version"]),
+        "hold": bool(row["hold"]), "live": bool(row["live_version"]), "createdBy": row["created_by"],
     }  # fmt: skip
 
 
@@ -302,16 +302,18 @@ def _values(values: Any) -> str:
     return text
 
 
-def create_item(conn: sqlite3.Connection, collection_id: str, values: dict[str, Any]) -> dict[str, Any]:
+def create_item(
+    conn: sqlite3.Connection, collection_id: str, values: dict[str, Any], created_by: str | None = None
+) -> dict[str, Any]:
     get(conn, collection_id)
     title = str(values.get("title") or "Untitled")
     item_id = new_id("itm", 10)
     with transaction(conn):
         slug = _unique_item_slug(conn, collection_id, slugify(title), None)
         conn.execute(
-            'INSERT INTO items (id, collection_id, slug, "values", status, published_at, created_at, updated_at)'
-            " VALUES (?, ?, ?, ?, 'draft', NULL, ?, ?)",
-            (item_id, collection_id, slug, _values({"title": title, **values}), now(), now()),
+            'INSERT INTO items (id, collection_id, slug, "values", status, published_at, created_at, updated_at,'
+            " created_by) VALUES (?, ?, ?, ?, 'draft', NULL, ?, ?, ?)",
+            (item_id, collection_id, slug, _values({"title": title, **values}), now(), now(), created_by),
         )
     return get_item(conn, item_id)
 

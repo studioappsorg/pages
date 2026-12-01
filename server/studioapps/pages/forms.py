@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from . import mail
+from . import hooks, mail
 from .db import now
 from .ids import new_id
 
@@ -140,6 +140,10 @@ def handle(database: Path, data_root: Path, site_id: str, form: Mapping[str, str
             c = connect(database)
             try:
                 notify(c, data_root, str(outcome.stored), name)
+                row = c.execute("SELECT fields, page_path FROM messages WHERE id = ?", (outcome.stored,)).fetchone()
+                if row is not None:
+                    hooks.fire(c, "message", {"message": {"id": outcome.stored, "page": row["page_path"],
+                                                          "fields": json.loads(row["fields"])}})  # fmt: skip
             finally:
                 c.close()
 

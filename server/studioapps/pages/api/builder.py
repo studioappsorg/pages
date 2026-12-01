@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 
 from .. import own_sections, sites, templates
-from ..auth import current_user
+from ..access import site_access
 from ..builder import (
     BuilderError,
     Contract,
@@ -34,7 +34,7 @@ from ..render.page import SectionData, page_context, render_page, url_resolver
 from ..render.safety import check_css, clean_component_html
 from .deps import library, settings
 
-router = APIRouter(tags=["builder"], dependencies=[Depends(current_user)])
+router = APIRouter(tags=["builder"], dependencies=[Depends(site_access)])
 Cfg = Annotated[Settings, Depends(settings)]
 Lib = Annotated[Library, Depends(library)]
 

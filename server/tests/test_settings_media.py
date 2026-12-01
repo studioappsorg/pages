@@ -1,10 +1,9 @@
 import io
-import sqlite3
 
+from conftest import sign_in_as
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from studioapps.pages import auth
 from studioapps.pages.config import Settings
 
 
@@ -64,13 +63,7 @@ def test_trying_a_theme_in_the_preview_does_not_save_it(client: TestClient, site
 
 
 def test_only_owners_change_the_theme(client: TestClient, settings: Settings, site_id: str) -> None:
-    conn = sqlite3.connect(settings.main_database)
-    conn.row_factory = sqlite3.Row
-    auth.create_user(conn, "ed@example.com", "Ed", "editor password!", "user")
-    conn.commit()
-    client.cookies.clear()
-    r = client.post("/api/v1/auth/login", json={"email": "ed@example.com", "password": "editor password!"})
-    client.headers["X-CSRF-Token"] = r.json()["csrf"]
+    sign_in_as(client, settings, "editor", site_id)
     assert client.put(f"/api/v1/sites/{site_id}/theme", json={"value": {}}).status_code == 403
     assert client.put(f"/api/v1/sites/{site_id}/globals/schema", json={"value": []}).status_code == 403
     g = client.get(f"/api/v1/sites/{site_id}/globals").json()["globals"]

@@ -7,12 +7,12 @@ import mimetypes
 import re
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
 from .. import editing, sites, templates
-from ..auth import current_user
+from ..access import SiteUser, role_of, site_access
 from ..config import Settings
 from ..integrations import frame_origins
 from ..render.components import Component, Library, sample_values, variation_defaults
@@ -20,7 +20,7 @@ from ..render.page import SectionData, SiteData, render_page
 from ..render.theme import normalise_theme
 from .deps import library, settings
 
-router = APIRouter(tags=["sites"], dependencies=[Depends(current_user)])
+router = APIRouter(tags=["sites"], dependencies=[Depends(site_access)])
 Cfg = Annotated[Settings, Depends(settings)]
 Lib = Annotated[Library, Depends(library)]
 
@@ -69,15 +69,18 @@ def _variant(component: Component, variant: str | None) -> str | None:
 
 
 @router.get("/sites")
-def list_sites(cfg: Cfg) -> list[dict[str, Any]]:
-    return sites.list_sites(cfg)
+def list_sites(cfg: Cfg, user: SiteUser) -> list[dict[str, Any]]:
+    return sites.list_sites(cfg, None if user.is_owner else user.id)
 
 
 @router.get("/sites/{site_id}")
-def get_site(site_id: str, cfg: Cfg) -> dict[str, Any]:
+def get_site(site_id: str, cfg: Cfg, request: Request) -> dict[str, Any]:
     site = sites.get_site(cfg, site_id)
     data = sites.load_site(cfg, site_id)
-    return site | {"theme": data.theme, "globals": data.globals, "preview_base": f"{cfg.base_path}/site/{site_id}"}
+    return site | {
+        "theme": data.theme, "globals": data.globals, "preview_base": f"{cfg.base_path}/site/{site_id}",
+        "role": role_of(request),
+    }  # fmt: skip
 
 
 @router.get("/sites/{site_id}/assets")

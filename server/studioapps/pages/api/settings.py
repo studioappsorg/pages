@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
 from .. import sites
-from ..auth import Owner, current_user
+from ..access import SiteUser, site_access
 from ..config import Settings
 from ..db import now, transaction
 from ..render.brand import PRESETS
@@ -17,7 +17,7 @@ from ..render.theme import FONT_CHOICES, brand_report, normalise_theme
 from ..site_settings import normalise_globals, normalise_schema
 from .deps import settings
 
-router = APIRouter(tags=["settings"], dependencies=[Depends(current_user)])
+router = APIRouter(tags=["settings"], dependencies=[Depends(site_access)])
 Cfg = Annotated[Settings, Depends(settings)]
 
 
@@ -41,7 +41,7 @@ def get_theme(site_id: str, cfg: Cfg) -> dict[str, Any]:
 
 
 @router.put("/sites/{site_id}/theme")
-def put_theme(site_id: str, body: Body, cfg: Cfg, _: Owner) -> dict[str, Any]:
+def put_theme(site_id: str, body: Body, cfg: Cfg, _: SiteUser) -> dict[str, Any]:
     theme = normalise_theme(body.value)
     with sites.site_db(cfg, site_id) as conn, transaction(conn):
         conn.execute("UPDATE site SET theme = ?, updated_at = ?", (json.dumps(theme), now()))
@@ -80,7 +80,7 @@ def put_globals(site_id: str, body: Body, cfg: Cfg) -> dict[str, Any]:
 
 
 @router.put("/sites/{site_id}/globals/schema")
-def put_schema(site_id: str, body: Body, cfg: Cfg, _: Owner) -> dict[str, Any]:
+def put_schema(site_id: str, body: Body, cfg: Cfg, _: SiteUser) -> dict[str, Any]:
     schema = normalise_schema(body.value)
     data = _read(cfg, site_id)
     settings_json = data["settings"] | {"globals_schema": schema}

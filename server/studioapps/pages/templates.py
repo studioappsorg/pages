@@ -618,6 +618,13 @@ def site_components(conn: sqlite3.Connection) -> list[Component]:
     return out
 
 
+def site_packs(conn: sqlite3.Connection, core: Library) -> list[Any]:
+    """The section packs the site hasn't turned off."""
+    row = conn.execute("SELECT settings FROM site").fetchone()
+    off = set(json.loads((row[0] if row else None) or "{}").get("packs_off") or [])
+    return [p for pid, p in (core.packs or {}).items() if pid not in off]
+
+
 def site_library(conn: sqlite3.Connection, core: Library) -> Library:
     """The components a site can use: the core library, the section packs it hasn't turned off,
     and the components its templates brought."""

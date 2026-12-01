@@ -103,9 +103,22 @@ def test_people_come_from_the_gateway(gateway: TestClient, hub_settings: Setting
     assert ok.status_code == 200
     assert gateway.post("/pages/api/v1/auth/login", json={}, headers=person()).status_code == 409
 
-    # Roles are the hub's: a user can't do an owner's things.
+    # Roles are the hub's: a user sees only the sites they're given, and can't do an owner's things.
     user = person(user="usr_hub3", role="user") | {"X-CSRF-Token": "hubcsrf"}
+    assert gateway.get("/pages/api/v1/sites", headers=user).json() == []
+    assert gateway.put(f"/pages/api/v1/sites/{site}/publishing", json=body, headers=user).status_code == 404
+    owner = person() | {"X-CSRF-Token": "hubcsrf"}
+    them = next(
+        p for p in gateway.get("/pages/api/v1/people", headers=owner).json() if p["email"].startswith("usr_hub3")
+    )
+    assert them["fromHub"] and them["role"] == "user"
+    r = gateway.put(f"/pages/api/v1/sites/{site}/members/{them['id']}", json={"role": "editor"}, headers=owner)
+    assert r.status_code == 200, r.text
+    assert [s["role"] for s in gateway.get("/pages/api/v1/sites", headers=user).json()] == ["editor"]
     assert gateway.put(f"/pages/api/v1/sites/{site}/publishing", json=body, headers=user).status_code == 403
+    # People and their roles are the hub's to change.
+    new = {"email": "x@example.com", "password": "a long password!"}
+    assert gateway.post("/pages/api/v1/people", json=new, headers=owner).status_code == 409
     # No account named: nothing.
     assert gateway.get("/pages/api/v1/sites", headers={"X-Studio-User": "x"}).status_code == 404
     assert gateway.get("/pages/api/v1/sites", headers=person("../etc")).status_code == 404

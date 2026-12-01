@@ -118,6 +118,9 @@ def checkpoint(conn: sqlite3.Connection, kind: str, target: str, user: str = "")
         if datetime.now(UTC) - when < EVERY:
             return
     keep(conn, kind, target, "edited", user)
+    from . import hooks
+
+    hooks.fire(conn, "saved", {"what": "post" if kind == "item" else "page", "id": target, "by": user})
 
 
 def _prune(conn: sqlite3.Connection, kind: str, target: str) -> None:

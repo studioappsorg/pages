@@ -6,13 +6,13 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from ..auth import current_user
+from ..access import site_access
 from ..render.components import Library
 from ..render.elements import icon_svg, icons
 from ..render.scripts import library_summaries
 from .deps import library
 
-router = APIRouter(tags=["components"], dependencies=[Depends(current_user)])
+router = APIRouter(tags=["components"], dependencies=[Depends(site_access)])
 Lib = Annotated[Library, Depends(library)]
 
 
