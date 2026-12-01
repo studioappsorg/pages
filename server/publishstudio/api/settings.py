@@ -1,4 +1,4 @@
-"""Site settings: the theme (owners), site-wide values and navigation, and the owner's own values."""
+"""Site settings: the brand (theme; owners), site-wide values and navigation, and the owner's own values."""
 
 from __future__ import annotations
 
@@ -12,7 +12,8 @@ from .. import sites
 from ..auth import Owner, current_user
 from ..config import Settings
 from ..db import now, transaction
-from ..render.theme import FONT_CHOICES, normalise_theme
+from ..render.brand import PRESETS
+from ..render.theme import FONT_CHOICES, brand_report, normalise_theme
 from ..site_settings import normalise_globals, normalise_schema
 from .deps import settings
 
@@ -30,9 +31,13 @@ def _read(cfg: Settings, site_id: str) -> dict[str, Any]:
     return {k: json.loads(row[k] or "{}") for k in ("theme", "globals", "settings")}
 
 
+def _theme_answer(theme: dict[str, Any]) -> dict[str, Any]:
+    return {"theme": theme, "fonts": list(FONT_CHOICES), "presets": list(PRESETS), **brand_report(theme)}
+
+
 @router.get("/sites/{site_id}/theme")
 def get_theme(site_id: str, cfg: Cfg) -> dict[str, Any]:
-    return {"theme": normalise_theme(_read(cfg, site_id)["theme"]), "fonts": list(FONT_CHOICES)}
+    return _theme_answer(normalise_theme(_read(cfg, site_id)["theme"]))
 
 
 @router.put("/sites/{site_id}/theme")
@@ -40,7 +45,15 @@ def put_theme(site_id: str, body: Body, cfg: Cfg, _: Owner) -> dict[str, Any]:
     theme = normalise_theme(body.value)
     with sites.site_db(cfg, site_id) as conn, transaction(conn):
         conn.execute("UPDATE site SET theme = ?, updated_at = ?", (json.dumps(theme), now()))
-    return {"theme": theme, "fonts": list(FONT_CHOICES)}
+    return _theme_answer(theme)
+
+
+@router.post("/sites/{site_id}/theme/check")
+def check_theme(site_id: str, body: Body, cfg: Cfg) -> dict[str, Any]:
+    """A brand being edited, not saved: its colours in both modes (dark made from light unless
+    adjusted) and the contrast checks that fail, with fixes."""
+    _read(cfg, site_id)  # the site exists
+    return _theme_answer(normalise_theme(body.value))
 
 
 @router.get("/sites/{site_id}/globals")

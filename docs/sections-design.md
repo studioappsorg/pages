@@ -158,7 +158,7 @@ main way to build. *To decide: see question 1.*
 
 | Version | Delivers |
 |---|---|
-| 0.11 | **Brand:** Settings → Brand with live preview; logo (main, dark, mark) used through `{{brand.logo}}`; four colours in, the rest worked out; dark set generated with OKLCH and contrast-checked, adjustable; second accent; button style; presets; visitors' light/dark switch |
+| 0.11 ✓ | **Brand:** Settings → Brand with live preview; logo (main, dark, mark) used through `{{brand.logo}}`; four colours in, the rest worked out; dark set generated with OKLCH and contrast-checked, adjustable; second accent; button style; presets; visitors' light/dark switch |
 | 0.12 | **Types and variations:** the folder format; the 22 components become types, with today's variants becoming variations; variation picker with thumbnails; switching keeps content; extra fields |
 | 0.13 | **Elements:** buttons, image, logo, menu, form, signup, list, icon as `{{> element}}`; core variations rewritten to use them; three or four new variations for Hero, Call to action and Footer |
 | 0.14 | **Library and packs:** Library screen; pack upload with the brand rule check; versions and *Update*; templates carry sections in the same layout; export a type or variation as a pack |

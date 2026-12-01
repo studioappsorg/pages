@@ -61,7 +61,7 @@ img, video { max-width: 100%; height: auto; display: block; }
 
 .ps-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5em;
-  padding: 0.8em 1.35em; border-radius: calc(var(--ps-radius) * 0.75);
+  padding: 0.8em 1.35em; border-radius: var(--ps-button-radius, calc(var(--ps-radius) * 0.75));
   font-weight: 600; font-size: var(--ps-step--1); letter-spacing: 0.01em; line-height: 1.2;
   text-decoration: none; border: 1px solid transparent;
   transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
@@ -92,3 +92,22 @@ button.ps-btn { font-family: inherit; cursor: pointer; }
   transform: translateY(calc(-100% - 2rem));
 }
 .ps-skip:focus { transform: none; }
+
+/* Brand logo: the version for dark backgrounds replaces the main one in dark mode. */
+.ps-logo { display: inline-block; height: 2rem; width: auto; vertical-align: middle; }
+.ps-logo--dark { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .ps-logo--has-dark { display: none; }
+  :root:not([data-theme='light']) .ps-logo--dark { display: inline-block; }
+}
+:root[data-theme='dark'] .ps-logo--has-dark { display: none; }
+:root[data-theme='dark'] .ps-logo--dark { display: inline-block; }
+
+/* The visitors' light/dark switch (shown by its script, so it's absent without JavaScript). */
+.ps-mode {
+  display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; padding: 0;
+  border: 1px solid var(--ps-border); border-radius: 999px; background: transparent; color: var(--ps-text);
+  font: inherit; font-size: 1rem; line-height: 1; cursor: pointer;
+}
+.ps-mode:hover { border-color: var(--ps-text); }
+.ps-mode[hidden] { display: none; }

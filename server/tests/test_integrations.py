@@ -212,7 +212,7 @@ def test_form_and_signup_on_the_published_site(
     _connect(client, site_id, "formstudio", "")
     client.post(f"/api/v1/sites/{site_id}/publish")
     page = (settings.sites_dir / site_id / "public" / "about" / "index.html").read_text()
-    assert "<iframe" not in page and "Choose a FormStudio form" not in page and "addEventListener" not in page
+    assert "<iframe" not in page and "Choose a FormStudio form" not in page and "addEventListener('message'" not in page
     preview = client.get(f"/api/v1/sites/{site_id}/preview/{about['id']}")
     assert "Choose a FormStudio form for this section." in preview.text
     assert "frame-src" not in preview.headers["Content-Security-Policy"]

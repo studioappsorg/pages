@@ -1,4 +1,5 @@
-from publishstudio.render.theme import on_color, theme_css
+from publishstudio.render.brand import on_color
+from publishstudio.render.theme import theme_css
 
 
 def test_theme_tokens_become_variables() -> None:

@@ -19,7 +19,7 @@ from .fields import prepare, safe_url
 from .items import CollectionData, ItemData, groups, list_values, prepare_item, sample_item
 from .placeholders import Markup, render
 from .safety import clean_output, resolve_css_urls
-from .theme import theme_css
+from .theme import logo, mode_switch, theme_css
 
 _BASE_CSS = resources.files("publishstudio.render").joinpath("base.css").read_text(encoding="utf-8")
 
@@ -251,6 +251,23 @@ _FRAME_SCRIPT = (
 
 # The Command section's Copy button: hidden until this runs, so without JavaScript (or without the
 # clipboard) the command is simply there to select. The change is announced to screen readers.
+# The visitors' light/dark switch. The head part applies a remembered choice before anything is
+# drawn (so there's no flash of the other mode); the body part shows the switch and handles it.
+# The switch keeps one label with aria-pressed, and only its symbol changes.
+_MODE_HEAD = (
+    "<script>try{var m=localStorage.getItem('ps-mode');"
+    "if(m==='dark'||m==='light')document.documentElement.dataset.theme=m}catch(e){}</script>"
+)
+_MODE_SCRIPT = (
+    "<script>(function(){var r=document.documentElement,q=matchMedia('(prefers-color-scheme: dark)'),"
+    "bs=document.querySelectorAll('[data-ps-mode]');function dark(){return (r.dataset.theme||(q.matches?'dark':'light'))==='dark'}"
+    "function show(){bs.forEach(function(b){var d=dark();b.setAttribute('aria-pressed',String(d));"
+    "b.textContent=d?'\u2600':'\u263e'})}"
+    "bs.forEach(function(b){b.hidden=false;b.addEventListener('click',function(){var n=dark()?'light':'dark';"
+    "r.dataset.theme=n;try{localStorage.setItem('ps-mode',n)}catch(e){}show()})});"
+    "q.addEventListener&&q.addEventListener('change',show);show()})();</script>"
+)
+
 _COPY_SCRIPT = (
     "<script>document.querySelectorAll('[data-ps-copy]').forEach(function(b){if(!navigator.clipboard)return;"
     "b.hidden=false;b.addEventListener('click',function(){var box=b.closest('[data-ps-code]'),"
@@ -295,11 +312,23 @@ def _responsive_images(markup: str, media: Mapping[str, Mapping[str, Any]], reso
     return _IMG.sub(fix, markup)
 
 
+def _brand(site: SiteData, resolve: Any) -> dict[str, Any]:
+    """`{{brand.logo}}`, `{{brand.logoDark}}`, `{{brand.mark}}` and `{{brand.modeSwitch}}` for sections."""
+    files = logo(site.theme)
+    return {
+        "name": site.name,
+        "logo": resolve(files["main"]) if "main" in files else "",
+        "logoDark": resolve(files["dark"]) if "dark" in files and "main" in files else "",
+        "mark": resolve(files["mark"]) if "mark" in files else "",
+        "modeSwitch": mode_switch(site.theme),
+    }
+
+
 def _favicon(name: str, accent: str) -> str:
     """Until a site has its own icon: the first letter of its name on the accent colour."""
     from urllib.parse import quote
 
-    from .theme import on_color
+    from .brand import on_color
 
     letter = html.escape((name.strip()[:1] or "•").upper())
     colour = accent if re.fullmatch(r"#[0-9A-Fa-f]{6}", accent) else "#A34D26"
@@ -381,6 +410,7 @@ def page_context(
     shared = {
         "globals": {**site.globals, **custom},
         "site": {"name": site.name},
+        "brand": _brand(site, resolve),
         "page": {"title": page.title, "slug": page.slug},
         "nav": nav,
         "home": resolve("/"),
@@ -456,6 +486,7 @@ def _assemble(
         if c.feed
     )
     accent = str((site.theme.get("colors") or {}).get("light", {}).get("accent", "#A34D26"))
+    mark = logo(site.theme).get("mark", "")
     share = _share_tags(site, page, item_values, publish, page_title, description)
     head = [
         '<meta charset="utf-8">',
@@ -464,7 +495,8 @@ def _assemble(
         f'<meta name="description" content="{html.escape(description)}">' if description else "",
         '<meta name="robots" content="noindex">' if page.seo.get("noindex") else "",
         f'<meta name="theme-color" content="{html.escape(accent)}">',
-        _favicon(site.name, accent),
+        f'<link rel="icon" href="{html.escape(resolve(mark))}">' if mark else _favicon(site.name, accent),
+        _MODE_HEAD if publish and mode_switch(site.theme) else "",
         share,
         feeds,
         f"<style>\n{_BASE_CSS}\n{theme_css(site.theme, theme_resolve or resolve)}\n{component_css}\n"
@@ -482,6 +514,8 @@ def _assemble(
     ]
     if any("data-ps-frame=" in part for part in main):
         body.append(_FRAME_SCRIPT)
+    if publish and any("data-ps-mode" in part for part in (*header, *main, *footer)):
+        body.append(_MODE_SCRIPT)
     if any("data-ps-copy=" in part for part in main):
         body.append(_COPY_SCRIPT)
     return (

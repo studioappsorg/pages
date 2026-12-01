@@ -1,8 +1,9 @@
-"""Theme tokens → CSS custom properties.
+"""Theme tokens → CSS custom properties. In the editor this is the site's **brand**.
 
-A theme is a handful of design tokens (colours for light and dark, two fonts, a corner radius,
-a page width and a spacing scale). Components only ever use the variables made here, which is
-why any component looks right in any template, in either mode.
+A brand is a handful of design tokens: the logo, colours (chosen for light; dark made from them
+unless adjusted), two fonts, a corner radius, a button style, a page width and a spacing scale.
+Components only ever use the variables made here, which is why any component looks right in any
+template, in either mode.
 
 Every token is checked against a strict pattern before it reaches the stylesheet, so a theme from
 a shared template can't smuggle anything else into the CSS.
@@ -14,21 +15,30 @@ import re
 from collections.abc import Callable, Mapping
 from typing import Any
 
+from . import brand
+
 _HEX = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
 _LENGTH = re.compile(r"^(?:0|\d{1,4}(?:\.\d{1,3})?(?:px|rem|em|ch|%))$")
 _FONT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 \-]{0,40}$")
 
-COLOR_NAMES = ("bg", "text", "accent", "muted", "surface", "border", "accent-text", "on-accent")
+COLOR_NAMES = brand.ALL
+_LOGO = re.compile(r"^(?:media|assets)/[A-Za-z0-9][A-Za-z0-9._/-]{0,200}\.(?:webp|png|jpe?g|avif|gif|svg)$")
+LOGO_ROLES = ("main", "dark", "mark")
+BUTTONS = {"rounded": "calc(var(--ps-radius) * 0.75)", "pill": "999px", "square": "0px"}
 
 DEFAULT_THEME: dict[str, Any] = {
     "colors": {
-        "light": {"bg": "#F4EFE6", "text": "#1E2430", "accent": "#A34D26", "muted": "#5F6673"},
-        "dark": {"bg": "#141B2D", "text": "#E8E6E1", "accent": "#E08A5F", "muted": "#A3ABBA"},
+        "light": {"bg": "#F4EFE6", "text": "#1E2430", "accent": "#A34D26"},
+        "dark": {},
     },
+    "darkMode": "auto",
     "fonts": {"heading": "Fraunces", "body": "Inter"},
     "radius": "12px",
+    "buttons": "rounded",
     "maxWidth": "1120px",
     "spacing": "comfortable",
+    "logo": {},
+    "modeSwitch": True,
 }
 
 # Fallbacks so a site looks composed before (or without) any web font loading.
@@ -53,8 +63,9 @@ def _font_stack(name: Any, fallback: str) -> str:
     return f'"{name}", {stack}'
 
 
-def _colors(values: Any, defaults: Mapping[str, str]) -> dict[str, str]:
-    out = dict(defaults)
+def _colors(values: Any) -> dict[str, str]:
+    """The valid colours in `values` (hex only, known names only)."""
+    out: dict[str, str] = {}
     if isinstance(values, Mapping):
         for name in COLOR_NAMES:
             value = values.get(name)
@@ -63,38 +74,47 @@ def _colors(values: Any, defaults: Mapping[str, str]) -> dict[str, str]:
     return out
 
 
-def _luminance(hex_color: str) -> float:
-    h = hex_color.lstrip("#")
-    if len(h) == 3:
-        h = "".join(c * 2 for c in h)
-    channels = []
-    for i in (0, 2, 4):
-        c = int(h[i : i + 2], 16) / 255
-        channels.append(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4)
-    r, g, b = channels
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+def dark_mode(theme: Mapping[str, Any]) -> str:
+    """ "auto" (dark made from light) or "custom" (adjusted by hand). Themes from before 0.11 with
+    their own dark colours are "custom", so they look exactly as they did."""
+    mode = theme.get("darkMode")
+    if mode in ("auto", "custom"):
+        return str(mode)
+    colors = theme.get("colors") if isinstance(theme.get("colors"), Mapping) else {}
+    return "custom" if isinstance(colors, Mapping) and _colors(colors.get("dark")) else "auto"
 
 
-def on_color(background: str) -> str:
-    """White or near-black text, whichever reads better on `background` (WCAG contrast)."""
-    lum = _luminance(background)
-    white = 1.05 / (lum + 0.05)
-    dark = (lum + 0.05) / (_luminance("#14161c") + 0.05)
-    return "#ffffff" if white >= dark else "#14161c"
+def color_sets(theme: Mapping[str, Any] | None) -> dict[str, dict[str, str]]:
+    """The chosen and the complete colours for both modes:
+    `{"light": chosen, "dark": chosen, "lightAll": every colour, "darkAll": every colour}`."""
+    theme = theme or {}
+    colors = theme.get("colors") if isinstance(theme.get("colors"), Mapping) else {}
+    assert isinstance(colors, Mapping)
+    light = {**DEFAULT_THEME["colors"]["light"], **_colors(colors.get("light"))}
+    made = brand.dark_from(light)
+    dark = {**made, **_colors(colors.get("dark"))} if dark_mode(theme) == "custom" else made
+    return {"light": light, "dark": dark, "lightAll": brand.complete(light), "darkAll": brand.complete(dark)}
 
 
 def _color_vars(colors: Mapping[str, str]) -> str:
-    lines = [f"--ps-{name}: {colors[name]};" for name in ("bg", "text", "accent", "muted") if name in colors]
-    # Derived colours, unless the theme sets them itself.
-    derived = {
-        "surface": "color-mix(in oklab, var(--ps-bg), var(--ps-text) 5%)",
-        "border": "color-mix(in oklab, var(--ps-bg), var(--ps-text) 14%)",
-        "accent-text": "color-mix(in oklab, var(--ps-accent), var(--ps-text) 20%)",
-        "on-accent": on_color(colors["accent"]),
-    }
-    for name, fallback in derived.items():
-        lines.append(f"--ps-{name}: {colors.get(name, fallback)};")
-    return " ".join(lines)
+    return " ".join(f"--ps-{name}: {colors[name]};" for name in COLOR_NAMES if name in colors)
+
+
+def logo(theme: Mapping[str, Any] | None) -> dict[str, str]:
+    """The brand's logo files (main, dark, mark), checked."""
+    value = (theme or {}).get("logo")
+    out: dict[str, str] = {}
+    if isinstance(value, Mapping):
+        for role in LOGO_ROLES:
+            path = value.get(role)
+            if isinstance(path, str) and _LOGO.match(path) and ".." not in path:
+                out[role] = path
+    return out
+
+
+def mode_switch(theme: Mapping[str, Any] | None) -> bool:
+    value = (theme or {}).get("modeSwitch")
+    return value if isinstance(value, bool) else True
 
 
 def font_files(value: Any) -> list[dict[str, str]]:
@@ -122,10 +142,9 @@ def _font_faces(files: list[dict[str, str]], resolve: Callable[[str], str]) -> s
 def theme_css(theme: Mapping[str, Any] | None, resolve: Callable[[str], str] = lambda u: u) -> str:
     """The stylesheet block that defines a theme's variables for light and dark (and its fonts)."""
     theme = theme or {}
-    colors = theme.get("colors") if isinstance(theme.get("colors"), Mapping) else {}
-    assert isinstance(colors, Mapping)
-    light = _colors(colors.get("light"), DEFAULT_THEME["colors"]["light"])
-    dark = _colors(colors.get("dark"), DEFAULT_THEME["colors"]["dark"])
+    sets = color_sets(theme)
+    light, dark = sets["lightAll"], sets["darkAll"]
+    buttons = BUTTONS.get(str(theme.get("buttons", "")), BUTTONS["rounded"])
     fonts = theme.get("fonts") if isinstance(theme.get("fonts"), Mapping) else {}
     assert isinstance(fonts, Mapping)
     radius = theme.get("radius") if _LENGTH.match(str(theme.get("radius", ""))) else DEFAULT_THEME["radius"]
@@ -134,7 +153,8 @@ def theme_css(theme: Mapping[str, Any] | None, resolve: Callable[[str], str] = l
     common = (
         f"--ps-font-heading: {_font_stack(fonts.get('heading'), _SANS)}; "
         f"--ps-font-body: {_font_stack(fonts.get('body'), _SANS)}; "
-        f"--ps-radius: {radius}; --ps-max-width: {width}; --ps-space-scale: {scale};"
+        f"--ps-radius: {radius}; --ps-button-radius: {buttons}; --ps-max-width: {width}; "
+        f"--ps-space-scale: {scale};"
     )
     return _font_faces(font_files(theme.get("fontFiles")), resolve) + (
         f":root {{ {common} {_color_vars(light)} color-scheme: light; }}\n"
@@ -156,7 +176,11 @@ def normalise_theme(theme: Any) -> dict[str, Any]:
     theme = theme if isinstance(theme, Mapping) else {}
     colors_in = theme.get("colors") if isinstance(theme.get("colors"), Mapping) else {}
     assert isinstance(colors_in, Mapping)
-    colors = {mode: _colors(colors_in.get(mode), DEFAULT_THEME["colors"][mode]) for mode in ("light", "dark")}
+    mode = dark_mode(theme)
+    colors = {
+        "light": {**DEFAULT_THEME["colors"]["light"], **_colors(colors_in.get("light"))},
+        "dark": _colors(colors_in.get("dark")) if mode == "custom" else {},
+    }
     fonts_in = theme.get("fonts") if isinstance(theme.get("fonts"), Mapping) else {}
     assert isinstance(fonts_in, Mapping)
     fonts = {
@@ -167,11 +191,28 @@ def normalise_theme(theme: Any) -> dict[str, Any]:
     radius = str(theme.get("radius", ""))
     width = str(theme.get("maxWidth", ""))
     spacing = str(theme.get("spacing", ""))
+    buttons = str(theme.get("buttons", ""))
     return {
         "colors": colors,
+        "darkMode": mode,
         "fonts": fonts,
         "radius": radius if _LENGTH.match(radius) else DEFAULT_THEME["radius"],
+        "buttons": buttons if buttons in BUTTONS else DEFAULT_THEME["buttons"],
         "maxWidth": width if _LENGTH.match(width) else DEFAULT_THEME["maxWidth"],
         "spacing": spacing if spacing in _SPACING else DEFAULT_THEME["spacing"],
         "fontFiles": font_files(theme.get("fontFiles")),
+        "logo": logo(theme),
+        "modeSwitch": mode_switch(theme),
+    }
+
+
+def brand_report(theme: Mapping[str, Any]) -> dict[str, Any]:
+    """For the Brand screen: every colour in both modes, and the contrast checks that fail, with fixes."""
+    sets = color_sets(theme)
+    return {
+        "colors": {"light": sets["lightAll"], "dark": sets["darkAll"]},
+        "contrast": {
+            "light": brand.contrast_report(sets["lightAll"], sets["light"]),
+            "dark": brand.contrast_report(sets["darkAll"], sets["dark"]),
+        },
     }

@@ -187,11 +187,42 @@ export interface Asset {
 
 export interface Theme {
   colors: { light: Record<string, string>; dark: Record<string, string> };
+  /** "auto": the dark colours are made from the light ones. "custom": some are adjusted by hand. */
+  darkMode?: 'auto' | 'custom';
   fonts: { heading: string; body: string };
   radius: string;
+  buttons?: 'rounded' | 'pill' | 'square';
   maxWidth: string;
   spacing: 'compact' | 'comfortable' | 'airy';
   fontFiles?: { family: string; file: string; weight: string; style: string }[];
+  logo?: { main?: string; dark?: string; mark?: string };
+  modeSwitch?: boolean;
+}
+
+export interface BrandPreset {
+  id: string;
+  name: string;
+  colors: Record<string, string>;
+  fonts: { heading: string; body: string };
+  radius: string;
+  buttons: 'rounded' | 'pill' | 'square';
+}
+
+export interface ContrastProblem {
+  check: string;
+  ratio: number;
+  needs: number;
+  color: string;
+  suggestion: string;
+}
+
+export interface BrandAnswer {
+  theme: Theme;
+  fonts: string[];
+  presets: BrandPreset[];
+  /** Every colour in each mode, chosen and worked out. */
+  colors: { light: Record<string, string>; dark: Record<string, string> };
+  contrast: { light: ContrastProblem[]; dark: ContrastProblem[] };
 }
 
 export interface TemplateSummary {
@@ -421,9 +452,9 @@ export const api = {
                 theme?: Theme) =>
     send<string>('POST', `/sites/${enc(site)}/preview`, { page, sections, theme }),
 
-  theme: (site: string) => get<{ theme: Theme; fonts: string[] }>(`/sites/${enc(site)}/theme`),
-  saveTheme: (site: string, theme: Theme) =>
-    send<{ theme: Theme; fonts: string[] }>('PUT', `/sites/${enc(site)}/theme`, { value: theme }),
+  theme: (site: string) => get<BrandAnswer>(`/sites/${enc(site)}/theme`),
+  saveTheme: (site: string, theme: Theme) => send<BrandAnswer>('PUT', `/sites/${enc(site)}/theme`, { value: theme }),
+  checkTheme: (site: string, theme: Theme) => send<BrandAnswer>('POST', `/sites/${enc(site)}/theme/check`, { value: theme }),
   globals: (site: string) => get<{ globals: Globals; schema: CustomField[] }>(`/sites/${enc(site)}/globals`),
   saveGlobals: (site: string, globals: Globals) =>
     send<{ globals: Globals; schema: CustomField[] }>('PUT', `/sites/${enc(site)}/globals`, { value: globals }),

@@ -33,7 +33,7 @@ from .ids import new_id
 from .render.components import COMPONENT_ID, VERSION, Component, ComponentError, Library, parse_component
 from .render.fields import render_markdown, safe_url
 from .render.safety import check_css, clean_component_html
-from .render.theme import normalise_theme
+from .render.theme import color_sets, normalise_theme
 from .site_settings import normalise_globals, normalise_schema
 
 FORMAT = "studiosite/1"
@@ -707,7 +707,7 @@ def import_pages(
 
 def _screenshot(name: str, theme: dict[str, Any]) -> bytes:
     """A simple card for an exported template (replace it with a real screenshot if you like)."""
-    colors = theme["colors"]["light"]
+    colors = color_sets(theme)["lightAll"]
     image = Image.new("RGB", (1200, 900), colors["bg"])
     draw = ImageDraw.Draw(image)
     draw.rectangle([0, 0, 1200, 90], fill=colors["text"])
@@ -780,6 +780,8 @@ def export_site(
             return f"assets/{match.group(0)}"
 
         return _MEDIA_REF.sub(move, text)
+
+    theme = portable(theme)  # the brand's logo files travel with the template
 
     used: set[str] = set()
     out_pages = []

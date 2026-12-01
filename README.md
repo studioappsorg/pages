@@ -10,8 +10,8 @@ everything you need and nothing you don't.
 
 The full design is in [docs/design.md](docs/design.md).
 
-> **Status: 0.10.0** — sign-in, the section editor and the visual editor (GrapesJS core, page by page),
-> media, themes, site settings, templates (which carry collections, site values and visually designed pages), collections with RSS, static publishing with a Lighthouse and accessibility
+> **Status: 0.11.0** — sign-in, the section editor and the visual editor (GrapesJS core, page by page),
+> media, the brand (logo, colours with dark mode made for you, a light/dark switch for visitors), site settings, templates (which carry collections, site values and visually designed pages), collections with RSS, static publishing with a Lighthouse and accessibility
 > check in CI, FormStudio forms and MailStudio signups, the installer, Docker image, sites on their own
 > domains, backups and StudioHub support. The *Product site* starter has every page a product needs.
 > 1.0 adds a third starter and the docs. See the iterations table in the design doc.

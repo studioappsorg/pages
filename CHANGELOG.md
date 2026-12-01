@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.11.0 — 1 December 2026
+
+The brand: the first level of designing a site top-down (Brand → Sections → Pages, see
+[docs/sections-design.md](docs/sections-design.md)).
+
+- **Settings → Brand** (was Theme), with a live preview in light and dark:
+  - **Logo:** a main logo, a version for dark backgrounds and a small square mark. The menu shows the logo
+    instead of the site name, switching to the dark version in dark mode, and the mark is the browser tab icon.
+    A menu section's own logo still wins.
+  - **Colours:** choose the background, text, accent and an optional second accent. Quiet text, panels, lines,
+    link colour and button text are worked out (and can be fine-tuned).
+  - **Dark mode made for you:** the dark colours are made from yours (same hues, turned for a dark background,
+    in OKLCH) and checked for contrast. *Adjust* lets you change any of them while the rest stay made.
+  - **Contrast checks:** anything that wouldn't read well, in either mode, is listed with its ratio and a
+    one-click fix that keeps the colour's hue.
+  - **Ready-made brands:** six presets (colours, fonts, corners, buttons). Your logo stays.
+  - **Buttons:** rounded, pill or square, used by every section.
+- **A light and dark switch on published sites**, in the menu like the toolbar in the other Studio Apps. It
+  follows the visitor's system setting until they choose, remembers their choice, and applies it before the
+  page draws. It's a real button with `aria-pressed`, shown only when JavaScript runs, and can be turned off in
+  Brand.
+- **Existing sites look the same:** a theme with its own dark colours keeps them (*Adjust*). New brands and
+  presets have dark made for them.
+- **Templates carry the brand**, with its logo files.
+- New theme variables: `--ps-accent-2`, `--ps-button-radius`. Menu section 1.1.0.
+- 194 tests, including 200 random brands whose dark colours must pass every contrast check. Quality check:
+  every page 99–100 on Lighthouse, no accessibility issues in light or dark.
+
 ## 0.10.0 — 1 December 2026
 
 A visual editor: any page can be designed on a canvas with GrapesJS core, alongside the section editor.

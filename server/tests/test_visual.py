@@ -69,7 +69,7 @@ def test_saving_cleans_and_the_page_renders(client: TestClient, site_id: str, se
         assert gone not in page, gone
     assert ".ps-design #hello { color: var(--ps-accent); padding: var(--ps-space-m) }" in page
     assert "@media (max-width: 600px) {\n.ps-design #hello { padding: 0 }\n}" in page
-    assert f'url("/site/{site_id}/assets/hero.webp")' in page and "display: none" not in page
+    assert f'url("/site/{site_id}/assets/hero.webp")' in page and "body { display: none }" not in page
     assert f'src="/site/{site_id}/assets/hero.webp"' in page
     assert 'data-ps-copy="Copy"' in page and "navigator.clipboard" in page  # the Copy behaviour comes along
     header, rest = page.split('<main id="main"', 1)

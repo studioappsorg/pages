@@ -1,10 +1,10 @@
 /**
- * Settings: the site's name and description, its menu, its theme (owners) with a live preview,
+ * Settings: the site's name and description, its brand (owners) with a live preview, its menu,
  * and the owner's own site values, usable as {{globals.<key>}} in any text.
  */
 
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { api, type DnsCheck, type DomainInfo, type Integration, type StudioApp, type Analytics, type CustomField, type Globals, type NavItem, type PageSummary, type Publishing, type Theme } from '../api';
+import { api, type DnsCheck, type DomainInfo, type Integration, type StudioApp, type Analytics, type CustomField, type Globals, type NavItem, type PageSummary, type Publishing, type Theme, type BrandAnswer, type BrandPreset, type ContrastProblem } from '../api';
 import { MediaPicker } from '../media/Picker';
 import { oneOf, usePref } from '../prefs';
 import { useSession } from '../session';
@@ -30,7 +30,7 @@ export function Settings() {
     api.pages(siteId).then(setPages, () => setPages([]));
   }, [siteId]);
 
-  const tabs: [Tab, string][] = [['site', 'Site'], ['menu', 'Menu'], ['theme', 'Theme'], ['values', 'Site values'], ['apps', 'Studio Apps']];
+  const tabs: [Tab, string][] = [['site', 'Site'], ['theme', 'Brand'], ['menu', 'Menu'], ['values', 'Site values'], ['apps', 'Studio Apps']];
   return (
     <main class="content content--wide">
       <div class="page-header">
@@ -53,7 +53,7 @@ export function Settings() {
         </div>
       )}
       {siteId && globals && tab === 'menu' && <MenuTab siteId={siteId} globals={globals} pages={pages} onSaved={setGlobals} />}
-      {siteId && tab === 'theme' && (owner ? <ThemeTab siteId={siteId} pages={pages} /> : <OwnersOnly />)}
+      {siteId && tab === 'theme' && (owner ? <BrandTab siteId={siteId} pages={pages} /> : <OwnersOnly />)}
       {siteId && globals && tab === 'values' && (
         <ValuesTab siteId={siteId} globals={globals} schema={schema} owner={owner}
                    onSaved={(g, s) => { setGlobals(g); setSchema(s); }} />
@@ -195,52 +195,147 @@ function MenuTab({ siteId, globals, pages, onSaved }: {
   );
 }
 
-// --------------------------------------------------------------------------- theme
+// --------------------------------------------------------------------------- brand
 
-const COLOR_ROLES: [string, string][] = [['bg', 'Background'], ['text', 'Text'], ['accent', 'Accent'], ['muted', 'Quiet text']];
+const CHOSEN: [string, string, string][] = [
+  ['bg', 'Background', ''], ['text', 'Text', ''], ['accent', 'Accent', 'Buttons and links'],
+  ['accent-2', 'Second accent', 'Optional'],
+];
+const FINE_TUNE: [string, string][] = [['muted', 'Quiet text'], ['surface', 'Panels'], ['border', 'Lines']];
+const DARK_SHOWN = ['bg', 'text', 'accent', 'accent-2', 'muted'];
+const COLOR_LABEL: Record<string, string> = Object.fromEntries([...CHOSEN.map(([k, l]) => [k, l]), ...FINE_TUNE]);
 const RADII = ['0px', '6px', '10px', '14px', '20px'];
 const WIDTHS = ['960px', '1120px', '1160px', '1280px'];
+const LOGOS: [keyof NonNullable<Theme['logo']>, string, string][] = [
+  ['main', 'Logo', 'Shown in the menu instead of the site name'],
+  ['dark', 'Logo on dark backgrounds', 'Optional. Used in dark mode'],
+  ['mark', 'Small mark', 'Optional. A square version for the browser tab'],
+];
 
-function ThemeTab({ siteId, pages }: { siteId: string; pages: PageSummary[] }) {
+function BrandTab({ siteId, pages }: { siteId: string; pages: PageSummary[] }) {
   const [saved, setSaved] = useState<Theme | null>(null);
   const [theme, setTheme] = useState<Theme | null>(null);
-  const [fonts, setFonts] = useState<string[]>([]);
+  const [answer, setAnswer] = useState<BrandAnswer | null>(null);
   const [mode, setMode] = useState<'light' | 'dark'>('light');
   const save = useSave();
   useEffect(() => {
-    api.theme(siteId).then((t) => { setSaved(t.theme); setTheme(t.theme); setFonts(t.fonts); }, () => undefined);
+    api.theme(siteId).then((a) => { setSaved(a.theme); setTheme(a.theme); setAnswer(a); }, () => undefined);
   }, [siteId]);
-  if (!theme || !saved) return null;
+  // The colours worked out (dark made from light) and the contrast checks, as the brand is edited.
+  useEffect(() => {
+    if (!theme || !answer || JSON.stringify(theme) === JSON.stringify(answer.theme)) return;
+    const timer = setTimeout(() => { api.checkTheme(siteId, theme).then(setAnswer, () => undefined); }, 200);
+    return () => clearTimeout(timer);
+  }, [siteId, theme]);
+  if (!theme || !saved || !answer) return null;
+
   const dirty = JSON.stringify(theme) !== JSON.stringify(saved);
-  const setColor = (role: string, value: string) =>
-    setTheme({ ...theme, colors: { ...theme.colors, [mode]: { ...theme.colors[mode], [role]: value } } });
+  const auto = (theme.darkMode ?? 'auto') === 'auto';
+  const all = answer.colors;
+  const update = (patch: Partial<Theme>) => setTheme({ ...theme, ...patch });
+  const setLight = (role: string, value: string | null) => {
+    const light = { ...theme.colors.light };
+    if (value === null) delete light[role]; else light[role] = value;
+    update({ colors: { ...theme.colors, light } });
+  };
+  const setDark = (role: string, value: string) =>
+    update({ darkMode: 'custom', colors: { ...theme.colors, dark: { ...theme.colors.dark, [role]: value } } });
+  const fix = (m: 'light' | 'dark', p: ContrastProblem) => (m === 'light' ? setLight(p.color, p.suggestion) : setDark(p.color, p.suggestion));
+  const usePreset = (preset: BrandPreset) => update({
+    colors: { light: { ...preset.colors }, dark: {} }, darkMode: 'auto', fonts: preset.fonts, radius: preset.radius, buttons: preset.buttons,
+  });
   const home = pages.find((p) => p.slug === '/') ?? pages[0];
+  const problems = [...answer.contrast.light.map((p) => ['light', p] as const), ...answer.contrast.dark.map((p) => ['dark', p] as const)];
 
   return (
     <div class="theme-editor">
-      <div class="card form-card">
+      <div class="card form-card brand-form">
         {save.error && <Notice tone="error">{save.error}</Notice>}
-        <div class="field">
-          <span id="theme-mode">Colours for</span>
-          <div class="segmented segmented--field" role="group" aria-labelledby="theme-mode">
-            <button type="button" aria-pressed={mode === 'light'} onClick={() => setMode('light')}>Light mode</button>
-            <button type="button" aria-pressed={mode === 'dark'} onClick={() => setMode('dark')}>Dark mode</button>
-          </div>
-        </div>
-        <div class="color-grid">
-          {COLOR_ROLES.map(([role, label]) => (
-            <label key={role} class="color-field">
-              <input type="color" value={theme.colors[mode][role] ?? '#000000'} onInput={(e) => setColor(role, e.currentTarget.value)} />
-              <span><strong>{label}</strong><code>{theme.colors[mode][role]}</code></span>
-            </label>
+
+        <label class="field">
+          <span>Start from</span>
+          <select value="" onChange={(e) => { const p = answer.presets.find((x) => x.id === e.currentTarget.value); if (p) usePreset(p); }}>
+            <option value="">Choose a ready-made brand…</option>
+            {answer.presets.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+          <small class="hint">Sets the colours, fonts and shape. Your logo stays.</small>
+        </label>
+
+        <h3 class="brand__heading">Logo</h3>
+        <div class="logo-grid">
+          {LOGOS.map(([role, label, help]) => (
+            <LogoInput key={role} siteId={siteId} label={label} help={help} value={theme.logo?.[role] ?? ''}
+                       dark={role === 'dark'} disabled={role === 'dark' && !theme.logo?.main}
+                       onValue={(v) => { const logo = { ...theme.logo }; if (v) logo[role] = v; else delete logo[role]; update({ logo }); }} />
           ))}
         </div>
+
+        <h3 class="brand__heading">Colours</h3>
+        <div class="color-grid">
+          {CHOSEN.map(([role, label, help]) => (
+            <ColorInput key={role} label={label} help={help} value={theme.colors.light[role] ?? all.light[role]}
+                        worked={!(role in theme.colors.light)} onValue={(v) => setLight(role, v)}
+                        onReset={role === 'accent-2' && role in theme.colors.light ? () => setLight(role, null) : undefined} />
+          ))}
+        </div>
+        <details class="brand__more">
+          <summary>Fine-tune</summary>
+          <p class="hint">Worked out from the colours above. Change one only if you need to.</p>
+          <div class="color-grid">
+            {FINE_TUNE.map(([role, label]) => (
+              <ColorInput key={role} label={label} value={theme.colors.light[role] ?? all.light[role]} worked={!(role in theme.colors.light)}
+                          onValue={(v) => setLight(role, v)} onReset={role in theme.colors.light ? () => setLight(role, null) : undefined} />
+            ))}
+          </div>
+        </details>
+
+        <h3 class="brand__heading">Dark mode</h3>
+        <div class="field">
+          <div class="segmented segmented--field" role="group" aria-label="Dark mode colours">
+            <button type="button" aria-pressed={auto} onClick={() => update({ darkMode: 'auto', colors: { ...theme.colors, dark: {} } })}>Made for you</button>
+            <button type="button" aria-pressed={!auto} onClick={() => update({ darkMode: 'custom' })}>Adjust</button>
+          </div>
+          <small class="hint">{auto ? 'Made from your colours: the same hues, turned for a dark background, checked for contrast.'
+                                    : 'Change any dark colour. The others are still made from your colours.'}</small>
+        </div>
+        {auto ? (
+          <div class="swatches" aria-label="Dark mode colours">
+            {DARK_SHOWN.map((role) => (
+              <span key={role} class="swatch" title={`${COLOR_LABEL[role]}: ${all.dark[role]}`}>
+                <span class="swatch__chip" style={{ background: all.dark[role] }} />
+                <span class="small">{COLOR_LABEL[role]}</span>
+              </span>
+            ))}
+          </div>
+        ) : (
+          <div class="color-grid">
+            {DARK_SHOWN.map((role) => (
+              <ColorInput key={role} label={COLOR_LABEL[role]} value={theme.colors.dark[role] ?? all.dark[role]}
+                          worked={!(role in theme.colors.dark)} onValue={(v) => setDark(role, v)} />
+            ))}
+          </div>
+        )}
+
+        <div class="contrast" role="status">
+          {problems.length === 0 ? (
+            <p class="contrast__ok">✓ Every colour reads well in light and dark mode.</p>
+          ) : problems.map(([m, p]) => (
+            <div key={`${m}-${p.check}`} class="contrast__row">
+              <span><strong>{p.check}</strong> ({m}): {p.ratio}:1, needs {p.needs}:1</span>
+              <button type="button" class="btn btn--small" onClick={() => fix(m, p)}>
+                <span class="swatch__chip swatch__chip--small" style={{ background: p.suggestion }} /> Use {p.suggestion}
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <h3 class="brand__heading">Type and shape</h3>
         <div class="form-grid">
           {(['heading', 'body'] as const).map((role) => (
             <label key={role} class="field">
               <span>{role === 'heading' ? 'Headings font' : 'Text font'}</span>
-              <select value={theme.fonts[role]} onChange={(e) => setTheme({ ...theme, fonts: { ...theme.fonts, [role]: e.currentTarget.value } })}>
-                {[...new Set([theme.fonts[role], ...(theme.fontFiles ?? []).map((f) => f.family), ...fonts])].map((f) => (
+              <select value={theme.fonts[role]} onChange={(e) => update({ fonts: { ...theme.fonts, [role]: e.currentTarget.value } })}>
+                {[...new Set([theme.fonts[role], ...(theme.fontFiles ?? []).map((f) => f.family), ...answer.fonts])].map((f) => (
                   <option key={f} value={f}>{f}{theme.fontFiles?.some((x) => x.family === f) ? ' (included)' : ''}</option>
                 ))}
               </select>
@@ -248,36 +343,93 @@ function ThemeTab({ siteId, pages }: { siteId: string; pages: PageSummary[] }) {
           ))}
           <label class="field">
             <span>Corners</span>
-            <select value={theme.radius} onChange={(e) => setTheme({ ...theme, radius: e.currentTarget.value })}>
+            <select value={theme.radius} onChange={(e) => update({ radius: e.currentTarget.value })}>
               {[...new Set([theme.radius, ...RADII])].map((r) => <option key={r} value={r}>{r === '0px' ? 'Square' : r}</option>)}
             </select>
           </label>
           <label class="field">
             <span>Page width</span>
-            <select value={theme.maxWidth} onChange={(e) => setTheme({ ...theme, maxWidth: e.currentTarget.value })}>
+            <select value={theme.maxWidth} onChange={(e) => update({ maxWidth: e.currentTarget.value })}>
               {[...new Set([theme.maxWidth, ...WIDTHS])].map((w) => <option key={w} value={w}>{w}</option>)}
             </select>
           </label>
         </div>
         <div class="field">
+          <span id="brand-buttons">Buttons</span>
+          <div class="segmented segmented--field" role="group" aria-labelledby="brand-buttons">
+            {(['rounded', 'pill', 'square'] as const).map((b) => (
+              <button key={b} type="button" aria-pressed={(theme.buttons ?? 'rounded') === b} onClick={() => update({ buttons: b })}>{humanise(b)}</button>
+            ))}
+          </div>
+        </div>
+        <div class="field">
           <span id="theme-spacing">Spacing</span>
           <div class="segmented segmented--field" role="group" aria-labelledby="theme-spacing">
             {(['compact', 'comfortable', 'airy'] as const).map((s) => (
-              <button key={s} type="button" aria-pressed={theme.spacing === s} onClick={() => setTheme({ ...theme, spacing: s })}>{humanise(s)}</button>
+              <button key={s} type="button" aria-pressed={theme.spacing === s} onClick={() => update({ spacing: s })}>{humanise(s)}</button>
             ))}
           </div>
         </div>
         <p class="hint">Fonts marked "included" come with the template and work for every visitor. Others are used when the visitor's computer has them.</p>
+
+        <h3 class="brand__heading">Visitors</h3>
+        <label class="check">
+          <input type="checkbox" checked={theme.modeSwitch ?? true} onChange={(e) => update({ modeSwitch: e.currentTarget.checked })} />
+          <span>Show a light and dark switch in the menu. Without it, the site follows each visitor's own setting.</span>
+        </label>
+
         <div class="save-bar">
           <button type="button" class="btn btn--primary" disabled={save.busy || !dirty}
-                  onClick={() => void save.run(async () => { const t = await api.saveTheme(siteId, theme); setSaved(t.theme); setTheme(t.theme); })}>
-            {save.busy ? 'Saving…' : 'Save theme'}
+                  onClick={() => void save.run(async () => { const a = await api.saveTheme(siteId, theme); setSaved(a.theme); setTheme(a.theme); setAnswer(a); })}>
+            {save.busy ? 'Saving…' : 'Save brand'}
           </button>
           <button type="button" class="btn" disabled={!dirty} onClick={() => setTheme(saved)}>Undo changes</button>
           <span class="muted small" role="status">{save.done ? 'Saved.' : ''}</span>
         </div>
       </div>
-      {home && <ThemePreview siteId={siteId} pageId={home.id} theme={theme} mode={mode} />}
+      <div class="brand-preview">
+        <div class="segmented" role="group" aria-label="Preview in">
+          <button type="button" aria-pressed={mode === 'light'} onClick={() => setMode('light')}>Light</button>
+          <button type="button" aria-pressed={mode === 'dark'} onClick={() => setMode('dark')}>Dark</button>
+        </div>
+        {home && <ThemePreview siteId={siteId} pageId={home.id} theme={theme} mode={mode} />}
+      </div>
+    </div>
+  );
+}
+
+function ColorInput({ label, help, value, worked, onValue, onReset }: {
+  label: string; help?: string; value: string; worked: boolean; onValue: (v: string) => void; onReset?: () => void;
+}) {
+  return (
+    <div class="color-field">
+      <input type="color" aria-label={label} value={value} onInput={(e) => onValue(e.currentTarget.value)} />
+      <span>
+        <strong>{label}</strong>
+        <code>{value}{worked ? ' · automatic' : ''}</code>
+        {help && <small class="muted">{help}</small>}
+      </span>
+      {onReset && <button type="button" class="icon-btn" aria-label={`${label}: back to automatic`} onClick={onReset}>↺</button>}
+    </div>
+  );
+}
+
+function LogoInput({ siteId, label, help, value, dark, disabled, onValue }: {
+  siteId: string; label: string; help: string; value: string; dark: boolean; disabled: boolean; onValue: (v: string) => void;
+}) {
+  const [picking, setPicking] = useState(false);
+  return (
+    <div class={`logo-input${disabled ? ' is-disabled' : ''}`}>
+      <button type="button" class={`logo-input__thumb${dark ? ' logo-input__thumb--dark' : ''}`} disabled={disabled}
+              aria-label={`${label}: choose from Media`} onClick={() => setPicking(true)}>
+        {value ? <img src={`/site/${siteId}/${value}`} alt="" /> : <span class="muted small">Choose</span>}
+      </button>
+      <span class="logo-input__text">
+        <strong>{label}</strong>
+        <small class="muted">{disabled ? 'Choose the main logo first' : help}</small>
+        {value && <button type="button" class="link-btn small" onClick={() => onValue('')}>Remove</button>}
+      </span>
+      {picking && <MediaPicker siteId={siteId} current={value} onClose={() => setPicking(false)} onPick={(item) => onValue(item.path)} />}
     </div>
   );
 }
@@ -302,7 +454,7 @@ function ThemePreview({ siteId, pageId, theme, mode }: { siteId: string; pageId:
   useEffect(apply, [mode]);
   return (
     <div class="theme-preview">
-      <iframe ref={frame} class="preview-frame" title="Theme preview" sandbox="allow-same-origin"
+      <iframe ref={frame} class="preview-frame" title="Brand preview" sandbox="allow-same-origin"
               onLoad={() => { apply(); frame.current?.contentWindow?.scrollTo(0, scroll.current); }} />
     </div>
   );
