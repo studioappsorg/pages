@@ -179,9 +179,11 @@ def render_section(component: Component, section: SectionData, shared: Mapping[s
     # Site values are filled in before the fields are checked, so a link like
     # "{{globals.appUrl}}/signup" is judged (and pointed) as the address it becomes.
     globals_ = shared.get("globals") or {}
-    values = fill_globals(prepare(component.fields, fill_globals(section.values, globals_), resolve), globals_)
+    variation = component.variation(section.variant)
+    fields = component.fields_for(section.variant)
+    values = fill_globals(prepare(fields, fill_globals(section.values, globals_), resolve), globals_)
     site: SiteData | None = shared.get("_site")
-    for f in component.fields:
+    for f in fields:
         if f["type"] != "collection":
             continue
         collection = site.collection(str(section.values.get(f["key"]) or "")) if site else None
@@ -195,16 +197,18 @@ def render_section(component: Component, section: SectionData, shared: Mapping[s
         values[f"{f['key']}Groups"] = groups(items)
         values[f"{f['key']}Name"] = collection.name
         values[f"{f['key']}Feed"] = resolve(collection.path + "/feed.xml") if collection.feed else ""
-    for f in component.fields:
+    for f in fields:
         if f["type"] == "studioRef":
             picked = values.get(f["key"]) if isinstance(values.get(f["key"]), Mapping) else {}
             values[f["key"]] = studio_ref(f["app"], picked, site.apps if site else {})
-    variant = section.variant if section.variant in component.variants else None
     context = {k: v for k, v in shared.items() if not k.startswith("_")}
-    inner = render(component.html, {**context, **values})
+    inner = render(variation.html, {**context, **values})
     if component.source != "core":
         inner = clean_output(inner)
-    classes = f"ps-section {component.css_class}" + (f" ps-v-{variant}" if variant else "")
+    # The default variation gets its class only when it has styles of its own, so sections from
+    # before 0.12 keep exactly the markup they had.
+    named = variation is not component.default or bool(variation.css.strip())
+    classes = f"ps-section {component.css_class}" + (f" ps-v-{variation.id}" if named else "")
     sid = html.escape(section.id)
     return f'<div class="{classes}" id="s-{sid}" data-ps-section="{sid}">{inner}</div>'
 

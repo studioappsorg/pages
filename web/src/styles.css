@@ -627,3 +627,17 @@ button.image-input__thumb:hover { border-color: var(--ui-accent); }
 .gjs-am-assets-cont, .gjs-am-file-uploader > form { background: var(--ui-bg); }
 .visual .gjs-clm-tags, .visual [data-selectors] { display: none; }
 .visual .vb-label, .visual .vb-live { display: block; }
+
+/* Layout picker (section variations), drawn in the site's brand */
+.layout-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; }
+.layout-grid--wide { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.layout-option {
+  display: grid; gap: 6px; padding: 6px; text-align: left; cursor: pointer;
+  border: 1px solid var(--ui-border); border-radius: 10px; background: var(--ui-bg); color: inherit; font: inherit;
+}
+.layout-option:hover { border-color: var(--ui-muted); }
+.layout-option[aria-pressed="true"] { border-color: var(--ui-accent); box-shadow: 0 0 0 2px color-mix(in oklab, var(--ui-accent) 35%, transparent); }
+.layout-option__name { font-size: 12px; font-weight: 600; line-height: 1.3; }
+.layout-grid--wide .layout-option__name { font-size: 14px; }
+.layout-thumb { position: relative; overflow: hidden; border-radius: 6px; background: #fff; pointer-events: none; }
+.layout-thumb iframe { position: absolute; top: 0; left: 0; width: 1280px; border: 0; transform-origin: 0 0; }

@@ -1,0 +1,38 @@
+{
+  "id": "core/footer",
+  "version": "1.1.0",
+  "name": "Footer",
+  "category": "Footers",
+  "icon": "layout-bottom",
+  "placement": "footer",
+  "fields": [
+    {
+      "key": "text",
+      "type": "text",
+      "label": "Text",
+      "default": "",
+      "multiline": true
+    },
+    {
+      "key": "links",
+      "type": "list",
+      "label": "Links",
+      "max": 12,
+      "fields": [
+        {
+          "key": "label",
+          "type": "text",
+          "label": "Label"
+        },
+        {
+          "key": "link",
+          "type": "link",
+          "label": "Link"
+        }
+      ]
+    }
+  ],
+  "variations": [
+    "standard"
+  ]
+}

@@ -10,8 +10,8 @@ everything you need and nothing you don't.
 
 The full design is in [docs/design.md](docs/design.md).
 
-> **Status: 0.11.0** — sign-in, the section editor and the visual editor (GrapesJS core, page by page),
-> media, the brand (logo, colours with dark mode made for you, a light/dark switch for visitors), site settings, templates (which carry collections, site values and visually designed pages), collections with RSS, static publishing with a Lighthouse and accessibility
+> **Status: 0.12.0** — sign-in, the section editor with layouts for each section type, the visual editor
+> (GrapesJS core, page by page), media, the brand (logo, colours with dark mode made for you, a light/dark switch for visitors), site settings, templates (which carry collections, site values and visually designed pages), collections with RSS, static publishing with a Lighthouse and accessibility
 > check in CI, FormStudio forms and MailStudio signups, the installer, Docker image, sites on their own
 > domains, backups and StudioHub support. The *Product site* starter has every page a product needs.
 > 1.0 adds a third starter and the docs. See the iterations table in the design doc.
@@ -67,7 +67,7 @@ Or **Terminal → Run Task → check: everything (as on GitHub)**.
 server/publishstudio/   FastAPI app: API, renderer (render/), migrations, dev site server
 server/Dockerfile       the image (ghcr.io/studioappsorg/publishstudio)
 install/install.sh      the one-line installer
-core-components/        the built-in component library, one JSON file each
+core-sections/          the built-in section types, a folder each with its variations
 starter-templates/      starter templates (template.json + assets)
 web/                    Preact web app
 docs/design.md          the design

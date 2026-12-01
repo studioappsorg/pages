@@ -168,13 +168,27 @@ export interface Component {
   category: string;
   icon: string;
   fields: Field[];
+  /** Layouts other than the default (what a section can store as its variant). */
   variants: string[];
+  /** Every layout, the default first. */
+  variations: Variation[];
   source: string;
   placement: 'header' | 'main' | 'footer';
   /** Studio apps this component embeds (site palette only). */
   needs?: string[];
   /** False until those apps are connected: the palette leaves it out. */
   available?: boolean;
+}
+
+export interface Variation {
+  id: string;
+  name: string;
+  default: boolean;
+  /** Fields of its own, after the type's. */
+  fields: Field[];
+  /** The type's fields it uses (null: all). */
+  shows: string[] | null;
+  ownLayout: boolean;
 }
 
 export interface Asset {
@@ -454,6 +468,8 @@ export const api = {
 
   theme: (site: string) => get<BrandAnswer>(`/sites/${enc(site)}/theme`),
   saveTheme: (site: string, theme: Theme) => send<BrandAnswer>('PUT', `/sites/${enc(site)}/theme`, { value: theme }),
+  layouts: (site: string, body: { component: string; page: string; values?: Values | null }) =>
+    send<{ component: string; variations: (Variation & { html: string })[] }>('POST', `/sites/${enc(site)}/layouts`, body),
   checkTheme: (site: string, theme: Theme) => send<BrandAnswer>('POST', `/sites/${enc(site)}/theme/check`, { value: theme }),
   globals: (site: string) => get<{ globals: Globals; schema: CustomField[] }>(`/sites/${enc(site)}/globals`),
   saveGlobals: (site: string, globals: Globals) =>

@@ -30,7 +30,15 @@ from .config import Settings
 from .db import connect, now, transaction
 from .editing import SLUG, Conflict, _unique_slug
 from .ids import new_id
-from .render.components import COMPONENT_ID, VERSION, Component, ComponentError, Library, parse_component
+from .render.components import (
+    COMPONENT_ID,
+    VERSION,
+    Component,
+    ComponentError,
+    Library,
+    component_json,
+    parse_component,
+)
 from .render.fields import render_markdown, safe_url
 from .render.safety import check_css, clean_component_html
 from .render.theme import color_sets, normalise_theme
@@ -174,6 +182,23 @@ def _components(folder: Path, data: dict[str, Any], core: Library, report: Repor
         if problem:
             report.removed.append(f"{cid}: its CSS was left out because {problem}")
             css = ""
+        variations = item.get("variations")
+        if isinstance(variations, list):
+            cleaned = []
+            for v in variations:
+                if not isinstance(v, dict):
+                    cleaned.append(v)
+                    continue
+                v = dict(v)
+                vid = f"{cid}.{v.get('id', '?')}"
+                if "html" in v:
+                    v["html"], removed = clean_component_html(str(v["html"]))
+                    report.removed += [f"{vid}: {r}" for r in removed]
+                if str(v.get("css", "")).strip() and (problem := check_css(str(v["css"]))):
+                    report.removed.append(f"{vid}: its CSS was left out because {problem}")
+                    v["css"] = ""
+                cleaned.append(v)
+            item = item | {"variations": cleaned}
         try:
             component = parse_component(item | {"html": html, "css": css}, "template")
         except ComponentError as exc:
@@ -331,7 +356,7 @@ def read_template(folder: Path, core: Library, report: Report) -> tuple[dict[str
         "tags": [str(t)[:24] for t in (data.get("tags") or []) if isinstance(t, str)][:12],
         "requiresPublishStudio": str(data.get("requiresPublishStudio", ""))[:20],
         "theme": theme,
-        "components": [_component_json(c) for c in components],
+        "components": [component_json(c) for c in components],
         "requires": requires,
         "globals": globals_,
         "globalsSchema": schema,
@@ -405,13 +430,6 @@ def _read_collections(data: dict[str, Any], pages: list[dict[str, Any]], report:
             "itemPage": item_page["id"], "items": items,
         })  # fmt: skip
     return out
-
-
-def _component_json(c: Component) -> dict[str, Any]:
-    return {
-        "id": c.id, "version": c.version, "name": c.name, "category": c.category, "icon": c.icon,
-        "fields": c.fields, "variants": c.variants, "placement": c.placement, "html": c.html, "css": c.css,
-    }  # fmt: skip
 
 
 # --------------------------------------------------------------------------- installed templates
@@ -856,7 +874,7 @@ def export_site(
         "tags": [],
         "requiresPublishStudio": ">=0.4.0",
         "theme": theme,
-        "components": [_component_json(c) for c in own],
+        "components": [component_json(c) for c in own],
         "requires": sorted(f"{cid}@^{c.version.split('.')[0]}" for cid in used if (c := core.get(cid)) is not None),
         "globals": out_globals,
         "globalsSchema": schema,

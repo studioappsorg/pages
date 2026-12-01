@@ -1,0 +1,9 @@
+& .fl { padding-block: var(--ps-space-l); }
+& .fl__inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: var(--ps-space-l); align-items: start; }
+& .fl__inner:not(:has(.fl__head)) { grid-template-columns: 1fr; }
+& .fl__head { position: sticky; top: 6rem; }
+& .fl__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ps-space-m) var(--ps-space-l); grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+& .fl__item { display: flex; gap: 0.9rem; }
+& .fl__icon { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: color-mix(in oklab, var(--ps-accent) 14%, transparent); color: var(--ps-accent-text); font-size: 0.95rem; }
+& .fl__title { font-size: var(--ps-step-0); font-family: var(--ps-font-body); font-weight: 650; letter-spacing: 0; margin-bottom: 0.25em; }
+@media (max-width: 52rem) { & .fl__inner { grid-template-columns: 1fr; } & .fl__head { position: static; } }

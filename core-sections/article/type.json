@@ -1,0 +1,30 @@
+{
+  "id": "core/article",
+  "version": "1.0.0",
+  "name": "Article (item)",
+  "category": "Collections",
+  "icon": "file-text",
+  "fields": [
+    {
+      "key": "showCover",
+      "type": "toggle",
+      "label": "Show the cover",
+      "default": true
+    },
+    {
+      "key": "showTags",
+      "type": "toggle",
+      "label": "Show tags",
+      "default": true
+    },
+    {
+      "key": "backLabel",
+      "type": "text",
+      "label": "Back link text",
+      "default": "All posts"
+    }
+  ],
+  "variations": [
+    "standard"
+  ]
+}

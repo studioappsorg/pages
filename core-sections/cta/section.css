@@ -1,0 +1,5 @@
+& .cta { padding-block: var(--ps-space-l) var(--ps-space-xl); }
+& .cta__band { text-align: center; padding: var(--ps-space-l) var(--ps-gutter); border-radius: calc(var(--ps-radius) * 1.5); background: radial-gradient(120% 140% at 50% 0%, color-mix(in oklab, var(--ps-accent) 16%, var(--ps-surface)), var(--ps-surface)); border: 1px solid var(--ps-border); }
+& .cta__band h2 { margin-inline: auto; max-width: 22ch; }
+& .cta__band .ps-lead { margin-inline: auto; max-width: 42ch; }
+& .ps-buttons { justify-content: center; }

@@ -1,0 +1,3 @@
+& .btns { padding-block: var(--ps-space-m); }
+& .ps-buttons { margin-top: 0; }
+& .btns--center .ps-buttons { justify-content: center; }

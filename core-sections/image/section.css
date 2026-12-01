@@ -1,0 +1,8 @@
+& .img { padding-block: var(--ps-space-m); }
+& .img__figure { margin: 0 auto; width: min(100% - 2 * var(--ps-gutter), var(--ps-max-width)); }
+& .img--narrow .img__figure { width: min(100% - 2 * var(--ps-gutter), 46rem); }
+& .img--full .img__figure { width: 100%; }
+& .img__figure img, & .img__empty { width: 100%; border-radius: var(--ps-radius); }
+& .img--full .img__figure img { border-radius: 0; }
+& .img__empty { aspect-ratio: 16 / 7; background: linear-gradient(135deg, var(--ps-surface), color-mix(in oklab, var(--ps-accent) 16%, var(--ps-bg))); }
+& figcaption { margin-top: 0.7em; font-size: var(--ps-step--1); text-align: center; }

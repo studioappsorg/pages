@@ -1,0 +1,24 @@
+{
+  "id": "core/nav",
+  "version": "1.1.0",
+  "name": "Navigation bar",
+  "category": "Headers",
+  "icon": "menu",
+  "placement": "header",
+  "fields": [
+    {
+      "key": "logo",
+      "type": "image",
+      "label": "Logo (optional, instead of the brand logo)"
+    },
+    {
+      "key": "sticky",
+      "type": "toggle",
+      "label": "Stay at the top when scrolling",
+      "default": true
+    }
+  ],
+  "variations": [
+    "standard"
+  ]
+}

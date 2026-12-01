@@ -1,0 +1,8 @@
+& .quote { padding-block: var(--ps-space-l); }
+& .quote__inner { margin-block: 0; text-align: center; }
+& blockquote { margin: 0; font-family: var(--ps-font-heading); font-size: var(--ps-step-2); line-height: 1.35; letter-spacing: -0.01em; text-wrap: balance; }
+& blockquote p::before { content: "“"; color: var(--ps-accent); }
+& blockquote p::after { content: "”"; color: var(--ps-accent); }
+& .quote__who { display: inline-flex; align-items: center; gap: 0.75rem; margin-top: var(--ps-space-m); text-align: left; font-size: var(--ps-step--1); }
+& .quote__who img { width: 3rem; height: 3rem; border-radius: 50%; object-fit: cover; }
+& .quote__who > span { display: flex; flex-direction: column; }

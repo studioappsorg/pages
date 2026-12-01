@@ -1,0 +1,8 @@
+<section class="code">
+  <div class="ps-narrow">
+    {{#if heading}}<h2>{{heading}}</h2>{{/if}}
+    {{#if intro}}<p class="code__intro">{{intro}}</p>{{/if}}
+    <div class="code__box" data-ps-code><pre tabindex="0"><code>{{code}}</code></pre><button type="button" class="code__copy" data-ps-copy="{{button}}" hidden>{{button}}</button><span class="code__status" role="status"></span></div>
+    {{#if note}}<p class="code__note">{{note}}</p>{{/if}}
+  </div>
+</section>

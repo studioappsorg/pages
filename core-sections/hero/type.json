@@ -1,0 +1,80 @@
+{
+  "id": "core/hero",
+  "version": "1.3.0",
+  "name": "Hero",
+  "category": "Headers",
+  "icon": "layout-top",
+  "fields": [
+    {
+      "key": "eyebrow",
+      "type": "text",
+      "label": "Small line above"
+    },
+    {
+      "key": "heading",
+      "type": "text",
+      "label": "Heading",
+      "default": "Your headline here"
+    },
+    {
+      "key": "text",
+      "type": "text",
+      "label": "Text",
+      "multiline": true
+    },
+    {
+      "key": "image",
+      "type": "image",
+      "label": "Image"
+    },
+    {
+      "key": "imageAlt",
+      "type": "text",
+      "label": "Image description"
+    },
+    {
+      "key": "video",
+      "type": "video",
+      "label": "Video instead of the image (optional)"
+    },
+    {
+      "key": "buttons",
+      "type": "list",
+      "label": "Buttons",
+      "max": 2,
+      "fields": [
+        {
+          "key": "label",
+          "type": "text",
+          "label": "Label"
+        },
+        {
+          "key": "link",
+          "type": "link",
+          "label": "Link"
+        },
+        {
+          "key": "style",
+          "type": "select",
+          "label": "Style",
+          "options": [
+            "primary",
+            "secondary"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "note",
+      "type": "text",
+      "label": "Small print under the buttons"
+    }
+  ],
+  "variations": [
+    "stacked",
+    "image-right",
+    "image-left",
+    "centered",
+    "cover"
+  ]
+}

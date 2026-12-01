@@ -1,0 +1,34 @@
+{
+  "id": "core/quote",
+  "version": "1.0.0",
+  "name": "Quote",
+  "category": "Content",
+  "icon": "quote",
+  "fields": [
+    {
+      "key": "quote",
+      "type": "text",
+      "label": "Quote",
+      "default": "A few words someone said about you.",
+      "multiline": true
+    },
+    {
+      "key": "name",
+      "type": "text",
+      "label": "Who said it"
+    },
+    {
+      "key": "role",
+      "type": "text",
+      "label": "Their role or company"
+    },
+    {
+      "key": "photo",
+      "type": "image",
+      "label": "Photo (optional)"
+    }
+  ],
+  "variations": [
+    "standard"
+  ]
+}

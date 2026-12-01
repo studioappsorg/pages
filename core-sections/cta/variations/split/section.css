@@ -1,0 +1,4 @@
+& .cta__band { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--ps-space-m); text-align: left; }
+& .cta__band h2, & .cta__band .ps-lead { margin-inline: 0; }
+& .ps-buttons { justify-content: flex-end; margin-top: 0; }
+@media (max-width: 48rem) { & .cta__band { grid-template-columns: 1fr; } & .ps-buttons { justify-content: flex-start; } }

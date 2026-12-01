@@ -38,7 +38,7 @@ class Settings:
     web_dir: Path = field(default=_REPO / "web" / "dist")
     """The built web app (`web/dist`)."""
 
-    components_dir: Path = field(default=_REPO / "core-components")
+    components_dir: Path = field(default=_REPO / "core-sections")
     """The built-in component library: one JSON file per component."""
 
     starters_dir: Path = field(default=_REPO / "starter-templates")
@@ -134,7 +134,7 @@ class Settings:
             gateway_ips=_list("STUDIO_GATEWAY_IPS"),
             base_url=os.environ.get("PUBLISHSTUDIO_BASE_URL", "http://localhost:8040").rstrip("/"),
             web_dir=_path("PUBLISHSTUDIO_WEB_DIR", _REPO / "web" / "dist"),
-            components_dir=_path("PUBLISHSTUDIO_COMPONENTS_DIR", _REPO / "core-components"),
+            components_dir=_path("PUBLISHSTUDIO_COMPONENTS_DIR", _REPO / "core-sections"),
             starters_dir=_path("PUBLISHSTUDIO_STARTERS_DIR", _REPO / "starter-templates"),
             seed_sample=os.environ.get("PUBLISHSTUDIO_SEED_SAMPLE", "1") != "0",
         )

@@ -1,0 +1,13 @@
+<section class="signup signup--{{style}}">
+  <div class="ps-container">
+    <div class="signup__box">
+      <div class="signup__text">{{#if heading}}<h2>{{heading}}</h2>{{/if}}{{#if intro}}<p>{{intro}}</p>{{/if}}</div>
+      {{#if list}}<form class="signup__form" method="post" action="{{list.action}}">
+        {{#if askName}}<div class="signup__names"><label class="signup__field"><span>First name</span><input name="first_name" autocomplete="given-name" maxlength="100"></label><label class="signup__field"><span>Last name</span><input name="last_name" autocomplete="family-name" maxlength="100"></label></div>{{/if}}
+        <div class="signup__row"><label class="signup__field"><span>Email</span><input type="email" name="email" required autocomplete="email" maxlength="200"></label><button class="ps-btn ps-btn--primary" type="submit">{{button}}</button></div>
+        <div class="signup__hp" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div>
+        {{#if note}}<p class="signup__note">{{note}}</p>{{/if}}
+      </form>{{else}}{{#if preview}}<p class="signup__empty">Choose a MailStudio list for this section.</p>{{/if}}{{/if}}
+    </div>
+  </div>
+</section>

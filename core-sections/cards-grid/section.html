@@ -1,0 +1,12 @@
+<section class="cards">
+  <div class="ps-container">
+    {{#if heading}}<header class="cards__head">{{#if eyebrow}}<p class="ps-eyebrow">{{eyebrow}}</p>{{/if}}<h2>{{heading}}</h2>{{#if intro}}<p class="ps-lead">{{intro}}</p>{{/if}}</header>{{/if}}
+    <ul class="cards__grid" role="list">
+      {{#each cards}}<li class="card">
+        {{#if icon}}<span class="card__icon" aria-hidden="true">{{icon}}</span>{{/if}}
+        {{#if heading}}<h3 class="card__title">{{else}}<h2 class="card__title">{{/if}}{{#if link}}<a href="{{link}}">{{title}}</a>{{else}}{{title}}{{/if}}{{#if heading}}</h3>{{else}}</h2>{{/if}}
+        <p class="ps-muted">{{text}}</p>
+      </li>{{/each}}
+    </ul>
+  </div>
+</section>

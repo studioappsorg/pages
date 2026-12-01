@@ -1,0 +1,13 @@
+& .dl { padding-block: var(--ps-space-l); }
+& .dl__heading { margin-bottom: var(--ps-space-m); }
+& .dl__group + .dl__group { margin-top: var(--ps-space-l); }
+& .dl__group-name { font-size: var(--ps-step--1); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ps-accent-text); margin-bottom: var(--ps-space-s); }
+& .dl__list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ps-border); }
+& .dl__item { display: flex; align-items: center; justify-content: space-between; gap: var(--ps-space-m); padding: var(--ps-space-s) 0; border-bottom: 1px solid var(--ps-border); }
+& .dl__title { font-weight: 650; margin-bottom: 0.15em; }
+& .dl__title a { color: inherit; text-decoration: none; }
+& .dl__title a:hover { color: var(--ps-accent-text); }
+& .dl__version { font-weight: 400; color: var(--ps-muted); font-size: var(--ps-step--1); }
+& .dl__btn { flex: none; flex-direction: column; gap: 0.1em; }
+& .dl__size { font-weight: 400; font-size: 0.85em; color: var(--ps-muted); }
+@media (max-width: 40rem) { & .dl__item { flex-direction: column; align-items: flex-start; } }

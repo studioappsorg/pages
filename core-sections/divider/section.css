@@ -1,0 +1,6 @@
+& .div--small { padding-block: var(--ps-space-s); }
+& .div--medium { padding-block: var(--ps-space-m); }
+& .div--large { padding-block: var(--ps-space-l); }
+& .div--line .div__mark { display: block; border-top: 1px solid var(--ps-border); }
+& .div--dots .div__mark { display: block; text-align: center; color: var(--ps-muted); letter-spacing: 0.6em; }
+& .div--dots .div__mark::before { content: "• • •"; }

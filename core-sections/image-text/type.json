@@ -1,0 +1,63 @@
+{
+  "id": "core/image-text",
+  "version": "1.1.0",
+  "name": "Image and text",
+  "category": "Content",
+  "icon": "layout-split",
+  "fields": [
+    {
+      "key": "eyebrow",
+      "type": "text",
+      "label": "Small line above"
+    },
+    {
+      "key": "heading",
+      "type": "text",
+      "label": "Heading",
+      "default": "A heading"
+    },
+    {
+      "key": "body",
+      "type": "markdown",
+      "label": "Text"
+    },
+    {
+      "key": "image",
+      "type": "image",
+      "label": "Image"
+    },
+    {
+      "key": "imageAlt",
+      "type": "text",
+      "label": "Image description"
+    },
+    {
+      "key": "video",
+      "type": "video",
+      "label": "Video instead of the image (optional)",
+      "help": "Plays muted on a loop; the image is its poster, and is shown instead to visitors who prefer less motion."
+    },
+    {
+      "key": "side",
+      "type": "select",
+      "label": "Image side",
+      "options": [
+        "left",
+        "right"
+      ]
+    },
+    {
+      "key": "linkLabel",
+      "type": "text",
+      "label": "Link label"
+    },
+    {
+      "key": "link",
+      "type": "link",
+      "label": "Link"
+    }
+  ],
+  "variations": [
+    "standard"
+  ]
+}

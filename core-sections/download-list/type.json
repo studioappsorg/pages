@@ -1,0 +1,33 @@
+{
+  "id": "core/download-list",
+  "version": "1.0.0",
+  "name": "Download list",
+  "category": "Collections",
+  "icon": "download",
+  "fields": [
+    {
+      "key": "heading",
+      "type": "text",
+      "label": "Heading"
+    },
+    {
+      "key": "collection",
+      "type": "collection",
+      "label": "Collection"
+    },
+    {
+      "key": "category",
+      "type": "text",
+      "label": "Only this category (optional)"
+    },
+    {
+      "key": "limit",
+      "type": "number",
+      "label": "How many (0 for all)",
+      "default": 0
+    }
+  ],
+  "variations": [
+    "standard"
+  ]
+}

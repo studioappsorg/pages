@@ -1,0 +1,36 @@
+{
+  "id": "core/faq",
+  "version": "1.0.0",
+  "name": "Questions and answers",
+  "category": "Content",
+  "icon": "help",
+  "fields": [
+    {
+      "key": "heading",
+      "type": "text",
+      "label": "Heading",
+      "default": "Questions"
+    },
+    {
+      "key": "items",
+      "type": "list",
+      "label": "Questions",
+      "max": 40,
+      "fields": [
+        {
+          "key": "question",
+          "type": "text",
+          "label": "Question"
+        },
+        {
+          "key": "answer",
+          "type": "markdown",
+          "label": "Answer"
+        }
+      ]
+    }
+  ],
+  "variations": [
+    "standard"
+  ]
+}

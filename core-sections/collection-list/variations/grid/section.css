@@ -1,0 +1,5 @@
+& .cl__items { grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
+& .cl__item { grid-template-columns: 1fr; border: 1px solid var(--ps-border); border-radius: var(--ps-radius); background: var(--ps-surface); padding: 0 0 var(--ps-space-s); overflow: hidden; gap: var(--ps-space-s); }
+& .cl__cover img { border-radius: 0; }
+& .cl__body { padding-inline: var(--ps-space-s); }
+& .cl__item:not(:has(.cl__cover)) { padding-top: var(--ps-space-s); }

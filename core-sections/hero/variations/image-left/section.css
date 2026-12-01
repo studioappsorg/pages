@@ -1,0 +1,3 @@
+& .hero__inner { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); }
+& .hero__media { order: -1; }
+@media (max-width: 52rem) { & .hero__inner { grid-template-columns: 1fr; } & .hero__media { order: 0; } }

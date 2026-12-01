@@ -72,8 +72,14 @@ For example, *Hero*: small line, heading, text, image, buttons, note.
 
 ### A variation
 
-A **variation** is one layout for a type: HTML with placeholders, plus CSS. It has a name, a thumbnail and
-a version. The HTML uses the same simple placeholders as today (`{{heading}}`, `{{#each buttons}}`).
+A **variation** is one layout for a type: HTML with placeholders, plus CSS. It has a name, and the HTML uses
+the same simple placeholders as today (`{{heading}}`, `{{#each buttons}}`). A variation without its own HTML
+or CSS uses the type's, so a variation can be as small as a few CSS rules.
+
+*As built (0.12):* pictures of layouts are drawn by the server with the section's content and the site's
+brand, so no thumbnail files are needed (a `thumbnail.webp` may come with packs later). A variation's CSS is
+written for the section (`& .hero__inner { … }`) and is nested in `&.ps-v-<id> { … }` when loaded. The first
+variation listed is the default and is stored as no variant, so sections from before 0.12 keep their layout.
 
 ### Elements inside a section
 
@@ -98,13 +104,14 @@ HTML only lays them out. This is how a section "includes other elements" without
 ```
 sections/
   hero/
-    type.json                 name, group, icon, the content contract (fields)
+    type.json                 id, version, name, group, icon, the content contract (fields), variations in order
+    section.html              shared by the variations that have no layout of their own
+    section.css               shared styles
     variations/
       image-right/
-        variation.json        name, version, author, extra fields, which fields it shows
-        section.html
-        section.css
-        thumbnail.webp
+        variation.json        name, extra fields, which of the type's fields it shows
+        section.html          optional: its own layout (otherwise the type's)
+        section.css           optional: its own styles
       centered/
         …
       video-background/
@@ -246,7 +253,7 @@ calls.
 | Version | Delivers |
 |---|---|
 | 0.11 ✓ | **Brand:** Settings → Brand with live preview; logo (main, dark, mark) used through `{{brand.logo}}`; four colours in, the rest worked out; dark set generated with OKLCH and contrast-checked, adjustable; second accent; button style; presets; visitors' light/dark switch |
-| 0.12 | **Types and variations:** the folder format; the 22 components become types, with today's variants becoming variations; variation picker with thumbnails; switching keeps content; extra fields |
+| 0.12 ✓ | **Types and variations:** the folder format; the 22 components become types, with today's variants becoming variations; variation picker with thumbnails; switching keeps content; extra fields |
 | 0.13 | **Elements and scripts:** buttons, image, logo, menu, form, signup, list, icon as `{{> element}}`; the known-libraries list (§5) with `requires` and `section.js`; new variations: Slider, Accordion, Tabs, Gallery with lightbox, and more for Hero, Call to action and Footer |
 | 0.14 | **Library and packs:** Library screen; pack upload with the brand rule check and approval of scripts; versions and *Update*; templates carry sections in the same layout; export a type or variation as a pack |
 | 0.15 | **APIs (§6):** Settings → Connections (address, encrypted key, allowed paths and methods, cache, limits); `/_ps/api/…` on each site; `ps.api` and `ps.fetch` in `section.js`; sections and collections filled from a connection at publish, with a schedule; a worked example with ephemeralREST |

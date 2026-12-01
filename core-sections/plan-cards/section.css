@@ -1,0 +1,17 @@
+& .plans { padding-block: var(--ps-space-l); }
+& .plans__head { text-align: center; margin-bottom: var(--ps-space-m); }
+& .plans__head .ps-lead { margin: 0.5em auto 0; max-width: 46ch; }
+& .plans__grid { display: grid; gap: var(--ps-space-m); grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); max-width: 62rem; margin-inline: auto; }
+& .plans__card { display: flex; flex-direction: column; gap: var(--ps-space-s); padding: var(--ps-space-m); border-radius: calc(var(--ps-radius) * 1.25); border: 1px solid var(--ps-border); background: var(--ps-surface); }
+& .plans__card--featured { border-color: var(--ps-accent); box-shadow: 0 0 0 1px var(--ps-accent), 0 24px 48px -32px rgb(0 0 0 / .35); }
+& .plans__name { font-size: var(--ps-step-2); }
+& .plans__price { display: flex; align-items: baseline; gap: 0.3em; }
+& .plans__price strong { font-size: var(--ps-step-3); font-family: var(--ps-font-heading); }
+& .plans__price span { color: var(--ps-muted); }
+& .plans__summary { color: color-mix(in oklab, var(--ps-text), var(--ps-bg) 15%); }
+& .plans__points { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.55em; }
+& .plans__points li { position: relative; padding-left: 1.6em; }
+& .plans__points li::before { content: ""; position: absolute; left: 0.15em; top: 0.45em; width: 0.8em; height: 0.45em; border-left: 2px solid var(--ps-accent-text); border-bottom: 2px solid var(--ps-accent-text); transform: rotate(-45deg); }
+& .plans__action { margin-top: auto; padding-top: var(--ps-space-xs); }
+& .plans__action .ps-btn { width: 100%; }
+& .plans__note { margin-top: var(--ps-space-m); text-align: center; font-size: var(--ps-step--1); color: var(--ps-muted); }

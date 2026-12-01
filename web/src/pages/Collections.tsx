@@ -244,7 +244,7 @@ function ItemEditor({ siteId, collection, item, pages, onChange, onDeleted }: {
 
   const scheduled = status === 'published' && item.published_at && new Date(item.published_at) > new Date();
   const url = api.siteUrl(siteId, `${collection.path}/${item.slug}`);
-  const component = { id: 'item', version: '1', name: collection.name, category: '', icon: '', variants: [], source: 'core',
+  const component = { id: 'item', version: '1', name: collection.name, category: '', icon: '', variants: [], variations: [], source: 'core',
                       placement: 'main' as const, fields: collection.fields };
   return (
     <>

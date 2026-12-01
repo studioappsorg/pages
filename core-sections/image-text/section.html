@@ -1,0 +1,11 @@
+<section class="it it--{{side}}">
+  <div class="ps-container it__inner">
+    <figure class="it__media">{{#if video}}<video class="it__video" src="{{video}}" poster="{{image}}" autoplay muted loop playsinline preload="none"></video>{{#if image}}<img class="it__poster" src="{{image}}" alt="{{imageAlt}}" loading="lazy">{{/if}}{{else}}{{#if image}}<img src="{{image}}" alt="{{imageAlt}}" loading="lazy">{{else}}<div class="it__placeholder" aria-hidden="true"></div>{{/if}}{{/if}}</figure>
+    <div class="it__copy">
+      {{#if eyebrow}}<p class="ps-eyebrow">{{eyebrow}}</p>{{/if}}
+      <h2>{{heading}}</h2>
+      <div class="ps-prose">{{body}}</div>
+      {{#if link}}<p class="it__link"><a href="{{link}}">{{linkLabel}} <span aria-hidden="true">→</span></a></p>{{/if}}
+    </div>
+  </div>
+</section>

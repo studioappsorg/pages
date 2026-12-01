@@ -1,0 +1,47 @@
+{
+  "id": "studio/form",
+  "version": "1.0.0",
+  "name": "Form",
+  "category": "Studio Apps",
+  "icon": "form",
+  "fields": [
+    {
+      "key": "heading",
+      "type": "text",
+      "label": "Heading",
+      "default": "Get in touch"
+    },
+    {
+      "key": "intro",
+      "type": "text",
+      "label": "Introduction",
+      "multiline": true
+    },
+    {
+      "key": "form",
+      "type": "studioRef",
+      "app": "formstudio",
+      "label": "Form",
+      "help": "A published form from FormStudio. Change its questions there: the site shows the change straight away."
+    },
+    {
+      "key": "width",
+      "type": "select",
+      "label": "Width",
+      "options": [
+        "narrow",
+        "wide"
+      ]
+    },
+    {
+      "key": "height",
+      "type": "number",
+      "label": "Space to keep while it loads (px)",
+      "default": 640,
+      "help": "The frame then grows or shrinks to fit the form."
+    }
+  ],
+  "variations": [
+    "standard"
+  ]
+}

@@ -1,0 +1,8 @@
+<section class="form">
+  <div class="form__inner form__inner--{{width}}">
+    {{#if heading}}<h2>{{heading}}</h2>{{/if}}
+    {{#if intro}}<p class="ps-lead">{{intro}}</p>{{/if}}
+    {{#if form}}<iframe class="form__frame" src="{{form.url}}" title="{{form.title}}" data-ps-frame="{{form.origin}}" style="height: {{height}}px"></iframe>
+    <p class="form__alt"><a href="{{form.page}}">Open the form on its own page</a></p>{{else}}{{#if preview}}<p class="form__empty">Choose a FormStudio form for this section.</p>{{/if}}{{/if}}
+  </div>
+</section>

@@ -466,7 +466,7 @@ publish_studio/
 │       ├── publish/         static build, incremental cache, sitemap, RSS, edge site file
 │       ├── integrations/    formstudio.py, mailstudio.py, studiohub.py
 │       └── cli.py           `publishstudio` command
-├── core-components/         core/*.json — the built-in component library
+├── core-sections/           the built-in section types: a folder each (type.json, HTML, CSS, variations/)
 ├── starter-templates/       product-site/, business/, blog/ (each a template folder, zipped at build)
 ├── web/                     Preact SPA (editor, templates screen, settings)
 │   ├── package.json
@@ -590,6 +590,7 @@ Each iteration ends with passing tests, a tagged release, a zip and a short chan
 | 0.9 | *Product site* 0.3.0 (eleven pages, three collections, site values); Command and Plans sections; templates carry collections and site values; astrologystudio.online built from it and rolled out on a test install; fixes from that. The real server rollout follows as 0.9.x |
 | 0.10 | Visual pages with GrapesJS core (§8a): seeded from sections, live blocks for server parts, theme-locked styles, cleaned and scoped HTML/CSS, rendered through the same pipeline, carried by templates; back to sections any time |
 | 0.11 | The brand (Settings → Brand): logo, four colours with the dark set made in OKLCH and contrast-checked, presets, button style, visitors' light/dark switch. The next iterations follow [sections-design.md](sections-design.md) |
+| 0.12 | Section types with layouts (variations): a folder per type in `core-sections/`; layouts with their own HTML, CSS and fields; layout picker drawn with your content; new Hero and Call to action layouts |
 | 1.0 | astrologystudio.online live; 3 starter templates; docs (template format, component reference, user guide) |
 
 ---

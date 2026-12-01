@@ -1,0 +1,17 @@
+<section class="dl">
+  <div class="ps-container">
+    {{#if heading}}<h2 class="dl__heading">{{heading}}</h2>{{/if}}
+    {{#each collectionGroups}}<div class="dl__group">
+      {{#if name}}{{#if heading}}<h3 class="dl__group-name">{{name}}</h3>{{else}}<h2 class="dl__group-name">{{name}}</h2>{{/if}}{{/if}}
+      <ul class="dl__list" role="list">
+        {{#each items}}<li class="dl__item">
+          <div class="dl__text">
+            <p class="dl__title"><a href="{{url}}">{{title}}</a>{{#if version}} <span class="dl__version">for {{version}}</span>{{/if}}</p>
+            {{#if summary}}<p class="ps-muted">{{summary}}</p>{{/if}}
+          </div>
+          {{#if downloadUrl}}<a class="ps-btn ps-btn--secondary dl__btn" href="{{downloadUrl}}">Download {{fileType}}<span class="dl__size">{{fileSize}}{{#if filePages}} · {{filePages}} pp{{/if}}</span></a>{{/if}}
+        </li>{{/each}}
+      </ul>
+    </div>{{else}}<p class="ps-muted">Nothing to download yet.</p>{{/each}}
+  </div>
+</section>

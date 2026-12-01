@@ -1,0 +1,10 @@
+<footer class="foot">
+  <div class="ps-container foot__inner">
+    <div>
+      <p class="foot__name">{{site.name}}</p>
+      {{#if text}}<p class="ps-muted">{{text}}</p>{{/if}}
+    </div>
+    {{#if links}}<nav class="foot__links" aria-label="Footer">{{#each links}}<a href="{{link}}">{{label}}</a>{{/each}}</nav>{{/if}}
+  </div>
+  <div class="ps-container foot__legal ps-muted">© {{year}} {{#if globals.copyright}}{{globals.copyright}}{{else}}{{site.name}}{{/if}}</div>
+</footer>

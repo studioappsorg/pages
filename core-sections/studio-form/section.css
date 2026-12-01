@@ -1,0 +1,8 @@
+& .form { padding-block: var(--ps-space-l); }
+& .form__inner { width: min(100% - 2 * var(--ps-gutter), 42rem); margin-inline: auto; }
+& .form__inner--wide { width: min(100% - 2 * var(--ps-gutter), var(--ps-max-width)); }
+& .form__inner > .ps-lead { margin-top: 0.6em; }
+& .form__frame { display: block; width: 100%; min-height: 12rem; max-height: none; margin-top: var(--ps-space-m); border: 0; background: transparent; color-scheme: normal; }
+& .form__alt { margin-top: var(--ps-space-xs); font-size: var(--ps-step--1); color: var(--ps-muted); }
+& .form__alt a { color: inherit; }
+& .form__empty { margin-top: var(--ps-space-m); padding: var(--ps-space-m); border: 1px dashed var(--ps-border); border-radius: var(--ps-radius); color: var(--ps-muted); text-align: center; }

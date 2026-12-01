@@ -1,0 +1,11 @@
+<section class="cta">
+  <div class="ps-container">
+    <div class="cta__band cta__band--split">
+      <div class="cta__copy">
+        <h2>{{heading}}</h2>
+        {{#if text}}<p class="ps-lead">{{text}}</p>{{/if}}
+      </div>
+      {{#if buttons}}<div class="ps-buttons">{{#each buttons}}<a class="ps-btn ps-btn--{{style}}" href="{{link}}">{{label}}</a>{{/each}}</div>{{/if}}
+    </div>
+  </div>
+</section>

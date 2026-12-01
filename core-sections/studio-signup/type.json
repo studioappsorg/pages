@@ -1,0 +1,59 @@
+{
+  "id": "studio/signup",
+  "version": "1.0.0",
+  "name": "Newsletter signup",
+  "category": "Studio Apps",
+  "icon": "mail",
+  "fields": [
+    {
+      "key": "heading",
+      "type": "text",
+      "label": "Heading",
+      "default": "Get the newsletter"
+    },
+    {
+      "key": "intro",
+      "type": "text",
+      "label": "Introduction",
+      "multiline": true,
+      "default": "News and new releases, about once a month."
+    },
+    {
+      "key": "list",
+      "type": "studioRef",
+      "app": "mailstudio",
+      "label": "Mailing list",
+      "help": "A MailStudio list with its signup form switched on. After signing up, people see the thank-you page set for the list in MailStudio."
+    },
+    {
+      "key": "askName",
+      "type": "toggle",
+      "label": "Ask for their name",
+      "default": false
+    },
+    {
+      "key": "button",
+      "type": "text",
+      "label": "Button",
+      "default": "Subscribe"
+    },
+    {
+      "key": "note",
+      "type": "text",
+      "label": "Small print",
+      "default": "No spam. Unsubscribe any time."
+    },
+    {
+      "key": "style",
+      "type": "select",
+      "label": "Style",
+      "options": [
+        "band",
+        "plain"
+      ]
+    }
+  ],
+  "variations": [
+    "standard"
+  ]
+}

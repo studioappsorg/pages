@@ -1,0 +1,53 @@
+{
+  "id": "core/cta",
+  "version": "1.1.0",
+  "name": "Call to action",
+  "category": "Actions",
+  "icon": "megaphone",
+  "fields": [
+    {
+      "key": "heading",
+      "type": "text",
+      "label": "Heading",
+      "default": "Ready when you are"
+    },
+    {
+      "key": "text",
+      "type": "text",
+      "label": "Text",
+      "multiline": true
+    },
+    {
+      "key": "buttons",
+      "type": "list",
+      "label": "Buttons",
+      "max": 2,
+      "fields": [
+        {
+          "key": "label",
+          "type": "text",
+          "label": "Label"
+        },
+        {
+          "key": "link",
+          "type": "link",
+          "label": "Link"
+        },
+        {
+          "key": "style",
+          "type": "select",
+          "label": "Style",
+          "options": [
+            "primary",
+            "secondary"
+          ]
+        }
+      ]
+    }
+  ],
+  "variations": [
+    "standard",
+    "split",
+    "accent"
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "id": "core/divider",
+  "version": "1.0.0",
+  "name": "Divider or space",
+  "category": "Layout",
+  "icon": "minus",
+  "fields": [
+    {
+      "key": "style",
+      "type": "select",
+      "label": "Show",
+      "options": [
+        "line",
+        "space",
+        "dots"
+      ]
+    },
+    {
+      "key": "size",
+      "type": "select",
+      "label": "Space",
+      "options": [
+        "medium",
+        "small",
+        "large"
+      ]
+    }
+  ],
+  "variations": [
+    "standard"
+  ]
+}

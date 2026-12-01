@@ -15,7 +15,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PUBLISHSTUDIO_DATA_DIR=/data \
     PUBLISHSTUDIO_WEB_DIR=/app/web \
-    PUBLISHSTUDIO_COMPONENTS_DIR=/app/core-components \
+    PUBLISHSTUDIO_COMPONENTS_DIR=/app/core-sections \
     PUBLISHSTUDIO_STARTERS_DIR=/app/starter-templates
 
 LABEL org.opencontainers.image.title="PublishStudio" \
@@ -29,7 +29,7 @@ WORKDIR /app
 COPY server/pyproject.toml server/README.md ./server/
 COPY server/publishstudio ./server/publishstudio
 RUN pip install --no-cache-dir ./server && rm -rf ./server && mkdir -p /data && chown publishstudio /data
-COPY core-components ./core-components
+COPY core-sections ./core-sections
 COPY starter-templates ./starter-templates
 COPY --from=web /web/dist ./web
 

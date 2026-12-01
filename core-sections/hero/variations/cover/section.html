@@ -1,0 +1,13 @@
+<section class="hero hero--cover hero--shade-{{shade}}{{#if image}} has-image{{/if}}{{#if video}} has-image{{/if}}">
+  {{#if image}}<img class="hero__bg" src="{{image}}" alt="{{imageAlt}}" fetchpriority="high">{{/if}}
+  {{#if video}}<video class="hero__bg hero__bg--video" src="{{video}}" poster="{{image}}" autoplay muted loop playsinline aria-hidden="true"></video>{{/if}}
+  <div class="ps-container hero__inner">
+    <div class="hero__copy">
+      {{#if eyebrow}}<p class="ps-eyebrow">{{eyebrow}}</p>{{/if}}
+      <h1 class="hero__heading">{{heading}}</h1>
+      {{#if text}}<p class="ps-lead">{{text}}</p>{{/if}}
+      {{#if buttons}}<div class="ps-buttons">{{#each buttons}}<a class="ps-btn ps-btn--{{style}}" href="{{link}}">{{label}}</a>{{/each}}</div>{{/if}}
+      {{#if note}}<p class="hero__note">{{note}}</p>{{/if}}
+    </div>
+  </div>
+</section>

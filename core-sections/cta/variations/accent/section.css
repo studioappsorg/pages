@@ -1,0 +1,6 @@
+& .cta__band { background: var(--ps-accent); border-color: transparent; color: var(--ps-on-accent); }
+& .cta__band h2, & .cta__band .ps-lead { color: var(--ps-on-accent); }
+& .ps-btn--primary { background: var(--ps-on-accent); color: var(--ps-accent); }
+& .ps-btn--primary:hover { background: color-mix(in oklab, var(--ps-on-accent), var(--ps-accent) 12%); }
+& .ps-btn--secondary { color: var(--ps-on-accent); border-color: color-mix(in oklab, var(--ps-on-accent) 50%, transparent); }
+& .ps-btn--secondary:hover { border-color: var(--ps-on-accent); }

@@ -1,0 +1,51 @@
+{
+  "id": "core/collection-list",
+  "version": "1.0.0",
+  "name": "Collection list",
+  "category": "Collections",
+  "icon": "list",
+  "fields": [
+    {
+      "key": "heading",
+      "type": "text",
+      "label": "Heading"
+    },
+    {
+      "key": "collection",
+      "type": "collection",
+      "label": "Collection"
+    },
+    {
+      "key": "limit",
+      "type": "number",
+      "label": "How many (0 for all)",
+      "default": 0
+    },
+    {
+      "key": "category",
+      "type": "text",
+      "label": "Only this category (optional)"
+    },
+    {
+      "key": "tag",
+      "type": "text",
+      "label": "Only this tag (optional)"
+    },
+    {
+      "key": "showSummary",
+      "type": "toggle",
+      "label": "Show summaries",
+      "default": true
+    },
+    {
+      "key": "moreLabel",
+      "type": "text",
+      "label": "Link to the full list (optional)"
+    }
+  ],
+  "variations": [
+    "list",
+    "grid",
+    "timeline"
+  ]
+}

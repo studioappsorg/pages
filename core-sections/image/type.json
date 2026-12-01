@@ -1,0 +1,37 @@
+{
+  "id": "core/image",
+  "version": "1.0.0",
+  "name": "Image",
+  "category": "Content",
+  "icon": "image",
+  "fields": [
+    {
+      "key": "image",
+      "type": "image",
+      "label": "Image"
+    },
+    {
+      "key": "alt",
+      "type": "text",
+      "label": "Image description"
+    },
+    {
+      "key": "caption",
+      "type": "text",
+      "label": "Caption"
+    },
+    {
+      "key": "width",
+      "type": "select",
+      "label": "Width",
+      "options": [
+        "wide",
+        "narrow",
+        "full"
+      ]
+    }
+  ],
+  "variations": [
+    "standard"
+  ]
+}

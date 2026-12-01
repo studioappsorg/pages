@@ -1,0 +1,7 @@
+& .foot { border-top: 1px solid var(--ps-border); padding-block: var(--ps-space-l) var(--ps-space-m); font-size: var(--ps-step--1); }
+& .foot__inner { display: flex; justify-content: space-between; gap: var(--ps-space-m); flex-wrap: wrap; }
+& .foot__name { font-family: var(--ps-font-heading); font-size: var(--ps-step-1); font-weight: 600; margin-bottom: 0.3em; }
+& .foot__links { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; align-content: flex-start; }
+& .foot__links a { color: var(--ps-text); text-decoration: none; }
+& .foot__links a:hover { color: var(--ps-accent-text); text-decoration: underline; }
+& .foot__legal { margin-top: var(--ps-space-m); }

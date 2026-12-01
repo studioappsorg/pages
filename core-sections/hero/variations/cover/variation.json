@@ -1,0 +1,15 @@
+{
+  "name": "Image behind the text",
+  "fields": [
+    {
+      "key": "shade",
+      "type": "select",
+      "label": "Darken the image",
+      "options": [
+        "soft",
+        "strong"
+      ],
+      "default": "soft"
+    }
+  ]
+}

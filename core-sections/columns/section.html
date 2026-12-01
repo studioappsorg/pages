@@ -1,0 +1,8 @@
+<section class="cols">
+  <div class="ps-container">
+    {{#if heading}}<h2 class="cols__heading">{{heading}}</h2>{{/if}}
+    <div class="cols__grid">
+      {{#each columns}}<div class="cols__col">{{#if heading}}<h3>{{heading}}</h3>{{/if}}<div class="ps-prose">{{body}}</div></div>{{/each}}
+    </div>
+  </div>
+</section>

@@ -1,0 +1,32 @@
+{
+  "id": "core/text",
+  "version": "1.0.0",
+  "name": "Text",
+  "category": "Content",
+  "icon": "text",
+  "fields": [
+    {
+      "key": "heading",
+      "type": "text",
+      "label": "Heading"
+    },
+    {
+      "key": "body",
+      "type": "markdown",
+      "label": "Text",
+      "default": "Write something here."
+    },
+    {
+      "key": "width",
+      "type": "select",
+      "label": "Width",
+      "options": [
+        "narrow",
+        "wide"
+      ]
+    }
+  ],
+  "variations": [
+    "standard"
+  ]
+}

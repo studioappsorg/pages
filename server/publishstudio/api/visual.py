@@ -14,7 +14,7 @@ from .. import sites, templates, visual
 from ..auth import current_user
 from ..config import Settings
 from ..db import now, transaction
-from ..render.components import Component, Library
+from ..render.components import Component, Library, variation_defaults
 from ..render.page import SectionData, page_context, render_one, url_resolver
 from ..render.safety import resolve_css_urls
 from ..render.theme import theme_css
@@ -159,9 +159,23 @@ def blocks(site_id: str, cfg: Cfg, lib: Lib) -> list[dict[str, Any]]:
         if not needs <= set(connected) or c.id == "core/article":
             continue
         live = visual.is_live(c)
-        variant = c.variants[0] if c.variants else None
-        content = visual.live_placeholder(c.id, {}, variant) if live else draw(c, SectionData("b", c.id, {}, variant))
-        out.append(
-            {"id": c.id, "label": c.name, "category": c.category or "Sections", "live": live, "content": content}
-        )
+        if live:  # one block; its layout is chosen in its settings
+            content = visual.live_placeholder(c.id, {}, None)
+            out.append(
+                {"id": c.id, "label": c.name, "category": c.category or "Sections", "live": True, "content": content}
+            )
+            continue
+        # A block for each layout, so a different layout is a different block to drag in.
+        for i, v in enumerate(c.variations):
+            variant = None if i == 0 else v.id
+            content = draw(c, SectionData("b", c.id, variation_defaults(c, variant, {}), variant))
+            out.append(
+                {
+                    "id": c.id if i == 0 else f"{c.id}#{v.id}",
+                    "label": c.name if len(c.variations) == 1 else f"{c.name}: {v.name}",
+                    "category": c.category or "Sections",
+                    "live": False,
+                    "content": content,
+                }
+            )
     return out

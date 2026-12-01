@@ -1,0 +1,35 @@
+{
+  "id": "core/columns",
+  "version": "1.0.0",
+  "name": "Columns",
+  "category": "Layout",
+  "icon": "columns",
+  "fields": [
+    {
+      "key": "heading",
+      "type": "text",
+      "label": "Heading"
+    },
+    {
+      "key": "columns",
+      "type": "list",
+      "label": "Columns",
+      "max": 4,
+      "fields": [
+        {
+          "key": "heading",
+          "type": "text",
+          "label": "Heading"
+        },
+        {
+          "key": "body",
+          "type": "markdown",
+          "label": "Text"
+        }
+      ]
+    }
+  ],
+  "variations": [
+    "standard"
+  ]
+}

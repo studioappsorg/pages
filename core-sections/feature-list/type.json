@@ -1,0 +1,52 @@
+{
+  "id": "core/feature-list",
+  "version": "1.0.0",
+  "name": "Feature list",
+  "category": "Layout",
+  "icon": "list",
+  "fields": [
+    {
+      "key": "eyebrow",
+      "type": "text",
+      "label": "Small line above"
+    },
+    {
+      "key": "heading",
+      "type": "text",
+      "label": "Heading"
+    },
+    {
+      "key": "intro",
+      "type": "text",
+      "label": "Intro",
+      "multiline": true
+    },
+    {
+      "key": "items",
+      "type": "list",
+      "label": "Features",
+      "max": 24,
+      "fields": [
+        {
+          "key": "icon",
+          "type": "text",
+          "label": "Symbol (optional)"
+        },
+        {
+          "key": "title",
+          "type": "text",
+          "label": "Title"
+        },
+        {
+          "key": "text",
+          "type": "text",
+          "label": "Text",
+          "multiline": true
+        }
+      ]
+    }
+  ],
+  "variations": [
+    "standard"
+  ]
+}

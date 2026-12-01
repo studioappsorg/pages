@@ -1,0 +1,9 @@
+<header class="nav{{#if sticky}} nav--sticky{{/if}}">
+  <div class="ps-container nav__inner">
+    <a class="nav__brand" href="{{home}}">{{#if logo}}<img class="ps-logo" src="{{logo}}" alt="{{site.name}}" height="32">{{else}}{{#if brand.logo}}<img class="ps-logo{{#if brand.logoDark}} ps-logo--has-dark{{/if}}" src="{{brand.logo}}" alt="{{site.name}}" height="32">{{#if brand.logoDark}}<img class="ps-logo ps-logo--dark" src="{{brand.logoDark}}" alt="{{site.name}}" height="32">{{/if}}{{else}}{{site.name}}{{/if}}{{/if}}</a>
+    <nav class="nav__links" aria-label="Main">
+      {{#each nav}}<a class="nav__link{{#if current}} is-current{{/if}}{{#if style}} nav__link--{{style}}{{/if}}" href="{{href}}"{{#if current}} aria-current="page"{{/if}}>{{label}}</a>{{/each}}
+      {{#if brand.modeSwitch}}<button type="button" class="ps-mode" data-ps-mode hidden aria-label="Dark mode" aria-pressed="false">☾</button>{{/if}}
+    </nav>
+  </div>
+</header>

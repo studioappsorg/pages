@@ -1,0 +1,9 @@
+& .faq { padding-block: var(--ps-space-l); }
+& .faq__list { margin-top: var(--ps-space-m); border-top: 1px solid var(--ps-border); }
+& .faq__item { border-bottom: 1px solid var(--ps-border); }
+& summary { cursor: pointer; list-style: none; padding: 1.1rem 2.5rem 1.1rem 0; position: relative; font-weight: 600; font-size: var(--ps-step-1); font-family: var(--ps-font-heading); }
+& summary::-webkit-details-marker { display: none; }
+& summary::after { content: "+"; position: absolute; right: 0.25rem; top: 50%; translate: 0 -50%; font-family: var(--ps-font-body); font-weight: 400; font-size: 1.5rem; color: var(--ps-accent-text); transition: rotate .2s ease; }
+& details[open] summary::after { rotate: 45deg; }
+& .faq__answer { padding-bottom: 1.25rem; color: color-mix(in oklab, var(--ps-text), var(--ps-bg) 12%); }
+@media (prefers-reduced-motion: reduce) { & summary::after { transition: none; } }

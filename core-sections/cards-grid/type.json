@@ -1,0 +1,57 @@
+{
+  "id": "core/cards-grid",
+  "version": "1.0.0",
+  "name": "Cards",
+  "category": "Layout",
+  "icon": "grid",
+  "fields": [
+    {
+      "key": "eyebrow",
+      "type": "text",
+      "label": "Small line above"
+    },
+    {
+      "key": "heading",
+      "type": "text",
+      "label": "Heading"
+    },
+    {
+      "key": "intro",
+      "type": "text",
+      "label": "Intro",
+      "multiline": true
+    },
+    {
+      "key": "cards",
+      "type": "list",
+      "label": "Cards",
+      "max": 12,
+      "fields": [
+        {
+          "key": "icon",
+          "type": "text",
+          "label": "Symbol (optional)"
+        },
+        {
+          "key": "title",
+          "type": "text",
+          "label": "Title"
+        },
+        {
+          "key": "text",
+          "type": "text",
+          "label": "Text",
+          "multiline": true
+        },
+        {
+          "key": "link",
+          "type": "link",
+          "label": "Link"
+        }
+      ]
+    }
+  ],
+  "variations": [
+    "standard"
+  ]
+}

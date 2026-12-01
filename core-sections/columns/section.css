@@ -1,0 +1,3 @@
+& .cols { padding-block: var(--ps-space-l); }
+& .cols__heading { margin-bottom: var(--ps-space-m); }
+& .cols__grid { display: grid; gap: var(--ps-space-m) var(--ps-space-l); grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }

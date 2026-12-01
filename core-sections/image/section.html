@@ -1,0 +1,6 @@
+<section class="img img--{{width}}">
+  <figure class="img__figure">
+    {{#if image}}<img src="{{image}}" alt="{{alt}}" loading="lazy">{{else}}<div class="img__empty" aria-hidden="true"></div>{{/if}}
+    {{#if caption}}<figcaption class="ps-muted">{{caption}}</figcaption>{{/if}}
+  </figure>
+</section>

@@ -1,0 +1,4 @@
+& .cl__items { gap: 0; border-left: 2px solid var(--ps-border); margin-left: 0.4rem; }
+& .cl__item { position: relative; grid-template-columns: 1fr; border: 0; padding: 0 0 var(--ps-space-m) var(--ps-space-m); }
+& .cl__item::before { content: ""; position: absolute; left: -0.45rem; top: 0.35rem; width: 0.8rem; height: 0.8rem; border-radius: 50%; background: var(--ps-accent); box-shadow: 0 0 0 4px var(--ps-bg); }
+& .cl__cover { display: none; }

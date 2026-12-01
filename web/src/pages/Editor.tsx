@@ -20,6 +20,7 @@ import { SectionFields } from '../editor/Fields';
 import { Outline } from '../editor/Outline';
 import { PageSettings } from '../editor/PageSettings';
 import { Palette } from '../editor/Palette';
+import { LayoutDialog } from '../editor/Layouts';
 import { Preview } from '../editor/Preview';
 import { navigate, onLeave } from '../router';
 import { oneOf, usePref } from '../prefs';
@@ -49,6 +50,8 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
   const [save, setSave] = useState<SaveState>('saved');
   const [reloadKey, setReloadKey] = useState(0);
   const [adding, setAdding] = useState(false);
+  // Adding a section with more than one layout: which one, and where it goes.
+  const [choosing, setChoosing] = useState<{ component: string; at?: number } | null>(null);
   const [newPageTitle, setNewPageTitle] = useState<string | null>(null);
 
   const [width, setWidth] = usePref<Width>('preview-width', 'desktop', isWidth);
@@ -162,14 +165,14 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
     }
   };
 
-  const addSection = (componentId: string, position?: number, preset?: Preset) =>
+  const addSection = (componentId: string, position?: number, preset?: Preset, variant?: string | null) =>
     run(async () => {
       if (!siteId || !page) return;
       // Below the selected section; otherwise at the end of the page, above its footer.
       const footer = page.sections.findIndex((s) => byId.get(s.component)?.placement === 'footer');
       const end = footer === -1 ? page.sections.length : footer;
       const at = position ?? (selected ? page.sections.findIndex((s) => s.id === selected) + 1 : end);
-      const section = await api.addSection(siteId, page.id, componentId, at, preset?.values, preset?.variant);
+      const section = await api.addSection(siteId, page.id, componentId, at, preset?.values, preset ? preset.variant : variant);
       setPage((p) => {
         if (!p) return p;
         const sections = [...p.sections];
@@ -179,6 +182,12 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
       setSelected(section.id);
       setAdding(false);
     });
+
+  const chooseLayout = (componentId: string, at?: number) => {
+    const component = byId.get(componentId);
+    if (component && (component.variations?.length ?? 0) > 1) setChoosing({ component: componentId, at });
+    else void addSection(componentId, at);
+  };
 
   const moveSection = (from: number, to: number) =>
     run(async () => {
@@ -296,7 +305,7 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
     const Visual = visualModule?.VisualEditor;
     return Visual ? (
       <Visual key={page.id} siteId={siteId} page={page} components={byId}
-              ctx={{ siteId: site.id, base: site.preview_base, assets, pages: pages ?? [], colors, collections }}
+              ctx={{ siteId: site.id, base: site.preview_base, assets, pages: pages ?? [], colors, collections, pageId: page?.id }}
               pageSwitcher={(
                 <label class="site-picker">
                   <span class="panel-title">Page</span>
@@ -310,8 +319,13 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
     ) : <main class="content"><p class="muted">Opening the visual editor…</p></main>;
   }
 
+  const choosingComponent = choosing ? byId.get(choosing.component) : undefined;
   return (
     <div class="editor" style={{ '--ed-left': `${leftWidth}px`, '--ed-right': `${rightWidth}px` }}>
+      {choosing && choosingComponent && siteId && page && (
+        <LayoutDialog siteId={siteId} pageId={page.id} component={choosingComponent} onClose={() => setChoosing(null)}
+                      onPick={(variant) => { const c = choosing; setChoosing(null); void addSection(c.component, c.at, undefined, variant); }} />
+      )}
       <aside class="editor__left" aria-label="Pages and sections">
         {sites && sites.length > 1 && (
           <label class="site-picker">
@@ -365,7 +379,7 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
             {page && (
               <Outline sections={page.sections} components={byId} selected={selected} onSelect={setSelected}
                        onMove={(f, t) => void moveSection(f, t)}
-                       onDropComponent={(c, at) => void addSection(c, at)}
+                       onDropComponent={(c, at) => chooseLayout(c, at)}
                        onDuplicate={(id) => void duplicateSection(id)} onDelete={(id) => void deleteSection(id)} />
             )}
             {adding ? (
@@ -374,7 +388,7 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
                   <h2 class="panel-title">Add a section{selected ? ' below the selected one' : ''}</h2>
                   <button type="button" class="icon-btn" aria-label="Close" onClick={() => setAdding(false)}>✕</button>
                 </div>
-                <Palette components={components} onAdd={(id) => void addSection(id)}
+                <Palette components={components} onAdd={(id) => chooseLayout(id)}
                          presets={presets.filter((p) => byId.has(p.component))}
                          onAddPreset={(p) => void addSection(p.component, undefined, p)}
                          onDeletePreset={(p) => void deletePreset(p)} />
@@ -437,7 +451,7 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
         <div class="editor__scroll">
           {current && component && site && (
             <SectionFields key={current.id} component={component} section={current}
-                           ctx={{ siteId: site.id, base: site.preview_base, assets, pages: pages ?? [], colors, collections }}
+                           ctx={{ siteId: site.id, base: site.preview_base, assets, pages: pages ?? [], colors, collections, pageId: page?.id }}
                            onValues={(v) => setValues(current.id, v)}
                            onVariant={(v) => void setVariant(current.id, v)} />
           )}

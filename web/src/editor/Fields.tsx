@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { api, type Asset, type Component, type Field, type PageSummary, type Section, type Values } from '../api';
 import { MediaPicker } from '../media/Picker';
+import { LayoutGrid } from './Layouts';
 import { describe, humanise } from '../ui';
 
 export interface FieldContext {
@@ -16,6 +17,8 @@ export interface FieldContext {
   pages: PageSummary[];
   colors: string[];
   collections?: { id: string; name: string }[];
+  /** The page being edited (for drawing layouts). */
+  pageId?: string;
 }
 
 let idCounter = 0;
@@ -40,19 +43,30 @@ export function SectionFields({ component, section, ctx, onValues, onVariant }: 
   onValues: (values: Values) => void;
   onVariant: (variant: string | null) => void;
 }) {
+  const variations = component.variations ?? [];
+  const variation = variations.find((v) => v.id === section.variant) ?? variations[0];
+  // The layout's fields: the type's (those it uses), then its own.
+  const fields = [
+    ...component.fields.filter((f) => !variation?.shows || variation.shows.includes(f.key)),
+    ...(variation?.fields ?? []),
+  ];
   return (
     <div class="fields">
-      {component.variants.length > 0 && (
-        <label class="field">
-          <span>Style</span>
-          <select value={section.variant ?? ''} onChange={(e) => onVariant(e.currentTarget.value || null)}>
-            <option value="">Standard</option>
-            {component.variants.map((v) => <option key={v} value={v}>{humanise(v)}</option>)}
-          </select>
-        </label>
+      {variations.length > 1 && (
+        <div class="field">
+          <span>Layout</span>
+          {ctx.pageId ? (
+            <LayoutGrid siteId={ctx.siteId} pageId={ctx.pageId} component={component} values={section.values}
+                        current={section.variant} onPick={onVariant} />
+          ) : (
+            <select value={section.variant ?? ''} onChange={(e) => onVariant(e.currentTarget.value || null)}>
+              {variations.map((v) => <option key={v.id} value={v.default ? '' : v.id}>{v.name}</option>)}
+            </select>
+          )}
+        </div>
       )}
-      <FieldList fields={component.fields} values={section.values} ctx={ctx} onValues={onValues} />
-      {component.fields.length === 0 && <p class="muted small">This section has nothing to fill in.</p>}
+      <FieldList fields={fields} values={section.values} ctx={ctx} onValues={onValues} />
+      {fields.length === 0 && <p class="muted small">This section has nothing to fill in.</p>}
     </div>
   );
 }

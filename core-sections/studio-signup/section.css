@@ -1,0 +1,17 @@
+& .signup { padding-block: var(--ps-space-l); }
+& .signup__box { display: grid; gap: var(--ps-space-m); align-items: end; }
+& .signup--band .signup__box { padding: var(--ps-space-l) var(--ps-gutter); border-radius: calc(var(--ps-radius) * 1.5); background: var(--ps-surface); border: 1px solid var(--ps-border); }
+@media (min-width: 52rem) { & .signup__box { grid-template-columns: 1fr 1.1fr; } }
+& .signup__text p { margin-top: 0.5em; color: var(--ps-muted); }
+& .signup__form { display: grid; gap: var(--ps-space-s); }
+& .signup__names { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ps-space-s); }
+& .signup__row { display: flex; flex-wrap: wrap; gap: var(--ps-space-s); align-items: end; }
+& .signup__row .signup__field { flex: 1 1 14rem; }
+& .signup__field { display: grid; gap: 0.3rem; font-size: var(--ps-step--1); font-weight: 600; }
+& .signup__field input { font: inherit; font-size: var(--ps-step-0); font-weight: 400; padding: 0.7rem 0.85rem; border: 1px solid var(--ps-border); border-radius: var(--ps-radius); background: var(--ps-bg); color: var(--ps-text); }
+& .signup__field input:focus-visible { outline: 3px solid color-mix(in oklab, var(--ps-accent) 45%, transparent); outline-offset: 1px; border-color: var(--ps-accent); }
+& .signup__row .ps-btn { min-height: 2.9rem; }
+& .signup__hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+& .signup__note { font-size: var(--ps-step--1); color: var(--ps-muted); }
+& .signup__empty { padding: var(--ps-space-m); border: 1px dashed var(--ps-border); border-radius: var(--ps-radius); color: var(--ps-muted); text-align: center; }
+@media (max-width: 30rem) { & .signup__names { grid-template-columns: 1fr; } }

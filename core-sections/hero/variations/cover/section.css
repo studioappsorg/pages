@@ -1,0 +1,9 @@
+& .hero--cover { position: relative; isolation: isolate; overflow: hidden; display: grid; align-items: end; min-height: min(78vh, 46rem); padding-block: var(--ps-space-xl) var(--ps-space-l); }
+& .hero__bg { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+& .has-image::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, color-mix(in oklab, var(--ps-ink) 82%, transparent), color-mix(in oklab, var(--ps-ink) 30%, transparent)); }
+& .hero--shade-strong.has-image::before { background: color-mix(in oklab, var(--ps-ink) 72%, transparent); }
+& .has-image .hero__copy, & .has-image .ps-eyebrow, & .has-image .ps-lead, & .has-image .hero__note { color: var(--ps-paper); }
+& .has-image .ps-btn--secondary { color: var(--ps-paper); border-color: color-mix(in oklab, var(--ps-paper) 55%, transparent); }
+& .has-image .ps-btn--secondary:hover { border-color: var(--ps-paper); }
+& .hero__copy { max-width: 46rem; }
+@media (prefers-reduced-motion: reduce) { & .hero__bg--video { display: none; } }

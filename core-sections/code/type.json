@@ -1,0 +1,42 @@
+{
+  "id": "core/code",
+  "version": "1.0.0",
+  "name": "Command",
+  "category": "Content",
+  "icon": "terminal",
+  "fields": [
+    {
+      "key": "heading",
+      "type": "text",
+      "label": "Heading"
+    },
+    {
+      "key": "intro",
+      "type": "text",
+      "label": "Introduction",
+      "multiline": true
+    },
+    {
+      "key": "code",
+      "type": "text",
+      "label": "Command or code",
+      "multiline": true,
+      "default": "curl -fsSL https://example.com/install | sudo bash",
+      "help": "Shown exactly as typed. {{globals.installerCommand}} and other site values work here."
+    },
+    {
+      "key": "button",
+      "type": "text",
+      "label": "Copy button",
+      "default": "Copy"
+    },
+    {
+      "key": "note",
+      "type": "text",
+      "label": "Small print under it"
+    }
+  ],
+  "variations": [
+    "standard"
+  ]
+}

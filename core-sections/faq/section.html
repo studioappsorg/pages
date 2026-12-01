@@ -1,0 +1,8 @@
+<section class="faq">
+  <div class="ps-narrow">
+    {{#if heading}}<h2>{{heading}}</h2>{{/if}}
+    <div class="faq__list">
+      {{#each items}}<details class="faq__item"><summary>{{question}}</summary><div class="faq__answer ps-prose">{{answer}}</div></details>{{/each}}
+    </div>
+  </div>
+</section>

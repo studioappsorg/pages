@@ -1,11 +1,25 @@
-"""Components: the section types a page is built from.
+"""Components: the section types a page is built from, and their variations.
 
-A component is one JSON file: an id like `core/hero`, a version, a name and category for the
-palette, its fields, and its HTML (with placeholders) and CSS. The built-in library is read from
-`core-components/`; components that arrive with templates are stored in the site's database.
+A component (a *section type*) is an id like `core/hero`, a version, a name and category for the
+palette, its fields (the content every variation shares), and one or more **variations**: layouts
+of the same content. Each variation has a name and may have its own HTML, its own CSS and extra
+fields of its own; anything it doesn't have comes from the type. The first variation is the
+default, and a section stores it as no variant at all, so sections from before 0.12 keep theirs.
+
+The built-in library is read from `core-sections/`, a folder per type:
+
+    hero/type.json                  id, version, name, category, icon, fields, variations (in order)
+    hero/section.html, section.css  shared by the variations
+    hero/variations/<id>/variation.json   name, extra fields, which type fields it shows
+    hero/variations/<id>/section.html     optional: its own layout
+    hero/variations/<id>/section.css      optional: its own styles (written for the section, `&`)
+
+Components that arrive with templates are JSON (the same keys, with `variations` as a list, or
+the older `variants`, a list of names) and are stored in the site's database.
 
 Each component's CSS is nested inside its own class (`.ps-c-core-hero { … }`) using native CSS
-nesting, so it can only style its own sections.
+nesting, so it can only style its own sections; a variation's CSS is nested once more inside
+`&.ps-v-<id> { … }`, so it only styles sections in that variation.
 """
 
 from __future__ import annotations
@@ -13,7 +27,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -22,10 +36,32 @@ from .placeholders import TemplateError, validate
 
 COMPONENT_ID = re.compile(r"^[a-z][a-z0-9-]{0,30}/[a-z][a-z0-9-]{0,40}$")
 VERSION = re.compile(r"^\d+\.\d+\.\d+$")
+VARIATION_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
 
 
 class ComponentError(ValueError):
     pass
+
+
+@dataclass(frozen=True, slots=True)
+class Variation:
+    id: str
+    name: str
+    html: str  # its own layout, or the type's
+    css: str  # its own styles (as written, before nesting); "" when it has none
+    fields: list[dict[str, Any]] = field(default_factory=list)  # extra fields of its own
+    shows: list[str] | None = None  # the type's fields it uses (None: all of them)
+    own_html: bool = False
+
+    def summary(self, default: bool) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "name": self.name,
+            "default": default,
+            "fields": self.fields,
+            "shows": self.shows,
+            "ownLayout": self.own_html,
+        }
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,15 +72,41 @@ class Component:
     category: str
     icon: str
     fields: list[dict[str, Any]]
-    variants: list[str]
+    variations: tuple[Variation, ...]
     html: str
-    css: str
+    css: str  # the type's CSS followed by each variation's, nested in `&.ps-v-<id> { … }`
     source: str  # core | template | custom
     placement: str = "main"  # header | main | footer: where on the page its sections go
+    base_css: str = ""  # the type's own CSS (for exporting)
 
     @property
     def css_class(self) -> str:
         return "ps-c-" + self.id.replace("/", "-")
+
+    @property
+    def default(self) -> Variation:
+        return self.variations[0]
+
+    @property
+    def variants(self) -> list[str]:
+        """The variations a section can store (all but the default, which is stored as none)."""
+        return [v.id for v in self.variations[1:]]
+
+    def variation(self, variant: str | None) -> Variation:
+        """A section's variation: the one it names, or the default."""
+        return next((v for v in self.variations[1:] if v.id == variant), self.variations[0])
+
+    def stored_variant(self, variant: str | None) -> str | None:
+        """What a section stores for `variant` (None for the default). KeyError if there's no such."""
+        if variant in (None, "", self.default.id):
+            return None
+        if variant not in self.variants:
+            raise KeyError(variant)
+        return variant
+
+    def fields_for(self, variant: str | None) -> list[dict[str, Any]]:
+        """The fields a section in this variation has: the type's, then the variation's own."""
+        return [*self.fields, *self.variation(variant).fields]
 
     def summary(self) -> dict[str, Any]:
         return {
@@ -55,9 +117,69 @@ class Component:
             "icon": self.icon,
             "fields": self.fields,
             "variants": self.variants,
+            "variations": [v.summary(i == 0) for i, v in enumerate(self.variations)],
             "source": self.source,
             "placement": self.placement,
         }
+
+
+def _check_css(cid: str, css: Any, where: str) -> str:
+    if not isinstance(css, str):
+        raise ComponentError(f"{cid}: {where} css must be text")
+    if "</style" in css.lower():
+        raise ComponentError(f"{cid}: {where} css can't close the style element")
+    return css
+
+
+def _check_html(cid: str, html: Any, where: str) -> str:
+    if not isinstance(html, str) or not html.strip():
+        raise ComponentError(f"{cid}: {where} html is missing")
+    try:
+        validate(html)
+    except TemplateError as exc:
+        raise ComponentError(f"{cid}: {where}: {exc}") from exc
+    return html
+
+
+def _variations(cid: str, data: Mapping[str, Any], fields: list[dict[str, Any]], html: str) -> list[Variation]:
+    raw = data.get("variations")
+    if raw is None:
+        # Before 0.12: `variants` is a list of names that share the HTML (their CSS is in the type's).
+        names = data.get("variants", [])
+        if not isinstance(names, list) or not all(isinstance(v, str) and VARIATION_ID.match(v) for v in names):
+            raise ComponentError(f"{cid}: variants must be short lowercase names")
+        raw = [{"id": "standard", "name": "Standard"}, *({"id": v} for v in names)]
+    if not isinstance(raw, list) or not raw or len(raw) > 24:
+        raise ComponentError(f"{cid}: variations must be a list of 1 to 24")
+    keys = {f["key"] for f in fields}
+    out: list[Variation] = []
+    for item in raw:
+        if not isinstance(item, Mapping):
+            raise ComponentError(f"{cid}: each variation must be an object")
+        vid = item.get("id")
+        if not isinstance(vid, str) or not VARIATION_ID.match(vid) or any(v.id == vid for v in out):
+            raise ComponentError(f"{cid}: variation id {vid!r} should be a short lowercase name, used once")
+        extra = item.get("fields", [])
+        try:
+            check_fields([*fields, *extra] if isinstance(extra, list) else extra, f"{cid}.{vid}.fields")
+        except FieldError as exc:
+            raise ComponentError(str(exc)) from exc
+        shows = item.get("shows")
+        if shows is not None and (not isinstance(shows, list) or not set(shows) <= keys):
+            raise ComponentError(f"{cid}.{vid}: shows must list fields of the section type")
+        own = item.get("html")
+        out.append(
+            Variation(
+                id=vid,
+                name=str(item.get("name") or vid.replace("-", " ").capitalize())[:60],
+                html=_check_html(cid, own, vid) if own is not None else html,
+                css=_check_css(cid, item.get("css", ""), vid),
+                fields=list(extra),
+                shows=list(shows) if shows is not None else None,
+                own_html=own is not None,
+            )
+        )
+    return out
 
 
 def parse_component(data: Any, source: str) -> Component:
@@ -69,42 +191,85 @@ def parse_component(data: Any, source: str) -> Component:
     version = str(data.get("version", ""))
     if not VERSION.match(version):
         raise ComponentError(f"{cid}: version {version!r} should look like 1.0.0")
+    fields = data.get("fields", [])
     try:
-        check_fields(data.get("fields", []), f"{cid}.fields")
+        check_fields(fields, f"{cid}.fields")
     except FieldError as exc:
         raise ComponentError(str(exc)) from exc
-    html, css = data.get("html", ""), data.get("css", "")
-    if not isinstance(html, str) or not html.strip():
-        raise ComponentError(f"{cid}: html is missing")
-    if not isinstance(css, str):
-        raise ComponentError(f"{cid}: css must be text")
-    if "</style" in css.lower():
-        raise ComponentError(f"{cid}: css can't close the style element")
-    try:
-        validate(html)
-    except TemplateError as exc:
-        raise ComponentError(f"{cid}: {exc}") from exc
-    variants = data.get("variants", [])
-    if not isinstance(variants, list) or not all(
-        isinstance(v, str) and re.fullmatch(r"[a-z0-9-]+", v) for v in variants
-    ):
-        raise ComponentError(f"{cid}: variants must be short lowercase names")
+    html = _check_html(cid, data.get("html", ""), "the type's")
+    css = _check_css(cid, data.get("css", ""), "the type's")
     placement = data.get("placement", "main")
     if placement not in ("header", "main", "footer"):
         raise ComponentError(f"{cid}: placement must be header, main or footer")
+    variations = _variations(cid, data, list(fields), html)
+    own_css = "".join(f"\n&.ps-v-{v.id} {{\n{v.css.strip()}\n}}" for v in variations if v.css.strip())
     return Component(
         id=cid,
         version=version,
         name=str(data.get("name") or cid),
         category=str(data.get("category") or "Content"),
         icon=str(data.get("icon") or "square"),
-        fields=list(data.get("fields", [])),
-        variants=list(variants),
+        fields=list(fields),
+        variations=tuple(variations),
         html=html,
-        css=css,
+        css=css.rstrip() + own_css,
         source=source,
         placement=placement,
+        base_css=css,
     )
+
+
+def component_json(c: Component) -> dict[str, Any]:
+    """A component as JSON (for templates), in the 0.12 form with `variations`."""
+    out: dict[str, Any] = {
+        "id": c.id, "version": c.version, "name": c.name, "category": c.category, "icon": c.icon,
+        "fields": c.fields, "placement": c.placement, "html": c.html, "css": c.base_css,
+    }  # fmt: skip
+    out["variations"] = []
+    for v in c.variations:
+        item: dict[str, Any] = {"id": v.id, "name": v.name}
+        if v.own_html:
+            item["html"] = v.html
+        if v.css:
+            item["css"] = v.css
+        if v.fields:
+            item["fields"] = v.fields
+        if v.shows is not None:
+            item["shows"] = v.shows
+        out["variations"].append(item)
+    return out
+
+
+def read_type_folder(folder: Path) -> dict[str, Any]:
+    """A section type's folder (see the module docstring) as the JSON a component is parsed from."""
+
+    def text(path: Path) -> str | None:
+        return path.read_text(encoding="utf-8") if path.is_file() else None
+
+    data = json.loads((folder / "type.json").read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ComponentError(f"{folder.name}/type.json must be a JSON object")
+    data["html"] = text(folder / "section.html") or ""
+    data["css"] = text(folder / "section.css") or ""
+    order = data.get("variations")
+    if not isinstance(order, list) or not order:
+        raise ComponentError(f"{folder.name}/type.json: list its variations, default first")
+    variations = []
+    for vid in order:
+        vf = folder / "variations" / str(vid)
+        if not (vf / "variation.json").is_file():
+            raise ComponentError(f"{folder.name}: variations/{vid}/variation.json is missing")
+        item = json.loads((vf / "variation.json").read_text(encoding="utf-8"))
+        if not isinstance(item, dict):
+            raise ComponentError(f"{folder.name}/variations/{vid}/variation.json must be a JSON object")
+        item["id"] = vid
+        if (own := text(vf / "section.html")) is not None:
+            item["html"] = own
+        if (own_css := text(vf / "section.css")) is not None:
+            item["css"] = own_css
+        variations.append(item)
+    data["variations"] = variations
+    return data
 
 
 class Library:
@@ -132,12 +297,63 @@ class Library:
 
 
 def load_core(folder: Path) -> Library:
-    """Read the built-in library. A broken file stops start-up with a clear message, since the
-    library ships with the app and should never be wrong."""
+    """Read the built-in library: a folder per section type. A broken one stops start-up with a
+    clear message, since the library ships with the app and should never be wrong."""
     components = []
-    for path in sorted(folder.glob("*.json")):
+    for path in sorted(p for p in folder.iterdir() if (p / "type.json").is_file()):
         try:
-            components.append(parse_component(json.loads(path.read_text(encoding="utf-8")), "core"))
-        except (ComponentError, json.JSONDecodeError) as exc:
+            components.append(parse_component(read_type_folder(path), "core"))
+        except (ComponentError, json.JSONDecodeError, OSError) as exc:
             raise ComponentError(f"{path.name}: {exc}") from exc
     return Library(components)
+
+
+# --------------------------------------------------------------------------- sample content
+
+_SAMPLE_TEXT = "A sentence or two here shows how this layout handles text."
+
+
+def sample_values(component: Component, image: str = "") -> dict[str, Any]:
+    """Content for showing a section type's layouts before anything is filled in: the fields'
+    defaults, then short stand-ins (an image from the site when there is one)."""
+
+    def one(f: Mapping[str, Any], depth: int = 0) -> Any:
+        if "default" in f:
+            return f["default"]
+        kind = f["type"]
+        if kind == "text":
+            return _SAMPLE_TEXT if f.get("multiline") else str(f.get("label") or "Sample")
+        if kind in ("markdown", "richtext"):
+            return _SAMPLE_TEXT
+        if kind == "image":
+            return image
+        if kind == "link":
+            return "#"
+        if kind == "select":
+            return f["options"][0] if f.get("options") else ""
+        if kind == "list" and depth == 0:
+            sub = list(f.get("fields") or [])
+            items = []
+            for i in range(2 if any(x.get("key") == "style" for x in sub) else 3):
+                item = {x["key"]: one(x, 1) for x in sub}
+                if "style" in item and i == 1:
+                    item["style"] = "secondary"
+                for key, label in (("label", ("Get started", "Learn more", "More")[i]), ("title", f"Point {i + 1}")):
+                    if key in item and not any(x["key"] == key and "default" in x for x in sub):
+                        item[key] = label
+                items.append(item)
+            return items
+        return None
+
+    out: dict[str, Any] = {}
+    for f in component.fields:
+        value = one(f)
+        if value is not None:
+            out[f["key"]] = value
+    return out
+
+
+def variation_defaults(component: Component, variant: str | None, values: Mapping[str, Any]) -> dict[str, Any]:
+    """`values` with the defaults of the variation's own fields added where they're missing (when a
+    section switches to a variation with extra fields)."""
+    return {**{f["key"]: f["default"] for f in component.variation(variant).fields if "default" in f}, **values}

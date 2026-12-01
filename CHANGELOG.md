@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.12.0 — 1 December 2026
+
+Section types and layouts: the second level of designing top-down (Brand → Sections → Pages).
+
+- **A section type has layouts** (variations): the same content in different arrangements. The type sets the
+  fields every layout shares; a layout can have its own HTML, its own CSS, and extra fields of its own.
+- **Choosing a layout:** *Add section* asks which layout, and a section's settings show its layouts
+  (instead of the old *Style* menu). Each layout is drawn as a picture by the server with the section's own
+  content and the site's brand (sample content fills anything still empty, in the pictures only).
+- **Switching keeps the content.** A layout's own fields start at their defaults and stay when you switch
+  away and back.
+- **New layouts:**
+  - **Hero:** *Image on the left*, and *Image behind the text* (its own layout, with a *Darken the image*
+    setting; text stays readable in light and dark mode).
+  - **Call to action:** *Text and buttons side by side*, and *Accent band*.
+- **The visual editor** has a block for each layout (for example *Hero: Image behind the text*).
+- **On disk, a folder per type:** `core-sections/<type>/` with `type.json`, the shared `section.html` and
+  `section.css`, and `variations/<id>/` (name, extra fields, optional own HTML and CSS). A layout's CSS is
+  written for the section (`&`) and only reaches sections in that layout.
+- **Templates** carry layouts (`variations` in a component's JSON). Their HTML and CSS are cleaned like the
+  type's; components in the older form (`variants`) still work.
+- **Existing sites look exactly the same:** every page of the sample site and every older layout were
+  compared before and after, pixel for pixel.
+- New theme variables `--ps-ink` and `--ps-paper` (the darker and lighter of background and text, in either
+  mode), for text over photos.
+- 208 tests. Quality check: every page 99–100, no accessibility issues; the new layouts checked in light
+  and dark.
+
 ## 0.11.0 — 1 December 2026
 
 The brand: the first level of designing a site top-down (Brand → Sections → Pages, see

@@ -14,7 +14,7 @@ from .. import editing, sites, templates
 from ..auth import current_user
 from ..config import Settings
 from ..integrations import frame_origins
-from ..render.components import Component, Library
+from ..render.components import Component, Library, sample_values, variation_defaults
 from ..render.page import SectionData, SiteData, render_page
 from ..render.theme import normalise_theme
 from .deps import library, settings
@@ -52,11 +52,11 @@ def _component(lib: Library, cid: str) -> Component:
 
 
 def _variant(component: Component, variant: str | None) -> str | None:
-    if variant in (None, ""):
-        return None
-    if variant not in component.variants:
-        raise HTTPException(422, f"{component.name} has no variant called {variant}.")
-    return variant
+    """What a section stores for a chosen variation (nothing for the default)."""
+    try:
+        return component.stored_variant(variant)
+    except KeyError:
+        raise HTTPException(422, f"{component.name} has no layout called {variant}.") from None
 
 
 # --------------------------------------------------------------------------- sites
@@ -222,11 +222,11 @@ class CopyTo(BaseModel):
 def add_section(site_id: str, page_id: str, body: NewSection, cfg: Cfg, lib: Lib) -> dict[str, Any]:
     component = _component(_site_lib(cfg, site_id, lib), body.component)
     # Start from the component's defaults, so what's stored is what you see.
-    values = {f["key"]: f["default"] for f in component.fields if "default" in f} | body.values
+    variant = _variant(component, body.variant)
+    values = {f["key"]: f["default"] for f in component.fields_for(variant) if "default" in f} | body.values
     with sites.site_db(cfg, site_id) as conn:
         section_id = editing.add_section(
-            conn, page_id, component.id, component.version, values,
-            _variant(component, body.variant), body.position,
+            conn, page_id, component.id, component.version, values, variant, body.position,
         )  # fmt: skip
         return editing.section_dict(editing.section_row(conn, section_id))
 
@@ -249,6 +249,9 @@ def update_section(site_id: str, section_id: str, body: SectionChanges, cfg: Cfg
         elif body.variant is not None:
             component = _component(_site_lib(cfg, site_id, lib), row["component_id"])
             changes["variant"] = _variant(component, body.variant)
+            # The content stays; a layout with fields of its own starts them at their defaults.
+            current = changes.get("values", json.loads(row["values"] or "{}"))
+            changes["values"] = variation_defaults(component, changes["variant"], current)
         editing.update_section(conn, section_id, changes)
         return editing.section_dict(editing.section_row(conn, section_id))
 
@@ -285,6 +288,37 @@ class PreviewBody(BaseModel):
 
 def _html(html: str, site: SiteData) -> HTMLResponse:
     return HTMLResponse(html, headers={"Content-Security-Policy": page_csp(site), "Cache-Control": "no-store"})
+
+
+class LayoutsBody(BaseModel):
+    component: str = Field(max_length=80)
+    page: str = Field(max_length=80)
+    values: dict[str, Any] | None = None
+    """The section's own content, to see it in each layout; sample content when there's none yet."""
+
+
+@router.post("/sites/{site_id}/layouts")
+def layouts(site_id: str, body: LayoutsBody, cfg: Cfg, lib: Lib) -> dict[str, Any]:
+    """A section type's layouts (variations), each drawn with the content and the site's brand, as
+    small pages the editor shows as pictures to choose from."""
+    data = sites.load_site(cfg, site_id)
+    page = sites.page_by_id(data, body.page)
+    library = _site_lib(cfg, site_id, lib)
+    component = _component(library, body.component)
+    images = [p for p, m in data.media.items() if m.get("mime", "image/").startswith("image/")]
+    images += [a["path"] for a in list_assets(site_id, cfg) if a["image"]]
+    values = sample_values(component, images[0] if images else "")
+    if body.values is not None:
+        # The section's own content, with sample content only where it's still empty, so the
+        # layouts can be told apart (nothing here is saved).
+        values |= {k: v for k, v in body.values.items() if v not in ("", None, [], {})}
+    base = f"{cfg.base_path}/site/{site_id}"
+    out = []
+    for i, v in enumerate(component.variations):
+        variant = None if i == 0 else v.id
+        section = SectionData("layout", component.id, variation_defaults(component, variant, values), variant)
+        out.append({**v.summary(i == 0), "html": render_page(data, page, [section], library, base=base)})
+    return {"component": component.id, "variations": out}
 
 
 @router.get("/sites/{site_id}/preview/{page_id}", response_class=HTMLResponse)

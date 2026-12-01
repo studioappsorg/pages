@@ -129,7 +129,7 @@ def readable(foreground: str, background: str, ratio: float) -> str:
 # The colours a brand chooses; the rest are worked out from them.
 CHOSEN = ("bg", "text", "accent", "accent-2")
 FINE_TUNE = ("muted", "surface", "border")
-ALL = (*CHOSEN, *FINE_TUNE, "accent-text", "on-accent")
+ALL = (*CHOSEN, *FINE_TUNE, "accent-text", "on-accent", "ink", "paper")
 
 
 def complete(chosen: Mapping[str, str]) -> dict[str, str]:
@@ -142,6 +142,10 @@ def complete(chosen: Mapping[str, str]) -> dict[str, str]:
     out.setdefault("border", mix(bg, text, 0.14))
     out.setdefault("accent-text", readable(mix(accent, text, 0.2), bg, 4.5))
     out.setdefault("on-accent", on_color(accent))
+    # The darker and the lighter of background and text, whichever mode: for text over photos
+    # (paper on an ink shade reads well in light and dark mode alike).
+    dark_first = luminance(bg) < luminance(text)
+    out["ink"], out["paper"] = (bg, text) if dark_first else (text, bg)
     return out
 
 

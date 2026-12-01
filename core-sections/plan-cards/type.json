@@ -1,0 +1,87 @@
+{
+  "id": "core/plan-cards",
+  "version": "1.0.0",
+  "name": "Plans",
+  "category": "Actions",
+  "icon": "columns",
+  "fields": [
+    {
+      "key": "heading",
+      "type": "text",
+      "label": "Heading"
+    },
+    {
+      "key": "intro",
+      "type": "text",
+      "label": "Introduction",
+      "multiline": true
+    },
+    {
+      "key": "plans",
+      "type": "list",
+      "label": "Plans",
+      "max": 3,
+      "fields": [
+        {
+          "key": "name",
+          "type": "text",
+          "label": "Name"
+        },
+        {
+          "key": "price",
+          "type": "text",
+          "label": "Price (optional)",
+          "help": "Like $9, or Free. Leave empty to show no price."
+        },
+        {
+          "key": "period",
+          "type": "text",
+          "label": "Per (optional)",
+          "help": "Like /month"
+        },
+        {
+          "key": "summary",
+          "type": "text",
+          "label": "Summary",
+          "multiline": true
+        },
+        {
+          "key": "points",
+          "type": "list",
+          "label": "What's included",
+          "max": 12,
+          "fields": [
+            {
+              "key": "text",
+              "type": "text",
+              "label": "Point"
+            }
+          ]
+        },
+        {
+          "key": "button",
+          "type": "text",
+          "label": "Button"
+        },
+        {
+          "key": "link",
+          "type": "link",
+          "label": "Button link"
+        },
+        {
+          "key": "featured",
+          "type": "toggle",
+          "label": "Stand out"
+        }
+      ]
+    },
+    {
+      "key": "note",
+      "type": "text",
+      "label": "Small print under the plans"
+    }
+  ],
+  "variations": [
+    "standard"
+  ]
+}

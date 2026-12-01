@@ -1,0 +1,30 @@
+{
+  "id": "core/page-header",
+  "version": "1.0.0",
+  "name": "Page header",
+  "category": "Headers",
+  "icon": "heading",
+  "fields": [
+    {
+      "key": "eyebrow",
+      "type": "text",
+      "label": "Small line above"
+    },
+    {
+      "key": "heading",
+      "type": "text",
+      "label": "Heading",
+      "default": "Page title"
+    },
+    {
+      "key": "text",
+      "type": "text",
+      "label": "Intro",
+      "multiline": true
+    }
+  ],
+  "variations": [
+    "left",
+    "centered"
+  ]
+}

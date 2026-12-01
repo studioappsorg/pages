@@ -1,0 +1,12 @@
+& .nav { background: color-mix(in oklab, var(--ps-bg) 88%, transparent); border-bottom: 1px solid var(--ps-border); }
+& .nav--sticky { position: sticky; top: 0; z-index: 5; backdrop-filter: saturate(1.4) blur(10px); -webkit-backdrop-filter: saturate(1.4) blur(10px); }
+& .nav__inner { display: flex; align-items: center; justify-content: space-between; gap: var(--ps-space-s); min-height: 4.25rem; flex-wrap: wrap; padding-block: 0.5rem; }
+& .nav__brand { font-family: var(--ps-font-heading); font-weight: 650; font-size: var(--ps-step-1); color: var(--ps-text); text-decoration: none; letter-spacing: -0.01em; }
+& .nav__links { display: flex; align-items: center; gap: 0.25rem; flex-wrap: wrap; }
+& .nav__link { padding: 0.45em 0.8em; border-radius: 999px; color: var(--ps-text); text-decoration: none; font-size: var(--ps-step--1); font-weight: 500; }
+& .nav__link:hover { background: var(--ps-surface); }
+& .nav__link.is-current { color: var(--ps-accent-text); background: color-mix(in oklab, var(--ps-accent) 12%, transparent); }
+& .nav__link--button { background: var(--ps-accent); color: var(--ps-on-accent); margin-left: 0.35rem; border-radius: var(--ps-button-radius, 999px); }
+& .nav__link--button:hover { background: color-mix(in oklab, var(--ps-accent), var(--ps-text) 14%); }
+& .ps-mode { margin-left: 0.35rem; }
+& .nav__brand .ps-logo { height: 2rem; }
