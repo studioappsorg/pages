@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.18.0 — 1 December 2026
+
+Writing, drafts and history (`docs/drafts-and-history.md`).
+
+- **Writing editor for posts:** Markdown fields open in Milkdown Crepe (MIT), with the text shown as it
+  will look in the brand's fonts and colours.
+  - A toolbar, a `/` menu, a selection toolbar, and Markdown shortcuts for those who like them.
+  - Pictures upload to the media library and keep their `media/…` address. Pictures and files linked
+    in written text now point to the right place on published pages (they didn't before).
+  - **Focus** opens the editor full screen.
+  - What's saved is still plain Markdown. Empty lines the editor keeps as `<br />` become paragraph gaps
+    and line breaks, never text.
+- **Posts are called posts:** a blog's items say "New post", "Choose a post", and so on.
+- **Choose what to publish:** the Publish button lists the pages and posts that have changed since the
+  last publish. Untick any that aren't ready, and the site keeps the version it has.
+- **Drafts:** *Keep my changes as a draft* on a published page or post holds its changes back from
+  every publish until it's chosen. Marked *Held back*; changed pages are marked *Changed*.
+- **History:** versions of every page and post.
+  - Kept while editing (at most every ten minutes), at each publish (the live one is marked), and around
+    each restore.
+  - **See it** shows a version; **Restore** puts it back, and can itself be undone.
+- Milkdown's maths dependency has low-severity npm audit notices; maths is switched off and isn't in the
+  editor's styles.
+- 258 tests.
+
 ## 0.17.0 — 1 December 2026
 
 Blogs: blog pages, the Posts section, and paging in the browser (`docs/blog.md`).

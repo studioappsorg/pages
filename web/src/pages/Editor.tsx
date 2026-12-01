@@ -109,6 +109,9 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
   }, [siteId, pageId]);
 
   const refreshPages = () => siteId && api.pages(siteId).then(setPages, fail);
+  // The page list shows which pages have changed since publishing: fresh whenever it's opened.
+  useEffect(() => { if (tab === 'pages') void refreshPages(); }, [tab]);
+  const reloadPage = () => siteId && pageId && api.page(siteId, pageId).then((p) => { setPage(p); setReloadKey((k) => k + 1); }, fail);
 
   // ------------------------------------------------------------------ saving values
 
@@ -354,6 +357,7 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
                     <span class="page-list__title">
                       {p.title}
                       {p.is_item_template ? <span class="badge">Item page</span> : p.status === 'draft' && <span class="badge">Draft</span>}
+                      {p.hold ? <span class="badge badge--hold">Held back</span> : p.changed && p.status === 'published' && <span class="badge badge--changed" title="Different from what's on the site">Changed</span>}
                     </span>
                     <span class="page-list__meta">{p.slug} · {p.visual ? 'designed visually' : `${p.section_count} sections`}</span>
                   </button>
@@ -461,6 +465,8 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
           )}
           {!current && page && (
             <PageSettings page={page} isOnlyPage={(pages?.length ?? 0) <= 1} error={pageError} collections={collections}
+                          siteId={siteId ?? ""} onRestored={() => { void reloadPage(); void refreshPages(); }}
+                          onHold={(hold) => { setPage((p) => p && { ...p, hold }); void refreshPages(); }}
                           onSave={(c) => void savePage(c)} onDuplicate={() => void duplicatePage()}
                           onDesign={page.is_item_template ? undefined : () => setDesigning(true)}
                           onDelete={() => void deletePage()} />

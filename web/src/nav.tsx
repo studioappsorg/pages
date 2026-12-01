@@ -4,7 +4,7 @@
  */
 
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { api, type PublishResult } from './api';
+import { api, type Change, type PublishResult } from './api';
 import { Link, usePath } from './router';
 import { useCurrentSite } from './site';
 import { useSession } from './session';
@@ -65,10 +65,12 @@ export function AppBar() {
   );
 }
 
-/** Publish the current site, and say what happened. */
+/** Publish the current site: choose which changed pages and posts go out, then say what happened. */
 function PublishButton() {
   const { siteId } = useCurrentSite();
   const [busy, setBusy] = useState(false);
+  const [changes, setChanges] = useState<Change[] | null>(null);
+  const [chosen, setChosen] = useState<Set<string>>(new Set());
   const [result, setResult] = useState<PublishResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -80,28 +82,83 @@ function PublishButton() {
     return () => document.removeEventListener('mousedown', close);
   }, [open]);
   if (!siteId) return null;
+  const key = (c: Change) => `${c.kind}:${c.id}`;
+  const start = async () => {
+    setOpen(true); setResult(null); setError(null); setChanges(null);
+    try {
+      const list = await api.changes(siteId);
+      setChanges(list);
+      setChosen(new Set(list.filter((c) => !c.hold).map(key)));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't check what's changed.");
+    }
+  };
   const go = async () => {
+    if (!changes) return;
     setBusy(true);
     setError(null);
-    setOpen(true);
     try {
-      setResult(await api.publish(siteId));
+      const pick = (kind: Change['kind']) => changes.filter((c) => c.kind === kind && chosen.has(key(c))).map((c) => c.id);
+      setResult(await api.publish(siteId, { pages: pick('page'), items: pick('item') }));
+      setChanges(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Publishing failed.');
     } finally {
       setBusy(false);
     }
   };
+  const toggle = (c: Change, on: boolean) => {
+    const next = new Set(chosen);
+    if (on) next.add(key(c)); else next.delete(key(c));
+    setChosen(next);
+  };
+  const leftOut = changes ? changes.length - chosen.size : 0;
   return (
     <div class="publish" ref={box}>
-      <button type="button" class="btn btn--small btn--primary" disabled={busy} onClick={() => void go()}>
+      <button type="button" class="btn btn--small btn--primary" disabled={busy} aria-expanded={open}
+              onClick={() => (open && !result ? setOpen(false) : void start())}>
         {busy ? 'Publishing…' : 'Publish'}
       </button>
-      {open && (result || error) && (
-        <div class="publish__pop" role="status">
-          {error ? <p class="notice notice--error">{error}</p> : result && (
+      {open && (
+        <div class="publish__pop" role="dialog" aria-label="Publish">
+          {error && <p class="notice notice--error">{error}</p>}
+          {!result && !changes && !error && <p class="muted small">Checking what's changed…</p>}
+          {!result && changes && (
             <>
-              <p><strong>Published.</strong> {result.pages} pages and {result.items} items.</p>
+              {changes.length === 0 ? (
+                <p><strong>Nothing's changed</strong> in pages or posts since the last publish.</p>
+              ) : (
+                <>
+                  <p><strong>{changes.length} {changes.length === 1 ? 'change' : 'changes'}</strong> since the last publish.
+                    Untick any you're not ready to put live: the site keeps what it has now.</p>
+                  <ul class="publish__changes" role="list">
+                    {changes.map((c) => (
+                      <li key={key(c)}>
+                        <label class="check">
+                          <input type="checkbox" checked={chosen.has(key(c))} onChange={(e) => toggle(c, e.currentTarget.checked)} />
+                          <span>{c.title}
+                            <small class="muted">
+                              {c.kind === 'page' ? `Page ${c.where}` : c.where}
+                              {c.new ? ' · new' : c.removed ? ' · taken off the site' : ' · changed'}
+                              {c.hold ? ' · held back' : ''}
+                            </small>
+                          </span>
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              <p class="muted small">Brand, menu and settings changes always go out.</p>
+              <button type="button" class="btn btn--small btn--primary" disabled={busy} onClick={() => void go()}>
+                {busy ? 'Publishing…' : leftOut > 0 ? `Publish, keeping ${leftOut} back` : 'Publish'}
+              </button>
+            </>
+          )}
+          {result && (
+            <>
+              <p><strong>Published.</strong> {result.pages} pages and {result.items} items.
+                {result.heldBack ? ` ${result.heldBack} kept as they were.` : ''}</p>
               <p class="muted small">
                 {result.written} files written, {result.unchanged} unchanged{result.removed ? `, ${result.removed} removed` : ''}.
               </p>

@@ -16,6 +16,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from . import versions
 from .config import Settings
 from .db import connect, migrate_database, now, site_database, site_folder, transaction
 from .ids import new_id
@@ -363,7 +364,13 @@ def page_summaries(settings: Settings, site_id: str) -> list[dict[str, Any]]:
     with site_db(settings, site_id) as conn:
         rows = conn.execute(
             "SELECT p.id, p.slug, p.title, p.status, p.is_item_template, p.updated_at, p.design IS NOT NULL AS visual,"
+            " p.hold,"
             " (SELECT COUNT(*) FROM sections s WHERE s.page_id = p.id) AS section_count"
             " FROM pages p ORDER BY p.sort, p.title"
         ).fetchall()
-    return [dict(r) | {"is_item_template": bool(r["is_item_template"]), "visual": bool(r["visual"])} for r in rows]
+        changed = versions.changed_ids(conn)["page"]
+    return [
+        dict(r) | {"is_item_template": bool(r["is_item_template"]), "visual": bool(r["visual"]), "hold": bool(r["hold"]),
+                   "changed": r["id"] in changed}
+        for r in rows
+    ]  # fmt: skip

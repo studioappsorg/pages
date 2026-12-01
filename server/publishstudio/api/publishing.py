@@ -6,9 +6,9 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from .. import publish, sites
+from .. import publish, sites, versions
 from ..auth import Owner, current_user
 from ..config import Settings
 from ..render.components import Library
@@ -35,10 +35,22 @@ def put_settings(site_id: str, body: Body, cfg: Cfg, _: Owner) -> dict[str, Any]
         return publish.save_settings(conn, body.value)
 
 
+class Choice(BaseModel):
+    """What to publish as it is now (the rest of what's changed stays as it's live). Leave a list
+    out for everything of that kind that isn't held back."""
+
+    pages: list[str] | None = Field(default=None, max_length=5000)
+    items: list[str] | None = Field(default=None, max_length=20000)
+
+
 @router.post("/api/v1/sites/{site_id}/publish")
-def run_publish(site_id: str, cfg: Cfg, lib: Lib, user: Owner) -> dict[str, Any]:
+def run_publish(site_id: str, cfg: Cfg, lib: Lib, user: Owner, body: Choice | None = None) -> dict[str, Any]:
     sites.get_site(cfg, site_id)
-    return publish.publish(cfg, site_id, lib, user.name or user.email)
+    selection = versions.Selection(
+        pages=frozenset(body.pages) if body and body.pages is not None else None,
+        items=frozenset(body.items) if body and body.items is not None else None,
+    )
+    return publish.publish(cfg, site_id, lib, user.name or user.email, selection)
 
 
 @router.get("/api/v1/sites/{site_id}/publish/history")

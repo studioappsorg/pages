@@ -22,7 +22,8 @@ const announce = {
 };
 
 const options = {
-  // The visual editor (GrapesJS, about 1 MB) is its own chunk, loaded only when it's opened.
+  // The visual editor (GrapesJS, about 1 MB) and the writing editor (Milkdown) are chunks of their
+  // own, loaded only when they're opened.
   entryPoints: { app: 'src/main.tsx' },
   bundle: true,
   format: 'esm',
@@ -56,3 +57,7 @@ if (watch) {
 } else {
   await build(options);
 }
+
+// The writing editor's styles (Milkdown Crepe), loaded only when it opens.
+await build({ entryPoints: { writer: 'src/writer.css' }, bundle: true, outdir: 'dist', minify: !watch, logLevel: 'warning',
+              loader: { '.woff2': 'file', '.woff': 'file', '.svg': 'dataurl' } });

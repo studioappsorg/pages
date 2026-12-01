@@ -8,6 +8,7 @@ run through its field type: defaults fill gaps, rich text and markdown are sanit
 
 from __future__ import annotations
 
+import html
 import re
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
@@ -98,7 +99,23 @@ def sanitise_html(value: str) -> Markup:
     return Markup(cleaned)
 
 
+_STORED_REF = re.compile(r'(\s(?:src|href)=")((?:media|assets)/[^"]*)"')
+
+
+def _stored_refs(markup: Markup, url: Callable[[str], str]) -> Markup:
+    """Pictures and links in written text that point at the site's own files (media/…, as the
+    writing editor stores them), pointed where the page is."""
+    return Markup(_STORED_REF.sub(lambda m: f'{m.group(1)}{html.escape(url(html.unescape(m.group(2))))}"', markup))
+
+
+_BREAK_LINE = re.compile(r"^[ \t>]*<br\s*/?>[ \t]*$", re.MULTILINE | re.IGNORECASE)
+_BREAK = re.compile(r"<br\s*/?>", re.IGNORECASE)
+
+
 def render_markdown(value: str) -> Markup:
+    # The writing editor keeps an empty line as <br />: a gap between paragraphs, or a line break
+    # inside one. Raw HTML is never rendered, so these become Markdown's own.
+    value = _BREAK.sub("\\\n", _BREAK_LINE.sub("", value))
     return sanitise_html(_markdown.render(value))
 
 
@@ -139,9 +156,9 @@ def _one(field: Mapping[str, Any], raw: Any, url: Callable[[str], str]) -> Any:
             return {k: str(raw[k])[:200] for k in ("id", "slug", "title", "name") if isinstance(raw.get(k), str)}
         return {"id": str(raw)[:200]} if raw else {}
     if kind == "richtext":
-        return sanitise_html(str(raw or ""))
+        return _stored_refs(sanitise_html(str(raw or "")), url)
     if kind == "markdown":
-        return render_markdown(str(raw or ""))
+        return _stored_refs(render_markdown(str(raw or "")), url)
     if kind in ("image", "link", "file", "video"):
         safe = safe_url(raw)
         return url(safe) if safe else ""

@@ -22,11 +22,12 @@ import json
 import re
 import shutil
 import sqlite3
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from . import versions
 from .config import Settings
 from .db import now, site_folder, transaction
 from .editing import Conflict
@@ -213,7 +214,38 @@ def _not_found_page(site: SiteData, library: Library, sections_of: Any) -> tuple
     return PageData("404", "/404", "Page not found", {"noindex": True}), [*top, *middle, *bottom]
 
 
-def build(settings: Settings, site_id: str, core: Library) -> Report:
+def _live(site: SiteData, held: dict[str, dict[str, dict[str, Any]]], cache: dict[str, list[SectionData]]) -> None:
+    """Pages and items holding back their changes, as their live versions."""
+    from .visual import to_sections
+
+    for n, page in enumerate(site.pages):
+        content = held.get("page", {}).get(page.id)
+        if content is None:
+            continue
+        site.pages[n] = replace(
+            page, title=str(content.get("title") or page.title), slug=str(content.get("slug") or page.slug),
+            seo=content.get("seo") or {}, blog=content.get("blog") or {}, status=str(content.get("status") or "draft"),
+        )  # fmt: skip
+        if content.get("design"):
+            cache[page.id] = to_sections(content["design"])
+        else:
+            cache[page.id] = [
+                SectionData(str(s.get("id")), str(s.get("component")), s.get("values") or {}, s.get("variant"))
+                for s in content.get("sections") or []
+            ]
+    for collection in site.collections:
+        for n, item in enumerate(collection.items):
+            content = held.get("item", {}).get(item.id)
+            if content is not None:
+                collection.items[n] = replace(
+                    item, slug=str(content.get("slug") or item.slug), values=content.get("values") or {},
+                    status=str(content.get("status") or "draft"), published_at=content.get("published_at"),
+                )  # fmt: skip
+
+
+def build(
+    settings: Settings, site_id: str, core: Library, held: dict[str, dict[str, dict[str, Any]]] | None = None
+) -> Report:
     report = Report()
     site = load_site(settings, site_id)
     with site_db(settings, site_id) as conn:
@@ -228,6 +260,7 @@ def build(settings: Settings, site_id: str, core: Library) -> Report:
     out.mkdir(parents=True, exist_ok=True)
     writer = _Writer(out, report)
     sections_cache: dict[str, list[SectionData]] = {}
+    _live(site, held or {}, sections_cache)
 
     def sections_of(page_id: str) -> list[SectionData]:
         if page_id not in sections_cache:
@@ -364,8 +397,18 @@ def history(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     return list(raw.get("publishHistory") or [])
 
 
-def publish(settings: Settings, site_id: str, core: Library, user: str) -> dict[str, Any]:
+def publish(
+    settings: Settings, site_id: str, core: Library, user: str, selection: versions.Selection | None = None
+) -> dict[str, Any]:
+    """Publish the site. Pages and items the selection leaves out (by default, those holding back
+    their changes) go out as their live version; everything else as it is now, and becomes live."""
     started = datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
-    report = build(settings, site_id, core)
     with site_db(settings, site_id) as conn:
-        return record(conn, user, report, started)
+        held = versions.held_back(conn, selection or versions.Selection())
+    report = build(settings, site_id, core, held)
+    with site_db(settings, site_id) as conn:
+        entry = record(conn, user, report, started)
+        with transaction(conn):
+            versions.mark_published(conn, held, user)
+        entry["heldBack"] = sum(len(v) for v in held.values())
+        return entry

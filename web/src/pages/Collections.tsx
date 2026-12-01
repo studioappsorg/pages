@@ -9,6 +9,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api, type CollectionInfo, type Field, type Item, type PageSummary, type Values } from '../api';
+import { History, HoldBack } from '../editor/History';
 import { SectionFields } from '../editor/Fields';
 import { navigate, onLeave } from '../router';
 import { useSession } from '../session';
@@ -65,6 +66,9 @@ export function Collections({ collectionId, itemId }: { collectionId?: string; i
 
   const collection = collections?.find((c) => c.id === collectionId);
   const item = items?.find((i) => i.id === itemId);
+  const [restores, setRestores] = useState(0);
+  /** A blog's items are posts. */
+  const noun = collection?.preset === 'blog' ? { one: 'post', many: 'posts' } : { one: 'item', many: 'items' };
   const shown = (items ?? []).filter((i) => !query || String(i.values.title ?? '').toLowerCase().includes(query.toLowerCase()));
   const hasFiles = collection?.fields.some((f) => f.type === 'file');
 
@@ -99,7 +103,7 @@ export function Collections({ collectionId, itemId }: { collectionId?: string; i
         {owner && <button type="button" class="btn btn--block" onClick={() => setCreating(true)}>New collection</button>}
       </aside>
 
-      <section class="collections__items" aria-label="Items">
+      <section class="collections__items" aria-label={collection ? collection.name : 'Items'}>
         {error && <Notice tone="error">{error}</Notice>}
         {collection && (
           <>
@@ -107,7 +111,7 @@ export function Collections({ collectionId, itemId }: { collectionId?: string; i
               <h1>{collection.name}</h1>
               <div class="actions">
                 {owner && <button type="button" class="btn btn--small" onClick={() => setSettings(!settings)} aria-pressed={settings}>Settings</button>}
-                <button type="button" class="btn btn--small btn--primary" onClick={() => void newItem()}>New</button>
+                <button type="button" class="btn btn--small btn--primary" onClick={() => void newItem()}>New {noun.one}</button>
               </div>
             </div>
             {settings ? (
@@ -129,13 +133,14 @@ export function Collections({ collectionId, itemId }: { collectionId?: string; i
                             {i.status === 'published' && i.published_at && new Date(i.published_at) > new Date() ? 'Scheduled' : humanise(i.status)}
                           </span>
                           {shortDate(i.published_at)}
+                          {i.hold && <span class="badge badge--hold">Held back</span>}
                           {hasFiles && <span>· {i.downloads} downloads</span>}
                         </span>
                       </button>
                     </li>
                   ))}
                 </ul>
-                {items && !items.length && <p class="muted small">Nothing here yet. Press New to write the first one.</p>}
+                {items && !items.length && <p class="muted small">Nothing here yet. Press New {noun.one} to write the first one.</p>}
               </>
             )}
           </>
@@ -143,14 +148,17 @@ export function Collections({ collectionId, itemId }: { collectionId?: string; i
       </section>
 
       {siteId && collection && item && !settings ? (
-        <ItemEditor key={item.id} siteId={siteId} collection={collection} item={item} pages={pages}
+        <ItemEditor key={`${item.id}:${restores}`} siteId={siteId} collection={collection} item={item} pages={pages} noun={noun}
+                    onRestored={() => {
+                      if (siteId && collectionId) void api.items(siteId, collectionId).then((list) => { setItems(list); setRestores((n) => n + 1); });
+                    }}
                     onChange={(changed) => {
                       if (changed.status !== item.status) void reloadCollections();
                       setItems((list) => (list ?? []).map((i) => (i.id === changed.id ? changed : i)));
                     }}
                     onDeleted={() => { setItems((items ?? []).filter((i) => i.id !== item.id)); navigate(`/collections/${collection.id}`); void reloadCollections(); }} />
       ) : (
-        <div class="collections__empty muted">{collection && !settings ? 'Choose an item, or press New.' : ''}</div>
+        <div class="collections__empty muted">{collection && !settings ? `Choose a ${noun.one}, or press New ${noun.one}.` : ''}</div>
       )}
 
       {creating && siteId && (
@@ -163,9 +171,9 @@ export function Collections({ collectionId, itemId }: { collectionId?: string; i
 
 // --------------------------------------------------------------------------- item editor
 
-function ItemEditor({ siteId, collection, item, pages, onChange, onDeleted }: {
+function ItemEditor({ siteId, collection, item, pages, onChange, onDeleted, onRestored, noun }: {
   siteId: string; collection: CollectionInfo; item: Item; pages: PageSummary[];
-  onChange: (item: Item) => void; onDeleted: () => void;
+  onChange: (item: Item) => void; onDeleted: () => void; onRestored: () => void; noun: { one: string; many: string };
 }) {
   const [values, setValues] = useState<Values>(item.values);
   const [slug, setSlug] = useState(item.slug);
@@ -232,7 +240,7 @@ function ItemEditor({ siteId, collection, item, pages, onChange, onDeleted }: {
   }, [values, slug, item.published_at]);
 
   const remove = async () => {
-    if (!confirm(`Delete "${String(values.title ?? 'this item')}"? This can't be undone.`)) return;
+    if (!confirm(`Delete "${String(values.title ?? `this ${noun.one}`)}"? This can't be undone.`)) return;
     pending.current = null;
     try {
       await api.deleteItem(siteId, item.id);
@@ -248,7 +256,7 @@ function ItemEditor({ siteId, collection, item, pages, onChange, onDeleted }: {
                       placement: 'main' as const, fields: collection.fields };
   return (
     <>
-      <section class="item-editor" aria-label="Item">
+      <section class="item-editor" aria-label={noun.one === 'post' ? 'Post' : 'Item'}>
         <div class="item-editor__bar">
           <span class={`save-state save-state--${save}`} role="status">
             {{ saved: 'All changes saved', saving: 'Saving…', unsaved: 'Unsaved changes', error: "Couldn't save" }[save]}
@@ -289,10 +297,16 @@ function ItemEditor({ siteId, collection, item, pages, onChange, onDeleted }: {
               </div>
             </div>
             {collection.fields.some((f) => f.type === 'file') && <p class="muted small">{item.downloads} downloads so far.</p>}
+            {status === 'published' && (
+              <HoldBack siteId={siteId} kind="items" id={item.id} live={item.live} hold={item.hold}
+                        onChange={(hold) => onChange({ ...item, hold })} />
+            )}
           </div>
           <SectionFields component={component} ctx={{ siteId, base: `${BASE}/site/${siteId}`, assets: [], pages, colors: [] }}
                          section={{ id: item.id, page_id: '', component: 'item', variant: null, values }}
                          onValues={edit} onVariant={() => undefined} />
+          <History siteId={siteId} kind="items" id={item.id} reloadKey={item.updated_at}
+                   beforeRestore={flush} onRestored={onRestored} />
         </div>
       </section>
       <section class="item-preview" aria-label="Preview">

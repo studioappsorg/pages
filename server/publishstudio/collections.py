@@ -20,6 +20,7 @@ import sqlite3
 from datetime import UTC, datetime
 from typing import Any
 
+from . import versions
 from .db import now, transaction
 from .editing import SLUG, Conflict, _unique_slug, check_slug
 from .ids import new_id
@@ -251,6 +252,7 @@ def _item(row: sqlite3.Row) -> dict[str, Any]:
         "id": row["id"], "collection_id": row["collection_id"], "slug": row["slug"],
         "values": json.loads(row["values"] or "{}"), "status": row["status"], "published_at": row["published_at"],
         "downloads": row["downloads"], "created_at": row["created_at"], "updated_at": row["updated_at"],
+        "hold": bool(row["hold"]), "live": bool(row["live_version"]),
     }  # fmt: skip
 
 
@@ -352,6 +354,7 @@ def update_item(conn: sqlite3.Connection, item_id: str, changes: dict[str, Any])
                 "UPDATE items SET published_at = ? WHERE id = ?", (_check_date(changes["published_at"]), item_id)
             )
         conn.execute("UPDATE items SET updated_at = ? WHERE id = ?", (now(), item_id))
+        versions.checkpoint(conn, "item", item_id)
     return get_item(conn, item_id)
 
 
@@ -359,6 +362,7 @@ def delete_item(conn: sqlite3.Connection, item_id: str) -> None:
     with transaction(conn):
         get_item(conn, item_id)
         conn.execute("DELETE FROM items WHERE id = ?", (item_id,))
+        conn.execute("DELETE FROM versions WHERE kind = 'item' AND target = ?", (item_id,))
 
 
 def count_download(conn: sqlite3.Connection, item_id: str) -> None:

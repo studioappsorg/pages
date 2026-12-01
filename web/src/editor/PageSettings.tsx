@@ -3,9 +3,14 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { BlogSettings, PageDetail } from '../api';
 import { Notice } from '../ui';
+import { History, HoldBack } from './History';
 
-export function PageSettings({ page, isOnlyPage, onSave, onDuplicate, onDelete, onDesign, error, collections }: {
+export function PageSettings({ page, isOnlyPage, onSave, onDuplicate, onDelete, onDesign, error, collections, siteId, onRestored, onHold }: {
   page: PageDetail;
+  siteId: string;
+  /** A version was put back: the page needs loading again. */
+  onRestored: () => void;
+  onHold: (hold: boolean) => void;
   /** The site's collections, for making this a blog page. */
   collections: { id: string; name: string }[];
   isOnlyPage: boolean;
@@ -51,6 +56,9 @@ export function PageSettings({ page, isOnlyPage, onSave, onDuplicate, onDelete, 
                onChange={(e) => onSave({ status: e.currentTarget.checked ? 'published' : 'draft' })} />
         <span>Include when the site is published<small class="muted">Unticked pages stay drafts.</small></span>
       </label>
+      {!page.is_item_template && page.status === 'published' && (
+        <HoldBack siteId={siteId} kind="pages" id={page.id} live={page.live} hold={page.hold} onChange={onHold} />
+      )}
       {!page.is_item_template && collections.length > 0 && (
         <BlogFields blog={page.blog ?? {}} collections={collections} onSave={(blog) => onSave({ blog })} />
       )}
@@ -60,6 +68,7 @@ export function PageSettings({ page, isOnlyPage, onSave, onDuplicate, onDelete, 
           <small class="hint">Edit it directly on the page: move things, change text in place, and style it with the theme's colours and spacing. You can come back to sections later.</small>
         </div>
       )}
+      <History siteId={siteId} kind="pages" id={page.id} reloadKey={page.updated_at} onRestored={onRestored} />
       <div class="actions">
         <button type="button" class="btn" onClick={onDuplicate}>Duplicate page</button>
         <button type="button" class="btn btn--danger" disabled={isHome || isOnlyPage} onClick={onDelete}

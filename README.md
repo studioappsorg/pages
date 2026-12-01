@@ -10,10 +10,11 @@ everything you need and nothing you don't.
 
 The full design is in [docs/design.md](docs/design.md).
 
-> **Status: 0.17.0** — sign-in, the section editor with layouts for each section type, elements and icons,
+> **Status: 0.18.0** — sign-in, the section editor with layouts for each section type, elements and icons,
 > sliders, tabs and lightboxes from known libraries, the section builder
 > ([docs/section-builder.md](docs/section-builder.md)), blogs with paged post lists and category pages
-> ([docs/blog.md](docs/blog.md)), the Library with section packs
+> ([docs/blog.md](docs/blog.md)), a writing editor for posts with drafts and history
+> ([docs/drafts-and-history.md](docs/drafts-and-history.md)), the Library with section packs
 > ([docs/section-packs.md](docs/section-packs.md)), connections to APIs with keys kept on the server
 > ([docs/connections.md](docs/connections.md)), the visual editor
 > (GrapesJS core, page by page), media, the brand (logo, colours with dark mode made for you, a light/dark switch for visitors), site settings, templates (which carry collections, site values and visually designed pages), collections with RSS, static publishing with a Lighthouse and accessibility

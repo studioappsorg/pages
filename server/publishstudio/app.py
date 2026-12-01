@@ -18,6 +18,7 @@ from .api import (
     components,
     connections,
     domains,
+    history,
     integrations,
     media,
     packs,
@@ -101,6 +102,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         packs,
         connections,
         builder,
+        history,
     ):
         v1.include_router(module.router)
     app.include_router(v1)

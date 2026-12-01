@@ -163,7 +163,8 @@ def order_pages(site_id: str, body: Order, cfg: Cfg) -> None:
 def get_page(site_id: str, page_id: str, cfg: Cfg) -> dict[str, Any]:
     with sites.site_db(cfg, site_id) as conn:
         page = conn.execute(
-            "SELECT id, slug, title, seo, status, updated_at, is_item_template, blog, design IS NOT NULL AS visual"
+            "SELECT id, slug, title, seo, status, updated_at, is_item_template, blog, hold, live_version,"
+            " design IS NOT NULL AS visual"
             " FROM pages WHERE id = ?",
             (page_id,),
         ).fetchone()
@@ -180,6 +181,8 @@ def get_page(site_id: str, page_id: str, cfg: Cfg) -> dict[str, Any]:
         "status": page["status"],
         "seo": json.loads(page["seo"] or "{}"),
         "blog": json.loads(page["blog"] or "{}"),
+        "hold": bool(page["hold"]),
+        "live": bool(page["live_version"]),
         "updated_at": page["updated_at"],
         "visual": bool(page["visual"]),
         "is_item_template": bool(page["is_item_template"]),

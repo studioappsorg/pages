@@ -286,6 +286,20 @@ The JSON template format maps almost one-to-one onto these tables, so import and
 - **Extras generated:** `sitemap.xml`, `robots.txt`, RSS for collections, Open Graph tags, and 404 page.
 - **Dynamic bits** (forms, signup, booking availability) are small first-party JS widgets that call the relevant Studio app's API, so pages stay static.
 
+### 8b. Writing, drafts and history (0.18)
+
+- **Writing:** Markdown fields use [Milkdown Crepe](https://milkdown.dev) (MIT), a WYSIWYG editor that
+  stores Markdown. It's a chunk of its own, loaded when a post is opened, and is styled by
+  `/sites/{id}/writer.css` (the brand's theme, scoped to the editor).
+- **Versions** (`versions.py`, the `versions` table): snapshots of a page (title, address, settings,
+  sections or visual design) or an item (address, values, status, date). They're kept while editing
+  (at most every ten minutes), at publish, and around restores; the 60 newest are kept per target, plus
+  the live one.
+- **Live version:** each publish records what went out for every page and item, as its `live_version`.
+  A page or item whose state differs from it is a *change*.
+- **Holding back:** a publish takes the current state of the changes it's given (by default, all that
+  aren't held) and the live version of the rest, so unready work never reaches the site.
+
 ### 8a. Visual pages (0.10)
 
 Any page except a collection's item page can be **designed visually** with [GrapesJS](https://grapesjs.com) core
@@ -597,6 +611,7 @@ Each iteration ends with passing tests, a tagged release, a zip and a short chan
 | 0.15 | Connections to APIs (encrypted keys, allowed paths, cache, limits); `ps.api` and `ps.fetch`; From an API section filled at publish, refreshed hourly or daily; ephemeris stand-in and Sky today example |
 | 0.16 | Section builder: GrapesJS for one section, brand values only, content linked to fields (text, pictures, links, repeat, show/hide), elements, light and dark side by side; Your sections pack; new section types |
 | 0.17 | Blogs: blog pages (collection, category or tag), category and tag pages, the Posts section (cards, alternating, featured, list) with page links drawn in the browser from a posts index, author field |
+| 0.18 | Writing editor for posts (Milkdown Crepe, MIT; Markdown stored); posts named as posts; Publish lists changes to choose from; drafts held back from publishing; history of pages and posts with see and restore |
 | 1.0 | astrologystudio.online live; 3 starter templates; docs (template format, component reference, user guide) |
 
 ---

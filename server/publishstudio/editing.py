@@ -12,6 +12,7 @@ import re
 import sqlite3
 from typing import Any
 
+from . import versions
 from .db import now, transaction
 from .ids import new_id
 from .sites import NotFound
@@ -62,6 +63,7 @@ def _require_page(conn: sqlite3.Connection, page_id: str) -> sqlite3.Row:
 
 def _touch_page(conn: sqlite3.Connection, page_id: str) -> None:
     conn.execute("UPDATE pages SET updated_at = ? WHERE id = ?", (now(), page_id))
+    versions.checkpoint(conn, "page", page_id)
 
 
 # --------------------------------------------------------------------------- pages
@@ -132,6 +134,7 @@ def delete_page(conn: sqlite3.Connection, page_id: str) -> None:
         if page["slug"] == "/":
             raise Conflict("This is the home page. Give another page the address / first.")
         conn.execute("DELETE FROM pages WHERE id = ?", (page_id,))
+        conn.execute("DELETE FROM versions WHERE kind = 'page' AND target = ?", (page_id,))
 
 
 def duplicate_page(conn: sqlite3.Connection, page_id: str) -> str:

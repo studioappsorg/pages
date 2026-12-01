@@ -89,6 +89,10 @@ export interface PageSummary {
   updated_at: string;
   /** Designed in the visual editor rather than built from sections. */
   visual: boolean;
+  /** Looks different from what's live (or isn't live yet). */
+  changed?: boolean;
+  /** Its changes are held back from publishing. */
+  hold?: boolean;
 }
 
 export type Values = Record<string, unknown>;
@@ -109,6 +113,8 @@ export interface PageDetail {
   seo: { description?: string; noindex?: boolean };
   /** A blog page shows a collection's posts ({} for an ordinary page). */
   blog: BlogSettings;
+  hold: boolean;
+  live: boolean;
   updated_at: string;
   sections: Section[];
   visual: boolean;
@@ -386,6 +392,10 @@ export interface Item {
   downloads: number;
   created_at: string;
   updated_at: string;
+  /** Its changes are held back from publishing. */
+  hold: boolean;
+  /** It has been published (a version of it is live). */
+  live: boolean;
 }
 
 export interface Preset {
@@ -410,7 +420,13 @@ export interface Publishing {
   analytics: Analytics;
 }
 
+export interface Change { kind: 'page' | 'item'; id: string; title: string; where: string; new: boolean; hold: boolean; removed: boolean }
+export interface Version { id: string; reason: 'published' | 'edited' | 'restored' | 'before-restore'; at: string; by: string; live: boolean; current: boolean }
+export type HistoryKind = 'pages' | 'items';
+
 export interface PublishResult {
+  /** Changed pages and items that stayed as they're live. */
+  heldBack?: number;
   id: string;
   started_at: string;
   finished_at: string;
@@ -650,7 +666,16 @@ export const api = {
 
   publishing: (site: string) => get<Publishing>(`/sites/${enc(site)}/publishing`),
   savePublishing: (site: string, value: Publishing) => send<Publishing>('PUT', `/sites/${enc(site)}/publishing`, { value }),
-  publish: (site: string) => send<PublishResult>('POST', `/sites/${enc(site)}/publish`),
+  publish: (site: string, choice?: { pages: string[]; items: string[] }) =>
+    send<PublishResult>('POST', `/sites/${enc(site)}/publish`, choice),
+  changes: (site: string) => get<Change[]>(`/sites/${enc(site)}/changes`),
+  hold: (site: string, kind: HistoryKind, id: string, hold: boolean) =>
+    send<{ hold: boolean }>('PUT', `/sites/${enc(site)}/${kind}/${enc(id)}/hold`, { hold }),
+  versions: (site: string, kind: HistoryKind, id: string) => get<Version[]>(`/sites/${enc(site)}/${kind}/${enc(id)}/versions`),
+  restoreVersion: (site: string, kind: HistoryKind, id: string, version: string) =>
+    send<{ restored: string }>('POST', `/sites/${enc(site)}/${kind}/${enc(id)}/versions/${enc(version)}/restore`),
+  versionUrl: (site: string, kind: HistoryKind, id: string, version: string) =>
+    `${BASE}/api/v1/sites/${enc(site)}/${kind}/${enc(id)}/versions/${enc(version)}/preview`,
   domain: (site: string) => get<DomainInfo>(`/sites/${enc(site)}/domain`),
   saveDomain: (site: string, domain: string, redirectOther: boolean) =>
     send<DomainInfo>('PUT', `/sites/${enc(site)}/domain`, { domain, redirectOther }),

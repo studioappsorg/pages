@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from .. import sites, templates, visual
+from .. import sites, templates, versions, visual
 from ..auth import current_user
 from ..config import Settings
 from ..db import now, transaction
@@ -96,6 +96,7 @@ def put_design(site_id: str, page_id: str, body: DesignBody, cfg: Cfg) -> dict[s
     design = visual.clean_design(body.project, body.html, body.css, _base(cfg, site_id) + "/")
     with sites.site_db(cfg, site_id) as conn, transaction(conn):
         conn.execute("UPDATE pages SET design = ?, updated_at = ? WHERE id = ?", (json.dumps(design), now(), page_id))
+        versions.checkpoint(conn, "page", page_id)
     return {"saved": True, "sections": len(visual.to_sections(design)) - 1}
 
 
@@ -105,6 +106,7 @@ def delete_design(site_id: str, page_id: str, cfg: Cfg) -> Response:
     _page_row(cfg, site_id, page_id)
     with sites.site_db(cfg, site_id) as conn, transaction(conn):
         conn.execute("UPDATE pages SET design = NULL, updated_at = ? WHERE id = ?", (now(), page_id))
+        versions.checkpoint(conn, "page", page_id)
     return Response(status_code=204)
 
 
@@ -144,6 +146,19 @@ def design_css(site_id: str, cfg: Cfg, lib: Lib) -> Response:
         "[data-ps-live] { min-height: 3rem; } [data-ps-live] * { pointer-events: none; }"
     )
     return Response("\n".join(parts), media_type="text/css", headers={"Cache-Control": "no-store"})
+
+
+@router.get("/sites/{site_id}/writer.css")
+def writer_css(site_id: str, cfg: Cfg) -> Response:
+    """The site's brand (fonts and colours, light and dark) for the writing editor, scoped to it."""
+    data = sites.load_site(cfg, site_id)
+    css = theme_css(data.theme, url_resolver(_base(cfg, site_id)))
+    css = (
+        css.replace(":root[data-theme='dark']", ".ps-writer[data-theme='dark']")
+        .replace(":root:not([data-theme='light'])", ".ps-writer:not([data-theme='light'])")
+        .replace(":root", ".ps-writer")
+    )
+    return Response(css, media_type="text/css", headers={"Cache-Control": "no-store"})
 
 
 @router.get("/sites/{site_id}/blocks")

@@ -133,6 +133,7 @@ function FieldInput({ field, value, onValue, ctx }: {
       );
     }
     case 'markdown':
+      return <MarkdownField id={id} label={label} value={text} onValue={onValue} ctx={ctx} />;
     case 'richtext':
       return (
         <div class="field">
@@ -140,9 +141,7 @@ function FieldInput({ field, value, onValue, ctx }: {
           <textarea id={id} rows={7} value={text} aria-describedby={`${id}-hint`}
                     onInput={(e) => onValue(e.currentTarget.value)} />
           <small class="hint" id={`${id}-hint`}>
-            {field.type === 'markdown'
-              ? 'Markdown: **bold**, *italic*, [link](/page), ## heading, - list'
-              : 'Paragraphs, bold, italic, links and lists are kept.'}
+            Paragraphs, bold, italic, links and lists are kept.
           </small>
         </div>
       );
@@ -484,5 +483,22 @@ function ListInput({ field, value, onValue, ctx }: {
       </button>
       {full && <small class="hint">That's the most this section takes ({field.max}).</small>}
     </fieldset>
+  );
+}
+
+/** Markdown fields open in the writing editor (loaded when first needed); a plain box until then. */
+function MarkdownField({ id, label, value, onValue, ctx }: {
+  id: string; label: string; value: string; onValue: (v: string) => void; ctx: FieldContext;
+}) {
+  const [mod, setMod] = useState<typeof import('./Writer') | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { void import('./Writer').then(setMod, () => setFailed(true)); }, []);
+  if (mod && ctx.siteId) return <mod.Writer id={id} label={label} value={value} onValue={onValue} siteId={ctx.siteId} base={ctx.base} />;
+  return (
+    <div class="field">
+      <label for={id}>{label}</label>
+      <textarea id={id} rows={7} value={value} disabled={!failed} onInput={(e) => onValue(e.currentTarget.value)} />
+      {failed && <small class="hint">Markdown: **bold**, *italic*, [link](/page), ## heading, - list</small>}
+    </div>
   );
 }

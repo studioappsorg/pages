@@ -723,3 +723,46 @@ button.image-input__thumb:hover { border-color: var(--ui-accent); }
 .fields-editor .link-btn { justify-self: start; }
 .layout-card__actions { display: flex; gap: 14px; flex-wrap: wrap; }
 .library__head .actions { display: flex; gap: 8px; }
+
+/* ---------------------------------------------------------------- writing editor (0.18) */
+.writer { display: grid; gap: 6px; }
+.writer__head { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; font-weight: 600; color: var(--ui-label); }
+.ps-writer { border: 1px solid var(--ui-input-border); border-radius: 10px; overflow: hidden; background: var(--ps-bg); color: var(--ps-text); }
+.ps-writer:focus-within { border-color: var(--ui-accent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--ui-accent) 25%, transparent); }
+.ps-writer .milkdown {
+  --crepe-color-background: var(--ps-bg); --crepe-color-on-background: var(--ps-text);
+  --crepe-color-surface: var(--ps-surface); --crepe-color-surface-low: var(--ps-surface);
+  --crepe-color-on-surface: var(--ps-text); --crepe-color-on-surface-variant: var(--ps-muted);
+  --crepe-color-outline: var(--ps-muted); --crepe-color-primary: var(--ps-accent-text);
+  --crepe-color-secondary: color-mix(in oklab, var(--ps-accent) 22%, var(--ps-bg)); --crepe-color-on-secondary: var(--ps-text);
+  --crepe-color-inverse: var(--ps-text); --crepe-color-on-inverse: var(--ps-bg);
+  --crepe-color-inline-code: var(--ps-accent-text); --crepe-color-error: #c0392b;
+  --crepe-color-hover: color-mix(in oklab, var(--ps-text) 7%, var(--ps-bg));
+  --crepe-color-selected: color-mix(in oklab, var(--ps-accent) 20%, var(--ps-bg));
+  --crepe-color-inline-area: color-mix(in oklab, var(--ps-text) 6%, var(--ps-bg));
+  --crepe-font-title: var(--ps-font-heading); --crepe-font-default: var(--ps-font-body);
+  --crepe-base-font-size: 16px;
+}
+/* Crepe calls its editing area .editor, as the app calls the page editor's grid: keep them apart. */
+.ps-writer .ProseMirror.editor { display: block; height: auto; grid-template-columns: none; }
+.ps-writer .list-item { border: 0; border-radius: 0; background: none; }
+.ps-writer .empty { padding: 0; border: 0; border-radius: 0; text-align: inherit; color: inherit; }
+.ps-writer .milkdown .ProseMirror { padding: 18px 28px 28px 56px; min-height: 260px; }
+.ps-writer .milkdown-top-bar { border-bottom: 1px solid var(--ps-border); }
+.writer--focus { position: fixed; inset: 0; z-index: 60; background: var(--ui-bg); padding: 16px max(24px, calc((100vw - 52rem) / 2)); grid-template-rows: auto minmax(0, 1fr); }
+.writer--focus .ps-writer { overflow: auto; }
+.writer--focus .ps-writer .milkdown .ProseMirror { min-height: calc(100vh - 140px); font-size: 18px; }
+
+/* Drafts and history */
+.history { border-top: 1px solid var(--ui-border); padding-top: 10px; }
+.history summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+.history__list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px; }
+.history__item { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--ui-border); font-size: 13px; }
+.history__item > div:first-child { display: grid; gap: 2px; }
+.history__item small { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.history__actions { display: flex; gap: 10px; flex: none; }
+.badge--changed { background: color-mix(in oklab, var(--ui-accent) 16%, transparent); color: var(--ui-accent-text, var(--ui-accent)); }
+.badge--hold { background: color-mix(in oklab, #d4a017 22%, transparent); }
+.publish__pop { max-width: 380px; }
+.publish__changes { list-style: none; margin: 8px 0; padding: 0; max-height: 280px; overflow: auto; display: grid; gap: 4px; }
+.publish__changes .check small { display: block; }
