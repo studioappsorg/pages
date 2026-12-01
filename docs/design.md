@@ -426,11 +426,17 @@ astrologystudio.online is the same generator given the Kirby build's starter wor
 **After 1.0 (agreed 30 Nov 2026)**
 - Fuller Forms integration: Forms gains a schema endpoint, a token endpoint and CORS (§16), and Pages draws simple forms in the site's own theme. Forms with steps, conditions, file uploads or a captcha keep Forms' frame.
 - Sites' own domains behind StudioHub.
+- **Multiple websites, working like Ledger's companies (asked 2 Dec 2026).** Each site already has its own
+  folder and database (`sites/<id>/site.db`), domain, people and roles; what's missing is the UI:
+  - a site switcher in the app bar, showing the site you're in;
+  - **Settings → Sites** (owners): list the sites, create one (blank or from a template), rename it, and
+    delete it with an "are you sure" warning that it's permanent (its published files and domain go too);
+  - the last site you used opens next time, per person.
 
 **Later**
 - Custom component editor in-app (HTML/CSS with live field schema)
 - Signed or verified templates
-- Multi-site per account in the UI, and per-page password protection
+- Per-page password protection
 
 ---
 
