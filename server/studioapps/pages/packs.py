@@ -340,9 +340,7 @@ def _clean_variations(raw: dict[str, Any], where: str, report: Report, *, script
                 continue
         missing = [r for r in v.get("requires", []) if r not in known.libraries]
         if missing:
-            report.removed.append(
-                f"{vid}: left out, it needs libraries PublishStudio doesn't have ({', '.join(missing)})"
-            )
+            report.removed.append(f"{vid}: left out, it needs libraries Pages doesn't have ({', '.join(missing)})")
             continue
         if not scripts:
             if v.pop("script", None):
@@ -570,7 +568,7 @@ def export_pack(component: Component, variation_id: str | None, version: str = "
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("pack.json", json.dumps({
             "format": FORMAT, "id": f"export.{slug}", "name": f"{component.name}" + (f": {chosen[0].name}" if variation_id else ""),
-            "version": version, "author": {"name": ""}, "license": "", "description": f"Exported from PublishStudio ({component.id}).",
+            "version": version, "author": {"name": ""}, "license": "", "description": f"Exported from Pages ({component.id}).",
         }, indent=2, ensure_ascii=False))  # fmt: skip
         ids = []
         for v in chosen:

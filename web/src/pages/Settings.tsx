@@ -657,7 +657,7 @@ function AppsTab({ siteId }: { siteId: string }) {
                  onSaved={(next) => setApps({ ...apps, [app]: next })} />
       ))}
       <p class="muted small settings-note">
-        API keys stay in PublishStudio: they're never shown again, never exported with a template and never put in
+        API keys stay in Pages: they're never shown again, never exported with a template and never put in
         published pages. A key with read access is enough.
       </p>
     </div>

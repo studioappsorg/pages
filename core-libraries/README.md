@@ -26,4 +26,4 @@ a library: a folder with its files, its `LICENSE.txt` and a `library.json`:
 ```
 
 The built-in icons are from [Lucide](https://lucide.dev) 1.85.0 (ISC licence), in
-`server/publishstudio/render/icons.json` with `ICONS-LICENSE.txt`.
+`server/studioapps/pages/render/icons.json` with `ICONS-LICENSE.txt`.

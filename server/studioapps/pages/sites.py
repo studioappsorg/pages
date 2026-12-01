@@ -86,7 +86,7 @@ def create_from_template_folder(settings: Settings, folder: Path, name: str | No
     site_name = name or str(globals_.get("siteName") or template.get("name") or "New site")
     stamp = now()
 
-    migrate_database(site_database(settings, site_id), settings, "publishstudio.migrations", site_id)
+    migrate_database(site_database(settings, site_id), settings, "studioapps.pages.migrations", site_id)
     if (folder / "assets").is_dir():
         shutil.copytree(folder / "assets", assets_dir(settings, site_id))
     else:

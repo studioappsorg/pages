@@ -108,7 +108,7 @@ def store_upload(folder: Path, filename: str, data: bytes) -> Stored:
         opened = Image.open(io.BytesIO(data))
         opened.load()
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError, SyntaxError) as exc:
-        raise MediaError("That isn't an image PublishStudio can use (JPEG, PNG, WebP, GIF or AVIF).") from exc
+        raise MediaError("That isn't an image Pages can use (JPEG, PNG, WebP, GIF or AVIF).") from exc
     if kind not in ACCEPTED:
         raise MediaError("Use a JPEG, PNG, WebP, GIF or AVIF image.")
 

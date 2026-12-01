@@ -1,7 +1,7 @@
 import pytest
 
-from publishstudio.config import Settings
-from publishstudio.render.components import ComponentError, load_core, parse_component
+from studioapps.pages.config import Settings
+from studioapps.pages.render.components import ComponentError, load_core, parse_component
 
 
 def test_core_library_loads(settings: Settings) -> None:

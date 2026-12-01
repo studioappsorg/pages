@@ -2,7 +2,7 @@
  * The live preview. The editor's current sections (saved or not) are sent to the server, which
  * renders the page with the same renderer as publishing, and the result is shown in a sandboxed
  * frame. The only scripts a page can have are the app's own files (the known libraries and the
- * built-in sections' scripts, see server/publishstudio/render/scripts.py), so sliders and tabs
+ * built-in sections' scripts, see server/studioapps/pages/render/scripts.py), so sliders and tabs
  * work while you edit. Scroll position is kept between updates, and clicking a section in the
  * preview selects it.
  */

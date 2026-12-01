@@ -28,7 +28,7 @@ export function BrandMark() {
 
 export function Brand() {
   return (
-    <Link href="/pages" class="brand brand--link" aria-label="PublishStudio home">
+    <Link href="/pages" class="brand brand--link" aria-label="Pages home">
       ◧ <span class="brand__accent">Publish</span>Studio
     </Link>
   );

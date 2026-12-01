@@ -2,7 +2,7 @@
 
 Two kinds of database:
 
-- the main database (`publishstudio.db`): the list of sites. Migrations in `migrations_main/`.
+- the main database (`pages.db`): the list of sites. Migrations in `migrations_main/`.
 - one database per site (`sites/<site id>/site.db`): its theme, pages, sections and the rest.
   Migrations in `migrations/`.
 
@@ -143,7 +143,8 @@ def site_database(settings: Settings, site_id: str) -> Path:
 def migrate(settings: Settings) -> list[str]:
     """Bring the main database and every site's database up to date."""
     applied = [
-        f"main:{n}" for n in migrate_database(settings.main_database, settings, "publishstudio.migrations_main", "main")
+        f"main:{n}"
+        for n in migrate_database(settings.main_database, settings, "studioapps.pages.migrations_main", "main")
     ]
     conn = connect(settings.main_database)
     try:
@@ -153,6 +154,8 @@ def migrate(settings: Settings) -> list[str]:
     for site_id in site_ids:
         applied += [
             f"{site_id}:{n}"
-            for n in migrate_database(site_database(settings, site_id), settings, "publishstudio.migrations", site_id)
+            for n in migrate_database(
+                site_database(settings, site_id), settings, "studioapps.pages.migrations", site_id
+            )
         ]
     return applied

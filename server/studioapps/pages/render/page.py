@@ -23,7 +23,7 @@ from .safety import clean_output, resolve_css_urls
 from .scripts import page_scripts, script_key
 from .theme import logo, mode_switch, reveal, theme_css
 
-_BASE_CSS = resources.files("publishstudio.render").joinpath("base.css").read_text(encoding="utf-8")
+_BASE_CSS = resources.files("studioapps.pages.render").joinpath("base.css").read_text(encoding="utf-8")
 
 HTML_PIECE = "ps/html"
 CSS_PIECE = "ps/css"

@@ -1,4 +1,4 @@
-# PublishStudio
+# StudioApps Pages
 
 Simple, elegant websites built from templates and sections. Part of [Studio Apps](https://getstudioapps.com):
 everything you need and nothing you don't.
@@ -28,11 +28,11 @@ The full design is in [docs/design.md](docs/design.md).
 On a fresh Ubuntu or Debian server, with an address such as `publish.yourbusiness.com` pointing at it:
 
 ```sh
-curl -fsSL https://getstudioapps.com/publish | sudo bash
+curl -fsSL https://getstudioapps.com/pages | sudo bash
 ```
 
 It runs behind the server's shared Caddy, alongside any other Studio apps. Give each site its own
-domain in **Settings → Site → Domain**. Details, the `publishstudio` command and StudioHub:
+domain in **Settings → Site → Domain**. Details, the `pages` command and StudioHub:
 [docs/install.md](docs/install.md).
 
 ## Run it (VS Code, one press of play)
@@ -40,7 +40,7 @@ domain in **Settings → Site → Domain**. Details, the `publishstudio` command
 You need **Python 3.12+** and **Node 22+**.
 
 1. Open the folder in VS Code.
-2. **Run and Debug → Run PublishStudio** (or press F5).
+2. **Run and Debug → Run Pages** (or press F5).
 
 The first run creates `.venv` and installs everything (a minute or so); after that it starts in seconds.
 The server runs in the Debug Console and your browser opens at <http://localhost:8040>.
@@ -56,13 +56,13 @@ Data lives in `.data/` (delete it to start fresh).
 ```sh
 node scripts/dev-setup.mjs          # .venv + node_modules
 (cd web && npm run build)
-.venv/bin/publishstudio serve       # Windows: .venv\Scripts\publishstudio serve
+.venv/bin/pages serve       # Windows: .venv\Scripts\pages serve
 ```
 
 ## Checks
 
 ```sh
-cd server && ../.venv/bin/pytest -q && ../.venv/bin/ruff check . && ../.venv/bin/mypy publishstudio
+cd server && ../.venv/bin/pytest -q && ../.venv/bin/ruff check . && ../.venv/bin/mypy pages
 cd web && npm run typecheck
 ```
 
@@ -71,8 +71,8 @@ Or **Terminal → Run Task → check: everything (as on GitHub)**.
 ## Layout
 
 ```
-server/publishstudio/   FastAPI app: API, renderer (render/), migrations, dev site server
-server/Dockerfile       the image (ghcr.io/studioappsorg/publishstudio)
+server/studioapps/pages/   FastAPI app: API, renderer (render/), migrations, dev site server
+server/Dockerfile       the image (ghcr.io/studioappsorg/pages)
 install/install.sh      the one-line installer
 core-sections/          the built-in section types, a folder each with its variations
 core-libraries/         the known script libraries sections may use (pinned, with licences)

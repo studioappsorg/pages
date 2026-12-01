@@ -1,6 +1,6 @@
-# PublishStudio — Design Doc (draft v0.11)
+# Pages — Design Doc (draft v0.11)
 
-*StudioApps.org PublishStudio · install path `/publish`*
+*StudioApps.org Pages · install path `/pages`*
 
 A simple, elegant website builder for small businesses. Sites are built from **components** (sections) arranged on **pages**, styled by a **theme**, and packaged as **templates** in JSON so they can be installed from a library or a share link, edited, and exported again.
 
@@ -72,7 +72,7 @@ The zip may hold one top-level folder (as WordPress allows), which is stripped o
   "description": "Calm one-page business site with blog",
   "screenshot": "screenshot.webp",
   "tags": ["business", "one-page", "blog", "dark-mode"],
-  "requiresPublishStudio": ">=1.0.0",
+  "requiresPages": ">=1.0.0",
 
   "theme": { "$ref": "#/themes/default" },
   "themes": {
@@ -254,7 +254,7 @@ Templates come from the internet, so they are treated as untrusted data:
 
 ## 7. Storage (SQLite)
 
-One database per site at `/data/<account>/publish/<site-id>.db`, with uploads beside it in `media/`.
+One database per site at `/data/<account>/pages/<site-id>.db`, with uploads beside it in `media/`.
 
 ```sql
 CREATE TABLE site        (id TEXT PRIMARY KEY, name TEXT, template_id TEXT, template_version TEXT,
@@ -281,7 +281,7 @@ The JSON template format maps almost one-to-one onto these tables, so import and
 ## 8. Rendering and publishing
 
 - **Editor preview:** server-rendered, as in MailStudio's email editor. The Preact editor sends draft values to `POST /api/v1/preview` and shows the returned HTML in an iframe at desktop, tablet and phone widths. One renderer (Python) serves both preview and publish, so they can never disagree.
-- **Publish:** the server renders every published page and collection item to static HTML, one combined CSS file (theme tokens plus the components in use) and optimised images (WebP plus a fallback). Output goes to `/data/<account>/publish/<site-id>/public/`, served by the shared Caddy edge.
+- **Publish:** the server renders every published page and collection item to static HTML, one combined CSS file (theme tokens plus the components in use) and optimised images (WebP plus a fallback). Output goes to `/data/<account>/pages/<site-id>/public/`, served by the shared Caddy edge.
 - **Incremental:** only pages whose sections, globals or theme changed are re-rendered.
 - **Extras generated:** `sitemap.xml`, `robots.txt`, RSS for collections, Open Graph tags, and 404 page.
 - **Dynamic bits** (forms, signup, booking availability) are small first-party JS widgets that call the relevant Studio app's API, so pages stay static.
@@ -332,7 +332,7 @@ can go **back to sections** at any time (the design is dropped, the sections it 
 
 ## 9. Studio Apps integration
 
-- Opens as a StudioHub tab at `/publish`. Standalone install also works.
+- Opens as a StudioHub tab at `/pages`. Standalone install also works.
 - Sign-in through StudioHub. Roles: **Owner** (theme, publish, domains, export) and **User** (edit content).
 - `studioRef` fields list what the user can pick in other installed apps (FormStudio forms, MailStudio lists, BookingStudio booking types). If an app isn't installed, its components are hidden from the palette.
 - The site can be served on the business's own domain via the edge, alongside `studio.<domain>`.
@@ -341,11 +341,11 @@ can go **back to sections** at any time (the design is dropped, the sections it 
 
 ## 10. Reference build: astrologystudio.online
 
-**Acceptance test for v1:** the astrologystudio.online site currently designed in Kirby can be rebuilt in PublishStudio with no loss of elegance or function, and ships as a starter template (*Product site*).
+**Acceptance test for v1:** the astrologystudio.online site currently designed in Kirby can be rebuilt in Pages with no loss of elegance or function, and ships as a starter template (*Product site*).
 
 ### Page-by-page mapping
 
-| Kirby page | Kirby blueprint content | PublishStudio build |
+| Kirby page | Kirby blueprint content | Pages build |
 |---|---|---|
 | Home `/` | Hero with screenshot and two buttons; three schools; highlights; hosted/self-hosted band; closing CTA | `core/hero` (image-right variant, 2 buttons) · `core/cards-grid` (3 cards: schools) · `core/feature-list` (icon, title, text) · `core/columns` 2-up (hosted / self-hosted) · `core/cta` |
 | Features `/features` | Feature blocks: heading, text, image or video, left/right | Repeated `core/image-text` (image *or* video field, `side: left/right`) |
@@ -362,11 +362,11 @@ can go **back to sections** at any time (the design is dropped, the sections it 
 
 1. **General collections in v1, not just the blog.** Guides and Releases need their own fields, so v1 ships collections as a general feature, with *Blog* as the preset most sites start from. (This replaces "more collection types" in v1.x.)
 2. **Custom globals.** Owners can add their own site-wide values, and every template can use them as placeholders: `{{globals.appUrl}}`, `{{globals.signupPath}}`, `{{globals.installerCommand}}`, `{{globals.hostedLimit}}`. Changing the daily limit stays one edit, as in the Kirby version.
-3. **File field and download tracking.** Collections can hold a downloadable file, and PublishStudio shows its size and page count (PDF). Downloads go through a small `/dl/<id>` endpoint that counts them before redirecting to the static file, the only non-static route besides forms.
-4. **Forms come from FormStudio only (decided).** PublishStudio has no form builder or form handling of its own. The `studio/form` component picks a FormStudio form and renders it in the site's theme. Submissions post to FormStudio's API, and FormStudio owns validation, spam protection, storage, notifications and hand-off to MailStudio or ClientStudio. Without FormStudio installed, the form component is hidden from the palette, and an import report flags any template page that uses one.
-5. **Analytics as a setting, not a template script.** Site settings → Analytics: *None*, *GoatCounter* (URL), *Plausible* or *Umami*. PublishStudio injects the vetted snippet itself, so the no-scripts rule for templates (§6) still holds, and download and button events are wired automatically (e.g. `start-free`).
+3. **File field and download tracking.** Collections can hold a downloadable file, and Pages shows its size and page count (PDF). Downloads go through a small `/dl/<id>` endpoint that counts them before redirecting to the static file, the only non-static route besides forms.
+4. **Forms come from FormStudio only (decided).** Pages has no form builder or form handling of its own. The `studio/form` component picks a FormStudio form and renders it in the site's theme. Submissions post to FormStudio's API, and FormStudio owns validation, spam protection, storage, notifications and hand-off to MailStudio or ClientStudio. Without FormStudio installed, the form component is hidden from the palette, and an import report flags any template page that uses one.
+5. **Analytics as a setting, not a template script.** Site settings → Analytics: *None*, *GoatCounter* (URL), *Plausible* or *Umami*. Pages injects the vetted snippet itself, so the no-scripts rule for templates (§6) still holds, and download and button events are wired automatically (e.g. `start-free`).
 6. **Video headers.** The image fields used for heroes and post headers accept a video (MP4/WebM with a poster image), muted autoplay only when the visitor hasn't asked for reduced motion.
-7. **Custom domains in v1.** The site has to be served at `astrologystudio.online` with `www` redirected. PublishStudio hands a site file to the shared Caddy edge (`studioapps site add`), the same mechanism the Kirby installer uses. That closes open question 4.
+7. **Custom domains in v1.** The site has to be served at `astrologystudio.online` with `www` redirected. Pages hands a site file to the shared Caddy edge (`studioapps site add`), the same mechanism the Kirby installer uses. That closes open question 4.
 
 ### What "as elegant and functional" means in practice
 
@@ -401,7 +401,7 @@ astrologystudio.online is the same generator given the Kirby build's starter wor
 
 ### Migration
 
-**Decided:** astrologystudio.online is rebuilt on PublishStudio rather than launched on Kirby, so no Kirby licence is needed and the Kirby iterations stop. Any copy already drafted for the Kirby site is re-entered by hand or pasted in as Markdown. A Kirby importer is dropped from the plan.
+**Decided:** astrologystudio.online is rebuilt on Pages rather than launched on Kirby, so no Kirby licence is needed and the Kirby iterations stop. Any copy already drafted for the Kirby site is re-entered by hand or pasted in as Markdown. A Kirby importer is dropped from the plan.
 
 **Launch dependency:** the Contact page needs FormStudio, so FormStudio's form embed and submit API must be ready, at least for a simple contact form, by the time astrologystudio.online goes live.
 
@@ -424,7 +424,7 @@ astrologystudio.online is the same generator given the Kirby build's starter wor
 - Booking embed, revisions UI
 
 **After 1.0 (agreed 30 Nov 2026)**
-- Fuller FormStudio integration: FormStudio gains a schema endpoint, a token endpoint and CORS (§16), and PublishStudio draws simple forms in the site's own theme. Forms with steps, conditions, file uploads or a captcha keep FormStudio's frame.
+- Fuller FormStudio integration: FormStudio gains a schema endpoint, a token endpoint and CORS (§16), and Pages draws simple forms in the site's own theme. Forms with steps, conditions, file uploads or a captcha keep FormStudio's frame.
 - Sites' own domains behind StudioHub.
 
 **Later**
@@ -443,12 +443,12 @@ Same stack as MailStudio, LedgerStudio and FormStudio, so code, conventions and 
 | Backend | Python 3.12+ (tested to 3.14), **FastAPI**, Uvicorn |
 | Storage | **SQLite**, no ORM (plain SQL with a small migrations runner, as MailStudio does), WAL mode |
 | Front end | **Preact** SPA built with esbuild, served by FastAPI as static files |
-| Rendering | A small logic-less placeholder renderer in Python (`publishstudio/render/`), implementing exactly the §4 syntax. It's written in-house rather than as Jinja, so templates can't execute anything |
+| Rendering | A small logic-less placeholder renderer in Python (`studioapps/pages/render/`), implementing exactly the §4 syntax. It's written in-house rather than as Jinja, so templates can't execute anything |
 | Sanitising | `nh3` (Rust-backed HTML sanitiser) for component HTML and rich text. `tinycss2` for component CSS scoping and stripping. `markdown-it-py` for markdown fields |
 | Images | Pillow (with AVIF support) for WebP/AVIF variants and `srcset` sizes. `pypdf` for PDF page counts |
 | Zip handling | Standard `zipfile` behind a checked extractor (§6 rules) |
 | Tests | pytest for the API and renderer. Playwright for editor flows and publish snapshots |
-| Container | One image, `ghcr.io/studioappsorg/publishstudio:<version>`, with `/data` as its only volume |
+| Container | One image, `ghcr.io/studioappsorg/pages:<version>`, with `/data` as its only volume |
 | Licence | MIT, © Gavin Melhuish |
 
 The UI is the Studio standard: logo top left, one horizontal top toolbar for every section, resizable side panels, and linen (light) and navy (dark) colours. Panel widths and last-used tabs are remembered locally.
@@ -462,12 +462,12 @@ The UI is the Studio standard: logo top left, one horizontal top toolbar for eve
 ```
 publish_studio/
 ├── .vscode/
-│   ├── launch.json          "Run PublishStudio" — one press of play
+│   ├── launch.json          "Run Pages" — one press of play
 │   ├── tasks.json           dev-setup + web watch (pre-launch)
 │   └── settings.json
 ├── server/
 │   ├── pyproject.toml
-│   └── publishstudio/
+│   └── pages/
 │       ├── __init__.py      version
 │       ├── main.py          FastAPI app, static SPA, published-site dev server
 │       ├── config.py        PUBLIC_URL, DATA_DIR, SMTP-less (forms via FormStudio)
@@ -479,7 +479,7 @@ publish_studio/
 │       ├── sanitise/        HTML, CSS, SVG, zip checks
 │       ├── publish/         static build, incremental cache, sitemap, RSS, edge site file
 │       ├── integrations/    formstudio.py, mailstudio.py, studiohub.py
-│       └── cli.py           `publishstudio` command
+│       └── cli.py           `pages` command
 ├── core-sections/           the built-in section types: a folder each (type.json, HTML, CSS, variations/)
 ├── core-libraries/          known script libraries, pinned, with licences
 ├── starter-templates/       product-site/, business/, blog/ (each a template folder, zipped at build)
@@ -488,14 +488,14 @@ publish_studio/
 │   ├── scripts/build.mjs    prints plain [watch] build started/finished lines
 │   └── src/
 ├── scripts/dev-setup.mjs    creates .venv, installs server + web deps
-├── install/install.sh       one-line installer (served at getstudioapps.com/publish)
+├── install/install.sh       one-line installer (served at getstudioapps.com/pages)
 ├── docs/                    integrations.md, template-format.md, components.md
 ├── Dockerfile
 └── .github/workflows/       ci.yml, release.yml (GHCR image on tags)
 ```
 
 **One press of play (VS Code Run and Debug):**
-- The `Run PublishStudio` launch config has a pre-launch task that runs `dev-setup` (only does work the first time) and then `web: watch`. The task finishes when the build prints `[watch] build finished`.
+- The `Run Pages` launch config has a pre-launch task that runs `dev-setup` (only does work the first time) and then `web: watch`. The task finishes when the build prints `[watch] build finished`.
 - Uvicorn runs inside the debugger in the Debug Console, with no second terminal. `serverReadyAction: openExternally` opens the browser at `http://localhost:8040`.
 - In dev, the published site is served from the same process at `http://localhost:8040/site/` (no Caddy needed), with a publish on every save, so you can watch the live result.
 - `tzdata` is a dependency, as FormStudio learnt on Windows.
@@ -509,28 +509,28 @@ Works on macOS (your Studio Apps machine) and Windows.
 
 Built in 0.8. The full instructions are in `docs/install.md`.
 
-**Installer:** `curl -fsSL https://getstudioapps.com/publish | sudo bash`, following the shared pattern:
+**Installer:** `curl -fsSL https://getstudioapps.com/pages | sudo bash`, following the shared pattern:
 - Installs Docker if needed, and the shared Caddy: the `studioapps` command from studio-edge, pinned by version and SHA-256, then `studioapps edge ensure`.
-- Installs to `/opt/studioapps/publishstudio`, with `compose.yml`, `.env`, `publishstudio.caddy` and `data/`. The app has no ports of its own: it joins the `studioapps` network as `publishstudio-app` and trusts forwarded addresses from `172.31.250.2` only.
-- Adds PublishStudio's own address to the edge (`studioapps site add publishstudio`). The first person to open it becomes the owner.
-- Adds the `publishstudio` command, a daily backup and the domain hook.
+- Installs to `/opt/studioapps/pages`, with `compose.yml`, `.env`, `pages.caddy` and `data/`. The app has no ports of its own: it joins the `studioapps` network as `pages-app` and trusts forwarded addresses from `172.31.250.2` only.
+- Adds Pages' own address to the edge (`studioapps site add pages`). The first person to open it becomes the owner.
+- Adds the `pages` command, a daily backup and the domain hook.
 - Running it again keeps all settings and content and updates to the installer's pinned release. It supports `--dry-run` and `--yes`, as the other installers do.
 
 **Published sites and the edge (decided in 0.8):**
-- Adding a domain in *Settings → Site → Domain* writes `data/edge/publishstudio-sites.caddy`, one block per site, with `www` (or the bare name) redirected if chosen.
-- The app runs in a container and can't change the edge itself. A systemd path unit on the server runs `publishstudio apply-domains`, which calls `studioapps site add publishstudio-sites` and writes the outcome back for the domain card (*Being set up*, *Live*, or Caddy's message).
-- **The app serves each site's published files itself**, chosen by the Host header, rather than Caddy reading PublishStudio's folders. The edge's compose file belongs to studio-edge, so mounting app folders into it isn't possible. This also keeps `/dl/<id>` counting identical to development. Caddy still does HTTPS, HSTS and compression.
+- Adding a domain in *Settings → Site → Domain* writes `data/edge/pages-sites.caddy`, one block per site, with `www` (or the bare name) redirected if chosen.
+- The app runs in a container and can't change the edge itself. A systemd path unit on the server runs `pages apply-domains`, which calls `studioapps site add pages-sites` and writes the outcome back for the domain card (*Being set up*, *Live*, or Caddy's message).
+- **The app serves each site's published files itself**, chosen by the Host header, rather than Caddy reading Pages' folders. The edge's compose file belongs to studio-edge, so mounting app folders into it isn't possible. This also keeps `/dl/<id>` counting identical to development. Caddy still does HTTPS, HSTS and compression.
 - At a site's domain, only its published files, `/dl/<id>/` and `/_ps/health` are reachable, never the editor or API. Form posts go to FormStudio (§16).
 - The domain card checks DNS (A/AAAA against the server's IP) and recognises Cloudflare's proxy, advising SSL set to *Full (strict)*.
 - Behind StudioHub, sites' own domains need the hub's help (hub-installed containers change name on update). Until then the card says so.
 
 **StudioHub:**
-- The same contract as MailStudio (`hub.py`): `STUDIO_HUB=on` and `STUDIO_BASE_PATH=/publish`. `X-Studio-*` headers are believed only from `STUDIO_GATEWAY_IPS`, and `/_studio/` calls must carry the hub's EdDSA-signed token. Endpoints cover the manifest, health, provision, people, sync, and moving local logins over.
-- Each hub account has its own PublishStudio data folder, `<hub data>/<username>/publish/`. It is created, migrated and given the sample site the first time it's used.
-- The hub signs people in and gives the role (`owner` or `user`). PublishStudio's own sign-in, setup and logout are switched off, and the hub's bar (`/_hub/bar.js`) replaces the account menu.
+- The same contract as MailStudio (`hub.py`): `STUDIO_HUB=on` and `STUDIO_BASE_PATH=/pages`. `X-Studio-*` headers are believed only from `STUDIO_GATEWAY_IPS`, and `/_studio/` calls must carry the hub's EdDSA-signed token. Endpoints cover the manifest, health, provision, people, sync, and moving local logins over.
+- Each hub account has its own Pages data folder, `<hub data>/<username>/pages/`. It is created, migrated and given the sample site the first time it's used.
+- The hub signs people in and gives the role (`owner` or `user`). Pages' own sign-in, setup and logout are switched off, and the hub's bar (`/_hub/bar.js`) replaces the account menu.
 - The catalogue entry is added to studio_hub after the first image is on GHCR (`docs/install.md`).
 
-**CLI (`publishstudio` inside the container, wrapped by the server's command):** `status`, `logs`, `update`, `backup` (SQLite online backup plus every file, one `.tar.gz`), `restore` (with the app stopped; archive names checked), `sites`, `publish <site>|--all`, `reset-password`, `template install <zip>`, `apply-domains`.
+**CLI (`pages` inside the container, wrapped by the server's command):** `status`, `logs`, `update`, `backup` (SQLite online backup plus every file, one `.tar.gz`), `restore` (with the app stopped; archive names checked), `sites`, `publish <site>|--all`, `reset-password`, `template install <zip>`, `apply-domains`.
 
 ---
 
@@ -564,9 +564,9 @@ All under `/api/v1`, JSON, cookie session plus CSRF for the SPA, and bearer toke
 
 The astrologystudio.online launch depends on this. Full details are in `docs/integrations.md`.
 
-**Connecting (per site, owners):** *Settings → Studio Apps* takes each app's address and an API key made in that app (read access is enough). PublishStudio checks it with `GET /api/v1/me`. The key stays on the server: it is never sent back to the browser, never exported with a template and never written into a published page. With StudioHub (0.8) the hub sets the connection up instead.
+**Connecting (per site, owners):** *Settings → Studio Apps* takes each app's address and an API key made in that app (read access is enough). Pages checks it with `GET /api/v1/me`. The key stays on the server: it is never sent back to the browser, never exported with a template and never written into a published page. With StudioHub (0.8) the hub sets the connection up instead.
 
-**Decided in 0.7: FormStudio forms are embedded in FormStudio's own frame** (open question 4). PublishStudio renders an `<iframe>` of `<FormStudio>/f/<slug>?embed=1`, plus a few lines of first-party script that let the frame grow to fit the form (FormStudio posts its height; only messages from that frame and FormStudio's origin are listened to), and a plain link to the form's own page. This uses what FormStudio 1.0 already offers, so nothing waits on FormStudio. It also means:
+**Decided in 0.7: FormStudio forms are embedded in FormStudio's own frame** (open question 4). Pages renders an `<iframe>` of `<FormStudio>/f/<slug>?embed=1`, plus a few lines of first-party script that let the frame grow to fit the form (FormStudio posts its height; only messages from that frame and FormStudio's origin are listened to), and a plain link to the form's own page. This uses what FormStudio 1.0 already offers, so nothing waits on FormStudio. It also means:
 
 - FormStudio keeps everything it already does well: steps, conditions, file uploads, captcha challenges, field errors and its timing token, which a static copy baked into a page would let expire.
 - Changes to a form show on the site at once, with no republish and no change notifications.
@@ -574,7 +574,7 @@ The astrologystudio.online launch depends on this. Full details are in `docs/int
 
 The cost is that the form uses FormStudio's theme rather than the site's. Matching it is left to the form's theme in FormStudio for now.
 
-**Later: native rendering.** Drawing a form directly in the site's theme needs three additions in FormStudio. PublishStudio would then use them for simple forms and keep the frame for the rest:
+**Later: native rendering.** Drawing a form directly in the site's theme needs three additions in FormStudio. Pages would then use them for simple forms and keep the frame for the rest:
 
 | Need | FormStudio endpoint (to add) |
 |---|---|
@@ -619,7 +619,7 @@ Each iteration ends with passing tests, a tagged release, a zip and a short chan
 
 ## 18. Open questions
 
-**Decided:** on Activate, sections whose component the new template lacks keep their component (styled by the new theme), and can optionally be switched to one of the new template's components. Templates are zips uploaded and shown WordPress-style. The blog is in v1. The name is StudioApps.org PublishStudio, at `/publish`. Custom domains are in v1 (needed for astrologystudio.online). astrologystudio.online is built on PublishStudio, not Kirby. Forms come from FormStudio only.
+**Decided:** on Activate, sections whose component the new template lacks keep their component (styled by the new theme), and can optionally be switched to one of the new template's components. Templates are zips uploaded and shown WordPress-style. The blog is in v1. The name is StudioApps.org Pages, at `/pages`. Custom domains are in v1 (needed for astrologystudio.online). astrologystudio.online is built on Pages, not Kirby. Forms come from FormStudio only.
 
 2. Should component versions in a site auto-upgrade on minor bumps, or always pin until the user opts in?
 3. Should "structure only" export keep component *default* text, or blank everything?

@@ -1,13 +1,13 @@
-"""Command line, inside the container (the server's `publishstudio` command wraps these):
+"""Command line, inside the container (the server's `pages` command wraps these):
 
-    publishstudio serve [--host H] [--port P]
-    publishstudio migrate | version
-    publishstudio backup [FILE]                  everything, to a .tar.gz (databases copied safely)
-    publishstudio restore FILE                   replace everything with a backup (app stopped)
-    publishstudio sites                          the sites, their ids and domains
-    publishstudio publish SITE|--all             publish a site, or every site
-    publishstudio reset-password --email EMAIL   a new password for someone locked out
-    publishstudio template install ZIP           install a template from a zip
+    pages serve [--host H] [--port P]
+    pages migrate | version
+    pages backup [FILE]                  everything, to a .tar.gz (databases copied safely)
+    pages restore FILE                   replace everything with a backup (app stopped)
+    pages sites                          the sites, their ids and domains
+    pages publish SITE|--all             publish a site, or every site
+    pages reset-password --email EMAIL   a new password for someone locked out
+    pages template install ZIP           install a template from a zip
 
 Behind StudioHub, `sites`, `publish`, `reset-password` and `template install` take
 --account USERNAME (the hub signs people in, so reset-password isn't needed there).
@@ -45,9 +45,9 @@ def _serve(args: argparse.Namespace) -> int:
     import uvicorn
 
     settings = Settings.from_env()
-    print(f"PublishStudio {__version__} — data in {settings.root}", flush=True)
+    print(f"StudioApps Pages {__version__} — data in {settings.root}", flush=True)
     uvicorn.run(
-        "publishstudio.app:create_app",
+        "studioapps.pages.app:create_app",
         factory=True,
         host=args.host,
         port=args.port,
@@ -77,7 +77,7 @@ def _backup(args: argparse.Namespace) -> int:
 
     settings = Settings.from_env()
     stamp = datetime.now(UTC).strftime("%Y-%m-%d-%H%M%S")
-    target = Path(args.file) if args.file else settings.root / "backups" / f"publishstudio-{stamp}.tar.gz"
+    target = Path(args.file) if args.file else settings.root / "backups" / f"pages-{stamp}.tar.gz"
     try:
         counts = create(settings.root, target)
     except BackupError as exc:
@@ -97,7 +97,7 @@ def _restore(args: argparse.Namespace) -> int:
     except (BackupError, OSError) as exc:
         print(f"Couldn't restore: {exc}", file=sys.stderr)
         return 1
-    print(f"Restored the backup made {made['created']} by PublishStudio {made['version']}.")
+    print(f"Restored the backup made {made['created']} by Pages {made['version']}.")
     print("Databases are brought up to date when the app starts. Publish each site again to refresh its files.")
     return 0
 
@@ -125,7 +125,7 @@ def _publish(args: argparse.Namespace) -> int:
         ids = [r["id"] for r in conn.execute("SELECT id FROM sites ORDER BY created_at")]
     chosen = ids if args.all else [args.site]
     if not args.all and args.site not in ids:
-        print(f"No site {args.site!r}. See: publishstudio sites", file=sys.stderr)
+        print(f"No site {args.site!r}. See: pages sites", file=sys.stderr)
         return 1
     for site_id in chosen:
         report = publish(settings, site_id, library, "command line")
@@ -171,7 +171,7 @@ def _template_install(args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="publishstudio", description="PublishStudio")
+    parser = argparse.ArgumentParser(prog="pages", description="StudioApps Pages")
     commands = parser.add_subparsers(dest="command", required=True)
 
     serve = commands.add_parser("serve", help="run the app")

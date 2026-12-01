@@ -12,9 +12,9 @@ from typing import Any, ClassVar
 import pytest
 from fastapi.testclient import TestClient
 
-from publishstudio import auth, connections, refresh
-from publishstudio.app import create_app
-from publishstudio.config import Settings
+from studioapps.pages import auth, connections, refresh
+from studioapps.pages.app import create_app
+from studioapps.pages.config import Settings
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -184,9 +184,7 @@ def test_trying_a_connection(client: TestClient, site_id: str, api_url: str) -> 
 def test_published_sites_call_connections_on_their_own_domain(settings: Settings, api_url: str) -> None:
     from conftest import OWNER
 
-    edge = dataclasses.replace(
-        settings, edge=True, server_ips=("203.0.113.10",), base_url="https://publish.example.com"
-    )
+    edge = dataclasses.replace(settings, edge=True, server_ips=("203.0.113.10",), base_url="https://pages.example.com")
     with TestClient(create_app(edge)) as owner:
         owner.headers["X-CSRF-Token"] = owner.post("/api/v1/auth/setup", json=OWNER).json()["csrf"]
         site = owner.get("/api/v1/sites").json()[0]["id"]

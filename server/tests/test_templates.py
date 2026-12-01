@@ -7,8 +7,8 @@ import zipfile
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from publishstudio.config import Settings
-from publishstudio.render.safety import check_css, clean_component_html
+from studioapps.pages.config import Settings
+from studioapps.pages.render.safety import check_css, clean_component_html
 
 PRODUCT = "org.studioapps.templates.product-site"
 QUIET = "org.studioapps.templates.quiet"
@@ -148,7 +148,7 @@ def test_bad_template_json_is_explained(client: TestClient) -> None:
 
 
 def test_only_owners_upload(client: TestClient, settings: Settings) -> None:
-    from publishstudio import auth
+    from studioapps.pages import auth
 
     conn = sqlite3.connect(settings.main_database)
     conn.row_factory = sqlite3.Row

@@ -1,23 +1,23 @@
 """Sites on their own domains, through the server's shared Caddy (studio-edge).
 
 The shared Caddy holds ports 80 and 443 and gets every certificate. For each site with a domain,
-PublishStudio writes a block into its own site file for the edge:
+Pages writes a block into its own site file for the edge:
 
     lumen.example {                       the site, passed to this app
-        import studio publishstudio
-        reverse_proxy publishstudio-app:8080
+        import studio pages
+        reverse_proxy pages-app:8080
     }
     www.lumen.example {                   the same name with www, sent on to the site
-        import studio publishstudio
+        import studio pages
         redir https://lumen.example{uri} permanent
     }
 
 The app then serves the site's published files itself (see sitehost.py), so the edge needs no
-access to PublishStudio's folders, and download counts (/dl/<item>) work as in development.
+access to Pages' folders, and download counts (/dl/<item>) work as in development.
 
 The app runs in a container and can't change the edge itself. It writes the site file to
-<edge dir>/publishstudio-sites.caddy; on the server, a systemd path unit set up by the
-installer notices and runs `publishstudio apply-domains`, which hands the file to
+<edge dir>/pages-sites.caddy; on the server, a systemd path unit set up by the
+installer notices and runs `pages apply-domains`, which hands the file to
 `studioapps site add` (Caddy checks the whole configuration first) and writes the outcome to
 <edge dir>/status.json, which the domain screen shows.
 
@@ -45,8 +45,8 @@ from .config import Settings
 from .db import now, transaction
 from .editing import Conflict
 
-SITE_FILE = "publishstudio-sites.caddy"
-EDGE_NAME = "publishstudio-sites"
+SITE_FILE = "pages-sites.caddy"
+EDGE_NAME = "pages-sites"
 """The name the site file is added to the edge under (`studioapps site add <name>`)."""
 
 _LABEL = r"(?!-)[a-z0-9-]{1,63}(?<!-)"
@@ -122,17 +122,17 @@ def _write(path: Path, text: str) -> None:
 
 def caddy_file(registry: dict[str, dict[str, str]], upstream: str) -> str:
     lines = [
-        "# Written by PublishStudio: one block for each site on its own domain.",
-        "# Changed from PublishStudio's domain screen; `publishstudio apply-domains` hands it to the edge.",
+        "# Written by Pages: one block for each site on its own domain.",
+        "# Changed from Pages' domain screen; `pages apply-domains` hands it to the edge.",
     ]
     for domain in sorted(registry):
         entry = registry[domain]
-        lines += ["", f"{domain} {{", "\timport studio publishstudio", f"\treverse_proxy {upstream}", "}"]
+        lines += ["", f"{domain} {{", "\timport studio pages", f"\treverse_proxy {upstream}", "}"]
         if entry.get("other"):
             lines += [
                 "",
                 f"{entry['other']} {{",
-                "\timport studio publishstudio",
+                "\timport studio pages",
                 f"\tredir https://{domain}{{uri}} permanent",
                 "}",
             ]
@@ -174,7 +174,7 @@ def info(settings: Settings, conn: Any, site_id: str) -> dict[str, Any]:
             "Behind StudioHub, sites' own domains arrive with a StudioHub update. Until then, publish and"
             " copy the files where you like."
             if settings.hub
-            else "Domains go live on a server installed with PublishStudio's installer, behind the shared Caddy."
+            else "Domains go live on a server installed with Pages' installer, behind the shared Caddy."
         )
     elif domain:
         try:
@@ -203,7 +203,7 @@ def set_domain(settings: Settings, conn: Any, site_id: str, value: Any, redirect
     other = companion(domain) if redirect_other else ""
     own = urlsplit(settings.base_url).hostname or ""
     if own in (domain, other):
-        raise Conflict(f"{own} is PublishStudio's own address. Use a different domain for the site.")
+        raise Conflict(f"{own} is Pages' own address. Use a different domain for the site.")
     folder = str(settings.data_dir)
     with _locked(settings):
         registry = load_registry(settings)

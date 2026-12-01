@@ -53,7 +53,7 @@ def _fetch(url: str, key: str) -> tuple[int, Any]:
         headers={
             "Authorization": f"Bearer {key}",
             "Accept": "application/json",
-            "User-Agent": f"PublishStudio/{__version__}",
+            "User-Agent": f"Pages/{__version__}",
         },
     )
     try:

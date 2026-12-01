@@ -1,7 +1,7 @@
 """Runtime configuration.
 
 Every setting has a working default, so a source checkout and `docker run` both work with no
-environment variables. Override with PUBLISHSTUDIO_* variables where needed.
+environment variables. Override with PAGES_* variables where needed.
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 # In a source checkout these sit at the repository root; the Docker image copies them to /app.
-_REPO = Path(__file__).resolve().parents[2]
+_REPO = Path(__file__).resolve().parents[3]
 
 
 def _path(name: str, default: Path) -> Path:
@@ -53,33 +53,33 @@ class Settings:
     # --- On a server (written by the installer) -----------------------------------------------
 
     edge: bool = False
-    """Behind the server's shared Caddy (studio-edge, PUBLISHSTUDIO_EDGE=on): sites' own domains
+    """Behind the server's shared Caddy (studio-edge, PAGES_EDGE=on): sites' own domains
     go live through it. Off on a development computer."""
 
     edge_dir: Path | None = None
-    """Where the domain registry and the edge's site file are written (PUBLISHSTUDIO_EDGE_DIR).
+    """Where the domain registry and the edge's site file are written (PAGES_EDGE_DIR).
     Defaults to <data>/edge. Behind StudioHub it's shared by every account."""
 
-    edge_upstream: str = "publishstudio-app:8080"
+    edge_upstream: str = "pages-app:8080"
     """How the shared Caddy reaches this app (its alias on the studioapps network)."""
 
     server_ips: tuple[str, ...] = ()
-    """This server's public addresses (PUBLISHSTUDIO_SERVER_IPS), for checking a domain's DNS."""
+    """This server's public addresses (PAGES_SERVER_IPS), for checking a domain's DNS."""
 
     trusted_proxies: str = "127.0.0.1"
-    """Whose X-Forwarded-For to believe (PUBLISHSTUDIO_TRUSTED_PROXIES): the edge, 172.31.250.2."""
+    """Whose X-Forwarded-For to believe (PAGES_TRUSTED_PROXIES): the edge, 172.31.250.2."""
 
     # --- Behind StudioHub (STUDIO_HUB=on); see hub.py -----------------------------------------
 
     hub: bool = False
     """StudioHub signs people in and says what role they have. Its accounts each get their own
-    PublishStudio data folder, <hub data>/<username>/publish/."""
+    Pages data folder, <hub data>/<username>/pages/."""
 
     hub_root: Path | None = None
     """The hub's data folder, holding every account's folder (behind the hub only)."""
 
     base_path: str = ""
-    """Where the hub serves the app, e.g. /publish (STUDIO_BASE_PATH)."""
+    """Where the hub serves the app, e.g. /pages (STUDIO_BASE_PATH)."""
 
     hub_url: str = ""
     """The hub's internal address (STUDIO_HUB_URL), for its keys and the user list."""
@@ -96,10 +96,10 @@ class Settings:
         return self.hub_root or self.data_dir
 
     def for_account(self, username: str) -> Settings:
-        """Behind StudioHub: the settings for one account's own folder, <hub data>/<username>/publish."""
+        """Behind StudioHub: the settings for one account's own folder, <hub data>/<username>/pages."""
         if self.hub_root is None:
             return self
-        return replace(self, data_dir=self.hub_root / username / "publish")
+        return replace(self, data_dir=self.hub_root / username / "pages")
 
     @property
     def edge_folder(self) -> Path:
@@ -107,7 +107,7 @@ class Settings:
 
     @property
     def main_database(self) -> Path:
-        return self.data_dir / "publishstudio.db"
+        return self.data_dir / "pages.db"
 
     @property
     def sites_dir(self) -> Path:
@@ -119,26 +119,26 @@ class Settings:
 
     @classmethod
     def from_env(cls) -> Settings:
-        data = _path("PUBLISHSTUDIO_DATA_DIR", _REPO / ".data")
+        data = _path("PAGES_DATA_DIR", _REPO / ".data")
         hub = _on("STUDIO_HUB")
-        own = data / "_apps" / "publish" if hub else data
+        own = data / "_apps" / "pages" if hub else data
         return cls(
             data_dir=own,
-            edge=_on("PUBLISHSTUDIO_EDGE"),
-            edge_dir=_path("PUBLISHSTUDIO_EDGE_DIR", own / "edge"),
-            edge_upstream=os.environ.get("PUBLISHSTUDIO_EDGE_UPSTREAM", "publishstudio-app:8080").strip(),
-            server_ips=_list("PUBLISHSTUDIO_SERVER_IPS"),
-            trusted_proxies=os.environ.get("PUBLISHSTUDIO_TRUSTED_PROXIES", "127.0.0.1").strip() or "127.0.0.1",
+            edge=_on("PAGES_EDGE"),
+            edge_dir=_path("PAGES_EDGE_DIR", own / "edge"),
+            edge_upstream=os.environ.get("PAGES_EDGE_UPSTREAM", "pages-app:8080").strip(),
+            server_ips=_list("PAGES_SERVER_IPS"),
+            trusted_proxies=os.environ.get("PAGES_TRUSTED_PROXIES", "127.0.0.1").strip() or "127.0.0.1",
             hub=hub,
             hub_root=data if hub else None,
             base_path=os.environ.get("STUDIO_BASE_PATH", "").strip().rstrip("/"),
             hub_url=os.environ.get("STUDIO_HUB_URL", "").strip().rstrip("/"),
             app_credential=os.environ.get("STUDIO_APP_CREDENTIAL", "").strip(),
             gateway_ips=_list("STUDIO_GATEWAY_IPS"),
-            base_url=os.environ.get("PUBLISHSTUDIO_BASE_URL", "http://localhost:8040").rstrip("/"),
-            web_dir=_path("PUBLISHSTUDIO_WEB_DIR", _REPO / "web" / "dist"),
-            components_dir=_path("PUBLISHSTUDIO_COMPONENTS_DIR", _REPO / "core-sections"),
-            libraries_dir=_path("PUBLISHSTUDIO_LIBRARIES_DIR", _REPO / "core-libraries"),
-            starters_dir=_path("PUBLISHSTUDIO_STARTERS_DIR", _REPO / "starter-templates"),
-            seed_sample=os.environ.get("PUBLISHSTUDIO_SEED_SAMPLE", "1") != "0",
+            base_url=os.environ.get("PAGES_BASE_URL", "http://localhost:8040").rstrip("/"),
+            web_dir=_path("PAGES_WEB_DIR", _REPO / "web" / "dist"),
+            components_dir=_path("PAGES_COMPONENTS_DIR", _REPO / "core-sections"),
+            libraries_dir=_path("PAGES_LIBRARIES_DIR", _REPO / "core-libraries"),
+            starters_dir=_path("PAGES_STARTERS_DIR", _REPO / "starter-templates"),
+            seed_sample=os.environ.get("PAGES_SEED_SAMPLE", "1") != "0",
         )

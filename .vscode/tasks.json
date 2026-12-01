@@ -37,9 +37,9 @@
     {
       "label": "check: everything (as on GitHub)",
       "type": "shell",
-      "command": "cd server && ../.venv/bin/ruff check . && ../.venv/bin/ruff format --check . && ../.venv/bin/mypy publishstudio && ../.venv/bin/pytest -q && cd ../web && npm run typecheck && npm run build",
+      "command": "cd server && ../.venv/bin/ruff check . && ../.venv/bin/ruff format --check . && ../.venv/bin/mypy pages && ../.venv/bin/pytest -q && cd ../web && npm run typecheck && npm run build",
       "windows": {
-        "command": "cd server; ..\\.venv\\Scripts\\ruff check .; if ($?) { ..\\.venv\\Scripts\\ruff format --check . }; if ($?) { ..\\.venv\\Scripts\\mypy publishstudio }; if ($?) { ..\\.venv\\Scripts\\pytest -q }; if ($?) { cd ../web; npm run typecheck }; if ($?) { npm run build }"
+        "command": "cd server; ..\\.venv\\Scripts\\ruff check .; if ($?) { ..\\.venv\\Scripts\\ruff format --check . }; if ($?) { ..\\.venv\\Scripts\\mypy pages }; if ($?) { ..\\.venv\\Scripts\\pytest -q }; if ($?) { cd ../web; npm run typecheck }; if ($?) { npm run build }"
       },
       "options": { "cwd": "${workspaceFolder}" },
       "group": "test",

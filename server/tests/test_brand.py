@@ -6,9 +6,9 @@ import zipfile
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from publishstudio.config import Settings
-from publishstudio.render import brand
-from publishstudio.render.theme import color_sets, normalise_theme, theme_css
+from studioapps.pages.config import Settings
+from studioapps.pages.render import brand
+from studioapps.pages.render.theme import color_sets, normalise_theme, theme_css
 
 
 def _png(color: str = "#1E2430") -> bytes:

@@ -6,9 +6,9 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from publishstudio import versions
-from publishstudio.config import Settings
-from publishstudio.publish import public_dir
+from studioapps.pages import versions
+from studioapps.pages.config import Settings
+from studioapps.pages.publish import public_dir
 
 
 @pytest.fixture(autouse=True)
@@ -127,7 +127,7 @@ def test_posts_have_history_and_drafts(client: TestClient, settings: Settings, s
 
 def test_the_writing_editors_markdown() -> None:
     """The writing editor keeps empty lines as <br />: they become gaps and line breaks, never text."""
-    from publishstudio.render.fields import render_markdown
+    from studioapps.pages.render.fields import render_markdown
 
     out = render_markdown("One\n\n<br />\n\n> Quote\n>\n> <br />\n\nLine<br />two\n\n* A\n* B")
     assert "&lt;br" not in out and "<p>One</p>" in out and "<p>Line<br>\ntwo</p>" in out

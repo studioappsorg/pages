@@ -18,7 +18,7 @@ Redirects go live when you publish, in three forms so they work on any host:
 
 | File | For |
 |---|---|
-| `_ps/redirects.json` | PublishStudio's own hosting and StudioHub answer with a permanent (301) redirect |
+| `_ps/redirects.json` | Pages' own hosting and StudioHub answer with a permanent (301) redirect |
 | `_redirects` | Netlify and Cloudflare Pages |
 | a small page at each old address | any other host: it forwards at once and gives search engines the new address |
 
@@ -41,6 +41,6 @@ and a note under the form can all be changed.
 - **Spam is kept out without puzzles:** a hidden field people never fill in (robots are thanked, and
   nothing is kept), no more than five messages in ten minutes from one visitor, and length limits.
 
-Like connections, the form needs the site to be served by PublishStudio (its own hosting or
+Like connections, the form needs the site to be served by Pages (its own hosting or
 StudioHub). A site exported as plain files to another host shows the form, but it can't send.
 FormStudio remains the choice for longer forms, with their own fields and workflows.

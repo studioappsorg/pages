@@ -6,10 +6,10 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from publishstudio import redirects
-from publishstudio.config import Settings
-from publishstudio.publish import public_dir
-from publishstudio.sitehost import serve
+from studioapps.pages import redirects
+from studioapps.pages.config import Settings
+from studioapps.pages.publish import public_dir
+from studioapps.pages.sitehost import serve
 
 
 def _api(site_id: str) -> str:
@@ -54,7 +54,7 @@ def test_a_live_page_that_moves_leaves_a_redirect(client: TestClient, settings: 
     assert (
         '<meta http-equiv="refresh" content="0; url=../company/">' in stub and 'name="robots" content="noindex"' in stub
     )
-    # PublishStudio's own hosting answers with a permanent redirect.
+    # Pages' own hosting answers with a permanent redirect.
     folder = str(settings.data_dir)
     moved = serve(folder, site_id, "GET", "/about/")
     assert moved.status_code == 301 and moved.headers["location"] == "/company/"

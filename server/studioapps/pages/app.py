@@ -40,7 +40,7 @@ from .sitehost import PublishedSites
 from .sites import seed_sample
 from .templates import register_starters
 
-log = logging.getLogger("publishstudio")
+log = logging.getLogger("pages")
 
 
 async def _refresher(settings: Settings, library: Library) -> None:
@@ -73,7 +73,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             task.cancel()
 
     app = FastAPI(
-        title="PublishStudio API",
+        title="StudioApps Pages API",
         version=__version__,
         summary="Simple, elegant websites from templates and sections.",
         lifespan=lifespan,
@@ -143,7 +143,7 @@ def _behind_hub(settings: Settings, inner: FastAPI) -> FastAPI:
         threading.Thread(target=report_started, args=(settings,), daemon=True).start()
         yield
 
-    outer = FastAPI(title="PublishStudio", version=__version__, lifespan=lifespan, openapi_url=None, docs_url=None)
+    outer = FastAPI(title="StudioApps Pages", version=__version__, lifespan=lifespan, openapi_url=None, docs_url=None)
     outer.state.settings = settings
     outer.state.library = inner.state.library
     errors.install(outer)

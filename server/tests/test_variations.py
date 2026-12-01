@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from publishstudio.config import Settings
-from publishstudio.render.components import ComponentError, load_core, parse_component, sample_values
+from studioapps.pages.config import Settings
+from studioapps.pages.render.components import ComponentError, load_core, parse_component, sample_values
 
 CORE = Path(__file__).resolve().parents[2] / "core-sections"
 

@@ -16,7 +16,7 @@
     "blog",
     "downloads"
   ],
-  "requiresPublishStudio": ">=0.9.0",
+  "requiresPages": ">=0.9.0",
   "theme": {
     "colors": {
       "light": {

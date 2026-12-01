@@ -1,4 +1,4 @@
-// Builds the web app into dist/, which the PublishStudio server serves.
+// Builds the web app into dist/, which the Pages server serves.
 //   node scripts/build.mjs           production build (minified)
 //   node scripts/build.mjs --watch   rebuild on change (VS Code runs this before starting the server)
 //

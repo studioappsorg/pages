@@ -1,5 +1,5 @@
 /**
- * The PublishStudio API, typed. Errors come back as problem JSON and are thrown as ApiError.
+ * The Pages API, typed. Errors come back as problem JSON and are thrown as ApiError.
  * Requests that change something carry the session's CSRF token; a 401 anywhere tells the
  * session to show the sign-in screen again.
  */

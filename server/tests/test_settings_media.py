@@ -4,8 +4,8 @@ import sqlite3
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from publishstudio import auth
-from publishstudio.config import Settings
+from studioapps.pages import auth
+from studioapps.pages.config import Settings
 
 
 def _png(width: int = 2000, height: int = 1000, color: str = "#a34d26") -> bytes:

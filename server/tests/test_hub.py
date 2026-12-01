@@ -14,9 +14,9 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from fastapi.testclient import TestClient
 
-from publishstudio import hub
-from publishstudio.app import create_app
-from publishstudio.config import Settings
+from studioapps.pages import hub
+from studioapps.pages.app import create_app
+from studioapps.pages.config import Settings
 
 KEY = Ed25519PrivateKey.generate()
 
@@ -25,7 +25,7 @@ def _b64(data: bytes) -> str:
     return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
 
 
-def token(aud: str = "publish", exp: float | None = None, key: Ed25519PrivateKey = KEY, kid: str = "k1") -> str:
+def token(aud: str = "pages", exp: float | None = None, key: Ed25519PrivateKey = KEY, kid: str = "k1") -> str:
     head = _b64(json.dumps({"alg": "EdDSA", "kid": kid}).encode())
     body = _b64(json.dumps({"aud": aud, "exp": int(exp or time.time() + 60), "iss": "hub"}).encode())
     return f"{head}.{body}.{_b64(key.sign(f'{head}.{body}'.encode()))}"
@@ -39,9 +39,9 @@ JWKS = {"keys": [{"kty": "OKP", "crv": "Ed25519", "kid": "k1",
 def hub_settings(tmp_path: Path, settings: Settings) -> Settings:
     root = tmp_path / "hubdata"
     return Settings(
-        data_dir=root / "_apps" / "publish", web_dir=settings.web_dir, hub=True, hub_root=root,
-        base_path="/publish", hub_url="http://studiohub-app:8090", app_credential="shc_x",
-        gateway_ips=("testclient",), edge_dir=root / "_apps" / "publish" / "edge",
+        data_dir=root / "_apps" / "pages", web_dir=settings.web_dir, hub=True, hub_root=root,
+        base_path="/pages", hub_url="http://studiohub-app:8090", app_credential="shc_x",
+        gateway_ips=("testclient",), edge_dir=root / "_apps" / "pages" / "edge",
     )  # fmt: skip
 
 
@@ -66,7 +66,7 @@ def person(
 
 def test_manifest_and_health(gateway: TestClient) -> None:
     m = gateway.get("/_studio/manifest").json()
-    assert m["slug"] == "publish" and [r["id"] for r in m["roles"]] == ["owner", "user"] and m["contract"] == 1
+    assert m["slug"] == "pages" and [r["id"] for r in m["roles"]] == ["owner", "user"] and m["contract"] == 1
     assert gateway.get("/_studio/health").json()["status"] == "ok"
 
 
@@ -75,52 +75,52 @@ def test_only_the_gateway(hub_settings: Settings, monkeypatch: pytest.MonkeyPatc
         **{**{f: getattr(hub_settings, f) for f in hub_settings.__slots__}, "gateway_ips": ("172.31.250.2",)}
     )  # type: ignore[attr-defined]
     with TestClient(create_app(other)) as c:
-        r = c.get("/publish/api/v1/auth/me", headers=person())
-        assert r.status_code == 403 and r.json()["title"] == "Open PublishStudio from StudioHub"
+        r = c.get("/pages/api/v1/auth/me", headers=person())
+        assert r.status_code == 403 and r.json()["title"] == "Open Pages from StudioHub"
         assert c.get("/_studio/manifest").status_code == 200  # the hub's own calls: signed instead
 
 
 def test_people_come_from_the_gateway(gateway: TestClient, hub_settings: Settings) -> None:
-    me = gateway.get("/publish/api/v1/auth/me", headers=person())
+    me = gateway.get("/pages/api/v1/auth/me", headers=person())
     assert me.status_code == 200, me.text
     assert me.json()["user"]["name"] == "Zoë Owner" and me.json()["user"]["role"] == "owner"
     assert me.json()["csrf"] == "hubcsrf"
-    assert gateway.get("/publish/api/v1/auth/status", headers=person()).json() == {"needs_setup": False}
+    assert gateway.get("/pages/api/v1/auth/status", headers=person()).json() == {"needs_setup": False}
     # Each account has its own folder, with a sample site to start from.
-    assert (hub_settings.hub_root / "acme" / "publish" / "publishstudio.db").is_file()  # type: ignore[operator]
-    sites = gateway.get("/publish/api/v1/sites", headers=person()).json()
+    assert (hub_settings.hub_root / "acme" / "pages" / "pages.db").is_file()  # type: ignore[operator]
+    sites = gateway.get("/pages/api/v1/sites", headers=person()).json()
     assert len(sites) == 1
-    other = gateway.get("/publish/api/v1/sites", headers=person("bakery", "usr_hub2")).json()
+    other = gateway.get("/pages/api/v1/sites", headers=person("bakery", "usr_hub2")).json()
     assert other[0]["id"] != sites[0]["id"]
 
     # Changes need the hub's security token; signing in and out is the hub's.
     site = sites[0]["id"]
     body = {"value": {"url": "https://acme.example"}}
-    assert gateway.put(f"/publish/api/v1/sites/{site}/publishing", json=body, headers=person()).status_code == 403
+    assert gateway.put(f"/pages/api/v1/sites/{site}/publishing", json=body, headers=person()).status_code == 403
     ok = gateway.put(
-        f"/publish/api/v1/sites/{site}/publishing", json=body, headers=person() | {"X-CSRF-Token": "hubcsrf"}
+        f"/pages/api/v1/sites/{site}/publishing", json=body, headers=person() | {"X-CSRF-Token": "hubcsrf"}
     )
     assert ok.status_code == 200
-    assert gateway.post("/publish/api/v1/auth/login", json={}, headers=person()).status_code == 409
+    assert gateway.post("/pages/api/v1/auth/login", json={}, headers=person()).status_code == 409
 
     # Roles are the hub's: a user can't do an owner's things.
     user = person(user="usr_hub3", role="user") | {"X-CSRF-Token": "hubcsrf"}
-    assert gateway.put(f"/publish/api/v1/sites/{site}/publishing", json=body, headers=user).status_code == 403
+    assert gateway.put(f"/pages/api/v1/sites/{site}/publishing", json=body, headers=user).status_code == 403
     # No account named: nothing.
-    assert gateway.get("/publish/api/v1/sites", headers={"X-Studio-User": "x"}).status_code == 404
-    assert gateway.get("/publish/api/v1/sites", headers=person("../etc")).status_code == 404
+    assert gateway.get("/pages/api/v1/sites", headers={"X-Studio-User": "x"}).status_code == 404
+    assert gateway.get("/pages/api/v1/sites", headers=person("../etc")).status_code == 404
 
 
 def test_the_page_carries_the_base_path(gateway: TestClient) -> None:
-    page = gateway.get("/publish/pages", headers=person())
+    page = gateway.get("/pages/pages", headers=person())
     assert page.status_code == 200
-    assert 'window.__STUDIO__ = {"base": "/publish", "hub": true}' in page.text
+    assert 'window.__STUDIO__ = {"base": "/pages", "hub": true}' in page.text
     assert '<script src="/_hub/bar.js" defer></script>' in page.text
-    site = gateway.get("/publish/api/v1/sites", headers=person()).json()[0]["id"]
-    info = gateway.get(f"/publish/api/v1/sites/{site}", headers=person()).json()
-    assert info["preview_base"] == f"/publish/site/{site}"
-    preview = gateway.get(f"/publish/site/{site}/", headers=person())
-    assert preview.status_code == 200 and f'href="/publish/site/{site}/features"' in preview.text
+    site = gateway.get("/pages/api/v1/sites", headers=person()).json()[0]["id"]
+    info = gateway.get(f"/pages/api/v1/sites/{site}", headers=person()).json()
+    assert info["preview_base"] == f"/pages/site/{site}"
+    preview = gateway.get(f"/pages/site/{site}/", headers=person())
+    assert preview.status_code == 200 and f'href="/pages/site/{site}/features"' in preview.text
 
 
 def _signed() -> dict[str, str]:
@@ -143,7 +143,7 @@ def test_signed_calls(gateway: TestClient, hub_settings: Settings) -> None:
     assert gateway.delete(f"{base}/users/usr_hub9", headers=_signed()).status_code == 204
     import sqlite3
 
-    conn = sqlite3.connect(hub_settings.hub_root / "acme" / "publish" / "publishstudio.db")  # type: ignore[operator]
+    conn = sqlite3.connect(hub_settings.hub_root / "acme" / "pages" / "pages.db")  # type: ignore[operator]
     assert conn.execute(
         "SELECT name, role, active, password_hash FROM users WHERE hub_user_id = 'usr_hub9'"
     ).fetchone() == (
@@ -157,8 +157,8 @@ def test_signed_calls(gateway: TestClient, hub_settings: Settings) -> None:
 
 
 def test_local_users_move_to_the_hub(gateway: TestClient, hub_settings: Settings) -> None:
-    from publishstudio.auth import create_user
-    from publishstudio.db import connect, transaction
+    from studioapps.pages.auth import create_user
+    from studioapps.pages.db import connect, transaction
 
     own = hub.ensure_account(hub_settings, "acme", gateway.app.state.library)  # type: ignore[attr-defined]
     conn = connect(own.main_database)
@@ -172,7 +172,7 @@ def test_local_users_move_to_the_hub(gateway: TestClient, hub_settings: Settings
     assert gateway.get("/_studio/accounts/acme/local-users", headers=_signed()).json() == {"data": []}
     # Arriving through the hub with the same email links to the same person.
     me = gateway.get(
-        "/publish/api/v1/auth/me", headers=person(user="usr_olive") | {"X-Studio-Email": "olive@example.com"}
+        "/pages/api/v1/auth/me", headers=person(user="usr_olive") | {"X-Studio-Email": "olive@example.com"}
     )
     assert me.json()["user"]["id"] == local
 
@@ -184,9 +184,9 @@ def test_valid_usernames() -> None:
 
 
 def test_cli_needs_an_account(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: Any) -> None:
-    from publishstudio import cli
+    from studioapps.pages import cli
 
-    monkeypatch.setenv("PUBLISHSTUDIO_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PAGES_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("STUDIO_HUB", "on")
     with pytest.raises(SystemExit, match="--account"):
         cli.main(["sites"])

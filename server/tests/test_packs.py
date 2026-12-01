@@ -6,9 +6,9 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 
-from publishstudio import auth
-from publishstudio.config import Settings
-from publishstudio.packs import brand_problems
+from studioapps.pages import auth
+from studioapps.pages.config import Settings
+from studioapps.pages.packs import brand_problems
 
 TEAM_HTML = (
     '<section class="team"><h2>{{heading}}</h2>{{#each people}}<p class="team__name">{{name}}</p>{{/each}}</section>'
@@ -162,7 +162,7 @@ def test_approved_scripts_run_and_updates_replace(client: TestClient, settings: 
     assert listed["version"] == "1.1.0" and listed["scripts"] is False and listed["used"] == {"Lumen": 1}
     assert _components(client, site_id)["acme/team"]["variations"][0]["name"] == "Grid of people"
     # Kept across restarts.
-    from publishstudio.app import create_app
+    from studioapps.pages.app import create_app
 
     with TestClient(create_app(settings)) as fresh:
         assert "com.example.packs.team" in fresh.app.state.library.packs  # type: ignore[attr-defined]

@@ -14,7 +14,7 @@ export function Setup({ onDone }: { onDone: (session: SessionInfo) => void }) {
       <form class="card auth__card" onSubmit={onSubmit}>
         <BrandMark />
         <h1>Welcome</h1>
-        <p class="muted">Create the owner's login for this PublishStudio.</p>
+        <p class="muted">Create the owner's login for StudioApps Pages.</p>
         {error && <Notice tone="error">{error}</Notice>}
         <Field label="Your name" value={name} onValue={setName} autoComplete="name" />
         <Field label="Email" type="email" value={email} onValue={setEmail} autoComplete="username" required />

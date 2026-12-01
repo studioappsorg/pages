@@ -2,10 +2,10 @@
 
 Databases are copied with SQLite's online backup, so a backup taken while the app is running is
 consistent. Everything else (media, templates, published files, the domain registry) is copied
-as it is. The server's `publishstudio backup` runs this inside the container, daily.
+as it is. The server's `pages backup` runs this inside the container, daily.
 
 Restoring replaces the data folder's contents with the backup's. It's done with the app stopped
-(the server's `publishstudio restore` stops it first), after checking every name in the archive.
+(the server's `pages restore` stops it first), after checking every name in the archive.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from pathlib import Path, PurePosixPath
 
 from . import __version__
 
-MARKER = "publishstudio-backup.json"
+MARKER = "pages-backup.json"
 _SKIP_DIRS = {"backups"}
 _SKIP_SUFFIXES = ("-wal", "-shm", "-journal")
 
@@ -61,7 +61,7 @@ def create(data_dir: Path, target: Path) -> dict[str, int]:
     counts = {"databases": 0, "files": 0}
     partial = target.with_name(f".{target.name}.partial")
     with tarfile.open(partial, "w:gz") as tar:
-        marker = json.dumps({"app": "publishstudio", "version": __version__,
+        marker = json.dumps({"app": "pages", "version": __version__,
                              "created": datetime.now(UTC).isoformat(timespec="seconds")}).encode()  # fmt: skip
         _add_bytes(tar, MARKER, marker)
         for root, dirs, files in os.walk(data_dir):
@@ -100,7 +100,7 @@ def _safe_members(tar: tarfile.TarFile) -> list[tarfile.TarInfo]:
     members = tar.getmembers()
     names = {m.name for m in members}
     if MARKER not in names:
-        raise BackupError("That isn't a PublishStudio backup.")
+        raise BackupError("That isn't a Pages backup.")
     for m in members:
         path = PurePosixPath(m.name)
         if m.name == MARKER:

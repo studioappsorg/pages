@@ -13,8 +13,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from publishstudio.app import create_app
-from publishstudio.config import Settings
+from studioapps.pages.app import create_app
+from studioapps.pages.config import Settings
 
 REAL = Path(__file__).resolve().parents[2] / "starter-templates"
 PRODUCT = "org.studioapps.templates.product-site"

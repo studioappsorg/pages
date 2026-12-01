@@ -11,14 +11,14 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from publishstudio import backup, cli
-from publishstudio.config import Settings
+from studioapps.pages import backup, cli
+from studioapps.pages.config import Settings
 
 
 @pytest.fixture
 def env(settings: Settings, client: TestClient, monkeypatch: pytest.MonkeyPatch) -> Settings:
     """A set-up install, and the command line pointed at it."""
-    monkeypatch.setenv("PUBLISHSTUDIO_DATA_DIR", str(settings.data_dir))
+    monkeypatch.setenv("PAGES_DATA_DIR", str(settings.data_dir))
     monkeypatch.delenv("STUDIO_HUB", raising=False)
     return settings
 
@@ -30,7 +30,7 @@ def test_backup_and_restore(env: Settings, client: TestClient, site_id: str, cap
     assert target.stat().st_mode & 0o777 == 0o600
     with tarfile.open(target) as tar:
         names = tar.getnames()
-    assert "publishstudio-backup.json" in names and "data/publishstudio.db" in names
+    assert "pages-backup.json" in names and "data/pages.db" in names
     assert f"data/sites/{site_id}/site.db" in names and not any(n.endswith("-wal") for n in names)
 
     # Change something, restore, and it's back as it was.
@@ -46,7 +46,7 @@ def test_backup_and_restore(env: Settings, client: TestClient, site_id: str, cap
 def _evil(tmp_path: Path, name: str, link: bool = False) -> Path:
     path = tmp_path / "evil.tar.gz"
     with tarfile.open(path, "w:gz") as tar:
-        for member_name, data in (("publishstudio-backup.json", b"{}"), (name, b"x")):
+        for member_name, data in (("pages-backup.json", b"{}"), (name, b"x")):
             info = tarfile.TarInfo(member_name)
             if link and member_name == name:
                 info.type, info.linkname = tarfile.SYMTYPE, "/etc/passwd"
@@ -68,7 +68,7 @@ def test_restore_refuses_other_archives(tmp_path: Path) -> None:
     with tarfile.open(path, "w:gz") as tar:
         info = tarfile.TarInfo("data/x")
         tar.addfile(info, io.BytesIO(b""))
-    with pytest.raises(backup.BackupError, match="isn't a PublishStudio backup"):
+    with pytest.raises(backup.BackupError, match="isn't a Pages backup"):
         backup.restore(path, tmp_path / "data")
 
 

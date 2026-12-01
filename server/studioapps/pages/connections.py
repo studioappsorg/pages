@@ -296,7 +296,7 @@ def call(
             return hit[1], hit[2], hit[3]
 
     params = urllib.parse.parse_qsl(query, keep_blank_values=True)
-    headers = {"Accept": "application/json, text/plain;q=0.8", "User-Agent": f"PublishStudio/{__version__}"}
+    headers = {"Accept": "application/json, text/plain;q=0.8", "User-Agent": f"Pages/{__version__}"}
     key_value = _decrypt(data_root, secret) if connection.auth != "none" else ""
     if connection.auth == "header" and key_value:
         headers[connection.auth_name] = key_value

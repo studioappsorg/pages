@@ -1,5 +1,5 @@
 /**
- * Settings → Redirects (0.19): old addresses that send visitors on. PublishStudio adds one whenever a
+ * Settings → Redirects (0.19): old addresses that send visitors on. Pages adds one whenever a
  * live page or post changes address; you can add your own (an old site's addresses, say).
  */
 

@@ -1,8 +1,8 @@
-/* PublishStudio web app. Colours come from --ui-* tokens, switched by [data-theme]. */
+/* Pages web app. Colours come from --ui-* tokens, switched by [data-theme]. */
 
 :root {
   /* Studio Apps standard palette (shared with LedgerStudio).
-     Light: warm linen, with PublishStudio's rust as the accent. */
+     Light: warm linen, with Pages' rust as the accent. */
   --ui-scrollbar: rgba(60, 50, 35, .22);
   --ui-scrollbar-hover: rgba(60, 50, 35, .42);
   --ui-bg: #f1ece2;

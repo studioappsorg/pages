@@ -1,6 +1,6 @@
 # Writing a section pack
 
-A **section pack** adds section types, or more layouts for existing ones, to PublishStudio. It's a zip
+A **section pack** adds section types, or more layouts for existing ones, to Pages. It's a zip
 uploaded in **Library → Packs**, reviewed, and installed for every site on the install (each site can turn
 it off). This is the format as of 0.14.
 

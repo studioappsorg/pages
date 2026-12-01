@@ -6,8 +6,8 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 from pypdf import PdfWriter
 
-from publishstudio.config import Settings
-from publishstudio.render.page import relative_resolver
+from studioapps.pages.config import Settings
+from studioapps.pages.render.page import relative_resolver
 
 
 def _publish(client: TestClient, site_id: str) -> dict:  # type: ignore[type-arg]
@@ -166,16 +166,13 @@ def test_published_files_preview(client: TestClient, site_id: str) -> None:
     assert r.status_code == 404 and "Page not found" in r.text
     sneaky = client.get(f"/published/{site_id}/%2e%2e/site.db")
     assert sneaky.status_code == 404 and b"SQLite" not in sneaky.content
-    assert (
-        re.search(r"\.publishstudio-manifest", client.get(f"/published/{site_id}/.publishstudio-manifest.json").text)
-        is None
-    )
+    assert re.search(r"\.pages-manifest", client.get(f"/published/{site_id}/.pages-manifest.json").text) is None
 
 
 def test_only_owners_publish(client: TestClient, settings: Settings, site_id: str) -> None:
     import sqlite3
 
-    from publishstudio import auth
+    from studioapps.pages import auth
 
     conn = sqlite3.connect(settings.main_database)
     conn.row_factory = sqlite3.Row

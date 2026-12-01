@@ -1,4 +1,4 @@
-"""A stand-in for ephemeralREST, for trying PublishStudio's connections (0.15).
+"""A stand-in for ephemeralREST, for trying Pages' connections (0.15).
 
 It needs a key, like the real one, and answers the same kind of question: where the Sun, Moon and
 planets are on a date. The positions are **approximate** (to about a degree: the planets from JPL's
@@ -12,7 +12,7 @@ section; the real API is exact.
     → {"date": "2026-12-01", "time": "12:00", "bodies": [
          {"name": "Sun", "glyph": "☉", "longitude": 249.4, "sign": "Sagittarius", "degree": 9.4, "retrograde": false}, …]}
 
-In PublishStudio, Settings → Connections: name `ephemeris`, address `http://127.0.0.1:8060`, key sent in
+In Pages, Settings → Connections: name `ephemeris`, address `http://127.0.0.1:8060`, key sent in
 the header `X-API-Key`, allowed path `/v1/positions`.
 """
 

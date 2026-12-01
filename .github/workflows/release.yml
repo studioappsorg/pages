@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 env:
-  IMAGE: ghcr.io/${{ github.repository_owner }}/publishstudio
+  IMAGE: ghcr.io/${{ github.repository_owner }}/pages
 
 jobs:
   checks:
@@ -79,14 +79,14 @@ jobs:
             echo "Install on a fresh Ubuntu or Debian server:"
             echo
             echo '```sh'
-            echo 'curl -fsSL https://getstudioapps.com/publish | sudo bash'
+            echo 'curl -fsSL https://getstudioapps.com/pages | sudo bash'
             echo '```'
             echo
-            echo "Update an existing install: \`publishstudio update\`"
+            echo "Update an existing install: \`pages update\`"
             echo
             echo "Image: \`${IMAGE}:${version}\`"
             echo
             echo "install.sh SHA-256: \`${sum}\`"
           } > notes.md
           gh release create "$TAG" install.sh install.sh.sha256 \
-            --title "PublishStudio ${version}" --notes-file notes.md $prerelease
+            --title "StudioApps Pages ${version}" --notes-file notes.md $prerelease

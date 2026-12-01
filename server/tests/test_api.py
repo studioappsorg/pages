@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 
-from publishstudio.config import Settings
-from publishstudio.db import migrate
+from studioapps.pages.config import Settings
+from studioapps.pages.db import migrate
 
 
 def test_health_is_minimal(client: TestClient) -> None:
@@ -18,8 +18,8 @@ def test_a_fresh_install_gets_the_sample_site(client: TestClient, site_id: str) 
 
 
 def test_restart_does_not_add_another_sample(settings: Settings, client: TestClient, site_id: str) -> None:
-    from publishstudio.app import create_app
-    from publishstudio.sites import list_sites
+    from studioapps.pages.app import create_app
+    from studioapps.pages.sites import list_sites
 
     with TestClient(create_app(settings)):
         pass

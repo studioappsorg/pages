@@ -8,7 +8,7 @@ import { join } from 'node:path';
 const root = join(import.meta.dirname, '..');
 const windows = process.platform === 'win32';
 const venvPython = join(root, '.venv', windows ? 'Scripts/python.exe' : 'bin/python');
-const stamp = join(root, '.venv', '.publishstudio-installed');
+const stamp = join(root, '.venv', '.pages-installed');
 const pyproject = join(root, 'server', 'pyproject.toml');
 
 function run(command, args, cwd = root) {
@@ -27,7 +27,7 @@ function findPython() {
     const probe = spawnSync(cmd, [...pre, '-c', 'import sys; assert sys.version_info >= (3, 12)'], { shell: windows });
     if (probe.status === 0) return [cmd, pre];
   }
-  console.error('✘ [ERROR] PublishStudio needs Python 3.12 or newer on the PATH.');
+  console.error('✘ [ERROR] Pages needs Python 3.12 or newer on the PATH.');
   process.exit(1);
 }
 

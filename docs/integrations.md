@@ -1,6 +1,6 @@
 # Integrations
 
-PublishStudio uses two other Studio apps: **FormStudio** for forms and **MailStudio** for newsletter signups. PublishStudio has no form handling of its own, so everything a visitor sends goes straight to the app that handles it.
+Pages uses two other Studio apps: **FormStudio** for forms and **MailStudio** for newsletter signups. Pages has no form handling of its own, so everything a visitor sends goes straight to the app that handles it.
 
 ## Connecting an app
 

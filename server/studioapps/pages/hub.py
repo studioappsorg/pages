@@ -1,13 +1,13 @@
 """Running behind StudioHub (STUDIO_HUB=on). The same contract as MailStudio's hub.py.
 
 StudioHub signs people in, says which apps they may open and with what role, and sends every
-request for PublishStudio through its gateway (the server's shared Caddy) at STUDIO_BASE_PATH,
-e.g. /publish. The gateway adds X-Studio-* headers saying which account and person a request is
+request for Pages through its gateway (the server's shared Caddy) at STUDIO_BASE_PATH,
+e.g. /pages. The gateway adds X-Studio-* headers saying which account and person a request is
 for, and has already checked their session, their access and, for changes, their security token.
 
-Each hub account gets a whole PublishStudio data folder of its own, `<hub data>/<username>/publish/`
+Each hub account gets a whole Pages data folder of its own, `<hub data>/<username>/pages/`
 (its people, sites, templates and media), so an account can be backed up, moved or deleted by
-copying one folder. Here PublishStudio:
+copying one folder. Here Pages:
 
 - believes the headers, and X-Forwarded-For, only from the gateway (STUDIO_GATEWAY_IPS);
 - knows people by the hub's id, adding anyone it hasn't met yet as they arrive, with the role the
@@ -42,15 +42,15 @@ from .config import Settings
 from .db import connect, migrate, now, transaction
 from .ids import new_id
 
-log = logging.getLogger("publishstudio")
+log = logging.getLogger("pages")
 
-SLUG = "publish"
+SLUG = "pages"
 NO_LOCAL_PASSWORD = "!"
-"""The password hash of someone who can't sign in to PublishStudio itself: they come from the hub."""
+"""The password hash of someone who can't sign in to Pages itself: they come from the hub."""
 
 MANIFEST: dict[str, Any] = {
     "slug": SLUG,
-    "name": "PublishStudio",
+    "name": "Pages",
     "version": __version__,
     "contract": 1,
     "roles": [{"id": "owner", "name": "Owner"}, {"id": "user", "name": "User"}],
@@ -109,7 +109,7 @@ def ensure_account(settings: Settings, username: str, library: Any) -> Settings:
 
 def upsert_user(main: sqlite3.Connection, hub_id: str, email: str, name: str, role: str) -> str:
     """Call inside a transaction. The person's row, created or brought up to date. Someone who
-    already has a PublishStudio login with the same email is linked to it."""
+    already has a Pages login with the same email is linked to it."""
     email = email.strip().lower()
     row = main.execute("SELECT id FROM users WHERE hub_user_id = ?", (hub_id,)).fetchone()
     if row is None:
@@ -136,7 +136,7 @@ def header_user(request: Request, settings: Settings) -> Any:
 
     hub_id = request.headers.get("x-studio-user", "")
     if not hub_id:
-        raise HTTPException(401, "Open PublishStudio from StudioHub.")
+        raise HTTPException(401, "Open Pages from StudioHub.")
     email = request.headers.get("x-studio-email", "").strip().lower()
     name = unquote(request.headers.get("x-studio-name", ""))
     role = _role(request.headers.get("x-studio-role", "user"))
@@ -179,7 +179,7 @@ class GatewayOnly:
         peer = (scope.get("client") or ("", 0))[0]
         if path == "/_studio" or path.startswith("/_studio/") or peer in self.gateway_ips:
             return await self.app(scope, receive, send)
-        response = _problem(403, "Open PublishStudio from StudioHub", "This address only answers StudioHub's gateway.")
+        response = _problem(403, "Open Pages from StudioHub", "This address only answers StudioHub's gateway.")
         await response(scope, receive, send)
         return None
 
@@ -202,7 +202,7 @@ def install_scope(app: Any, settings: Settings) -> None:
             return _problem(409, "Managed in StudioHub", "Signing in and out is looked after in StudioHub.")
         username = request.headers.get("x-studio-account", "")
         if not valid_username(username) or not valid_account_id(request.headers.get("x-studio-account-id", "")):
-            return _problem(404, "No account", "Open PublishStudio from StudioHub.")
+            return _problem(404, "No account", "Open Pages from StudioHub.")
         request.state.settings = await run_in_threadpool(ensure_account, settings, username, app.state.library)
         return await call_next(request)
 
@@ -393,7 +393,7 @@ def studio_router(settings: Settings, keys: HubKeys, library: Any) -> APIRouter:
 
     @router.get("/accounts/{account}/local-users", dependencies=signed)
     def local_users(account: str) -> dict[str, Any]:
-        """People who sign in with a PublishStudio password, for the hub to move over. Never their
+        """People who sign in with a Pages password, for the hub to move over. Never their
         password hashes."""
         conn = account_db(account)
         try:
@@ -407,7 +407,7 @@ def studio_router(settings: Settings, keys: HubKeys, library: Any) -> APIRouter:
 
     @router.delete("/accounts/{account}/local-users/{local_id}", status_code=204, dependencies=signed)
     def delete_local(account: str, local_id: str) -> Response:
-        """They've chosen a StudioHub password: their PublishStudio login goes, their row stays."""
+        """They've chosen a StudioHub password: their Pages login goes, their row stays."""
         conn = account_db(account)
         try:
             with transaction(conn):

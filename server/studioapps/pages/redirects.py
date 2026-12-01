@@ -8,7 +8,7 @@
 
 Published sites get them three ways, so they work on any host:
 
-- `_ps/redirects.json`: PublishStudio's own hosting answers with a 301 (permanent) redirect;
+- `_ps/redirects.json`: Pages' own hosting answers with a 301 (permanent) redirect;
 - `_redirects`: the format Netlify and Cloudflare Pages read;
 - a small page at each old address that forwards (and tells search engines the new address).
 

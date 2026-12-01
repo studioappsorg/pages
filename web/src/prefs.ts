@@ -5,19 +5,19 @@
  * only). Each value is checked when read, so a stale or edited value falls back to the
  * default instead of breaking a screen. If cookies are blocked, choices last for the visit.
  *
- * Earlier versions kept these in local storage under "publishstudio:<key>"; a value found
+ * Earlier versions kept these in local storage under "pages:<key>"; a value found
  * there is moved into its cookie the first time it's read.
  */
 
 import { useEffect, useState } from 'preact/hooks';
 
 const COOKIE_PREFIX = 'ps_pref_';
-const OLD_PREFIX = 'publishstudio:';
+const OLD_PREFIX = 'pages:';
 const MAX_AGE = 60 * 60 * 24 * 365;
-const CHANGED = 'publishstudio:pref-changed';
+const CHANGED = 'pages:pref-changed';
 
 /** Other tabs hear about changes here (cookies have no change event of their own). */
-const channel: BroadcastChannel | null = typeof BroadcastChannel === 'function' ? new BroadcastChannel('publishstudio-prefs') : null;
+const channel: BroadcastChannel | null = typeof BroadcastChannel === 'function' ? new BroadcastChannel('pages-prefs') : null;
 
 /** Choices made while cookies are blocked, so they still last for the visit. */
 const memory = new Map<string, string>();

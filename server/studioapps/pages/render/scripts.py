@@ -77,7 +77,7 @@ def load_libraries(folder: Path) -> dict[str, ScriptLibrary]:
 
 # --------------------------------------------------------------------------- the runner
 
-RUNNER = """/* PublishStudio: runs each section's script once its libraries have loaded. */
+RUNNER = """/* Pages: runs each section's script once its libraries have loaded. */
 (function () {
   var scripts = {};
   var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -132,12 +132,12 @@ RUNNER = """/* PublishStudio: runs each section's script once its libraries have
 
 START = "PS.start();\n"
 
-POSTS = resources.files("publishstudio.render").joinpath("posts.js").read_text(encoding="utf-8")
+POSTS = resources.files("studioapps.pages.render").joinpath("posts.js").read_text(encoding="utf-8")
 """Lists of posts that page in the browser (posts.py)."""
 
 # Sections gently appear as they scroll into view (Brand → Visitors), with Motion. Content already
 # on screen is left alone; nothing is hidden without JavaScript or with reduced motion.
-REVEAL = """/* PublishStudio: sections appear as they scroll into view (Motion). */
+REVEAL = """/* Pages: sections appear as they scroll into view (Motion). */
 (function () {
   if (!window.Motion || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
   var below = [].filter.call(document.querySelectorAll('main .ps-section'), function (el) {

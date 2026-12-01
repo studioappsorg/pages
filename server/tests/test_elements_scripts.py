@@ -8,11 +8,11 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from publishstudio.config import Settings
-from publishstudio.render.components import ComponentError, core_library, load_core
-from publishstudio.render.elements import icons
-from publishstudio.render.placeholders import TemplateError, render, validate
-from publishstudio.render.scripts import load_libraries
+from studioapps.pages.config import Settings
+from studioapps.pages.render.components import ComponentError, core_library, load_core
+from studioapps.pages.render.elements import icons
+from studioapps.pages.render.placeholders import TemplateError, render, validate
+from studioapps.pages.render.scripts import load_libraries
 
 ROOT = Path(__file__).resolve().parents[2]
 

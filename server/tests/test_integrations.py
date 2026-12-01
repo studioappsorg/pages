@@ -8,9 +8,9 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from publishstudio import integrations
-from publishstudio.config import Settings
-from publishstudio.render.page import studio_ref
+from studioapps.pages import integrations
+from studioapps.pages.config import Settings
+from studioapps.pages.render.page import studio_ref
 
 FORMS = "https://forms.example.com"
 MAIL = "https://mail.example.com/mail"
@@ -30,7 +30,7 @@ class FakeApps:
         if key != "good-key":
             return 401, {"title": "Unauthorised"}
         if url == f"{FORMS}/api/v1/me":
-            return 200, {"id": "key_1", "name": "PublishStudio", "scopes": ["read"]}
+            return 200, {"id": "key_1", "name": "Pages", "scopes": ["read"]}
         if url == f"{MAIL}/api/v1/me":
             return 200, {"id": "key_2", "name": "Website", "scopes": ["read"], "account_id": "acc_7"}
         if url.startswith(f"{FORMS}/api/v1/forms"):
@@ -76,7 +76,7 @@ def test_connecting_keeps_the_key_on_the_server(
     saved = _connect(client, site_id, "formstudio", FORMS + "/")
     assert saved == {
         "name": "FormStudio", "url": FORMS, "hasKey": True, "connected": True,
-        "check": {"ok": True, "message": "Connected to FormStudio as “PublishStudio”.",
+        "check": {"ok": True, "message": "Connected to FormStudio as “Pages”.",
                   "checkedAt": saved["check"]["checkedAt"]},
     }  # fmt: skip
     assert "good-key" not in client.get(base).text

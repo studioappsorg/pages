@@ -1,7 +1,7 @@
 import pytest
 
-from publishstudio.render.fields import FieldError, check_fields, prepare, safe_url
-from publishstudio.render.placeholders import Markup
+from studioapps.pages.render.fields import FieldError, check_fields, prepare, safe_url
+from studioapps.pages.render.placeholders import Markup
 
 
 @pytest.mark.parametrize(

@@ -8,8 +8,8 @@ import pytest
 from fastapi.testclient import TestClient
 from test_domains import _site, edge, owner  # noqa: F401 (fixtures)
 
-from publishstudio import forms
-from publishstudio.config import Settings
+from studioapps.pages import forms
+from studioapps.pages.config import Settings
 
 
 @pytest.fixture(autouse=True)

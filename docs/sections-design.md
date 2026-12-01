@@ -1,6 +1,6 @@
 # Brand → Sections → Pages
 
-*Design for PublishStudio 0.11 to 0.16. Builds on 0.10. December 2026.*
+*Design for Pages 0.11 to 0.16. Builds on 0.10. December 2026.*
 
 ## The idea
 
@@ -176,7 +176,7 @@ main way to build. *To decide: see question 1.*
 Sections can use JavaScript from a **library of known libraries**, so sites can have sliders, accordions,
 lightboxes, tabs and animation without anyone pasting scripts into pages.
 
-- **The libraries** ship with PublishStudio, pinned to a version and served from the site itself (no CDN, so
+- **The libraries** ship with Pages, pinned to a version and served from the site itself (no CDN, so
   nothing breaks or changes underneath a site, and visitors aren't tracked). A starting set:
 
   | Library | For |

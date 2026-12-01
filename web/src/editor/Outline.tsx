@@ -7,8 +7,8 @@ import { useState } from 'preact/hooks';
 import type { Component, Section } from '../api';
 import { humanise } from '../ui';
 
-export const DRAG_COMPONENT = 'application/x-publishstudio-component';
-const DRAG_SECTION = 'application/x-publishstudio-section';
+export const DRAG_COMPONENT = 'application/x-pages-component';
+const DRAG_SECTION = 'application/x-pages-section';
 
 export function summary(section: Section, component: Component | undefined): string {
   for (const key of ['heading', 'title', 'quote', 'text', 'label', 'body']) {

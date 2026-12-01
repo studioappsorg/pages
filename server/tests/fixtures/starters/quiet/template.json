@@ -16,7 +16,7 @@
     "services",
     "dark-mode"
   ],
-  "requiresPublishStudio": ">=0.4.0",
+  "requiresPages": ">=0.4.0",
   "theme": {
     "colors": {
       "light": {

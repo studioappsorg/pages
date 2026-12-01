@@ -1,4 +1,4 @@
-/* PublishStudio: lists of posts that page in the browser (0.17).
+/* Pages: lists of posts that page in the browser (0.17).
    Page 1 is in the HTML. The posts index (_ps/posts/<collection>.json) is loaded once per visit and kept
    in sessionStorage with its version; each list filters it and cuts it into pages by its own settings,
    and draws them with its own repeated template, so every page looks like the first. */

@@ -223,7 +223,7 @@ def _requires(data: dict[str, Any], core: Library, report: Report) -> list[str]:
             report.warnings.append(f"Ignored a requirement that isn't a component id: {item}")
             continue
         if cid.startswith("core/") and core.get(cid) is None:
-            report.errors.append(f"This template needs {cid}, which this version of PublishStudio doesn't have.")
+            report.errors.append(f"This template needs {cid}, which this version of Pages doesn't have.")
         needed.append(str(item))
     return needed
 
@@ -359,7 +359,7 @@ def read_template(folder: Path, core: Library, report: Report) -> tuple[dict[str
         "description": str(data.get("description", ""))[:500],
         "screenshot": screenshot,
         "tags": [str(t)[:24] for t in (data.get("tags") or []) if isinstance(t, str)][:12],
-        "requiresPublishStudio": str(data.get("requiresPublishStudio", ""))[:20],
+        "requiresPages": str(data.get("requiresPages", ""))[:20],
         "theme": theme,
         "components": [component_json(c) for c in components],
         "requires": requires,
@@ -882,7 +882,7 @@ def export_site(
         "description": description[:500],
         "screenshot": "screenshot.webp",
         "tags": [],
-        "requiresPublishStudio": ">=0.4.0",
+        "requiresPages": ">=0.4.0",
         "theme": theme,
         "components": [component_json(c) for c in own],
         "requires": sorted(f"{cid}@^{c.version.split('.')[0]}" for cid in used if (c := core.get(cid)) is not None),
@@ -897,7 +897,7 @@ def export_site(
         zf.writestr("screenshot.webp", _screenshot(name, theme))
         zf.writestr(
             "README.md",
-            f"# {name.strip()}\n\n{description.strip()}\n\nExported from PublishStudio on {now()[:10]}"
+            f"# {name.strip()}\n\n{description.strip()}\n\nExported from Pages on {now()[:10]}"
             f" ({'with content' if with_content else 'structure only'}).\n",
         )
         assets = assets_dir(settings, site_id)

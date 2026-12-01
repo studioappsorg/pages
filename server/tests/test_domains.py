@@ -12,15 +12,13 @@ import pytest
 from fastapi.testclient import TestClient
 from pypdf import PdfWriter
 
-from publishstudio import domains
-from publishstudio.app import create_app
-from publishstudio.config import Settings
+from studioapps.pages import domains
+from studioapps.pages.app import create_app
+from studioapps.pages.config import Settings
 
 
 def _edge_settings(settings: Settings) -> Settings:
-    return dataclasses.replace(
-        settings, edge=True, server_ips=("203.0.113.10",), base_url="https://publish.example.com"
-    )
+    return dataclasses.replace(settings, edge=True, server_ips=("203.0.113.10",), base_url="https://pages.example.com")
 
 
 @pytest.fixture
@@ -68,37 +66,33 @@ def test_setting_a_domain_writes_the_edge_file(owner: TestClient, edge: Settings
         "domain": "lumen.example", "other": "www.lumen.example", "redirectOther": True,
         "state": "pending", "message": "", "serverIps": ["203.0.113.10"],
     }  # fmt: skip
-    caddy = (edge.edge_folder / "publishstudio-sites.caddy").read_text()
-    assert "lumen.example {\n\timport studio publishstudio\n\treverse_proxy publishstudio-app:8080\n}" in caddy
-    assert (
-        "www.lumen.example {\n\timport studio publishstudio\n\tredir https://lumen.example{uri} permanent\n}" in caddy
-    )
+    caddy = (edge.edge_folder / "pages-sites.caddy").read_text()
+    assert "lumen.example {\n\timport studio pages\n\treverse_proxy pages-app:8080\n}" in caddy
+    assert "www.lumen.example {\n\timport studio pages\n\tredir https://lumen.example{uri} permanent\n}" in caddy
 
     # The server's hook applied it: live. A later change is pending again until applied.
-    sha = __import__("hashlib").sha256((edge.edge_folder / "publishstudio-sites.caddy").read_bytes()).hexdigest()
+    sha = __import__("hashlib").sha256((edge.edge_folder / "pages-sites.caddy").read_bytes()).hexdigest()
     (edge.edge_folder / "status.json").write_text(json.dumps({"ok": True, "sha256": sha}))
     assert owner.get(f"/api/v1/sites/{site}/domain").json()["state"] == "live"
     owner.put(f"/api/v1/sites/{site}/domain", json={"domain": "www.lumen.example", "redirectOther": False})
     info = owner.get(f"/api/v1/sites/{site}/domain").json()
     assert info["state"] == "pending" and info["other"] == ""
-    caddy = (edge.edge_folder / "publishstudio-sites.caddy").read_text()
+    caddy = (edge.edge_folder / "pages-sites.caddy").read_text()
     assert "www.lumen.example {" in caddy and "redir" not in caddy
     (edge.edge_folder / "status.json").write_text(json.dumps({"ok": False, "message": "Caddy: bad", "sha256":
-        __import__("hashlib").sha256((edge.edge_folder / "publishstudio-sites.caddy").read_bytes()).hexdigest()}))  # fmt: skip
+        __import__("hashlib").sha256((edge.edge_folder / "pages-sites.caddy").read_bytes()).hexdigest()}))  # fmt: skip
     assert owner.get(f"/api/v1/sites/{site}/domain").json() | {"state": "failed", "message": "Caddy: bad"} == (
         owner.get(f"/api/v1/sites/{site}/domain").json()
     )
 
     cleared = owner.delete(f"/api/v1/sites/{site}/domain").json()
-    assert (
-        cleared["domain"] == "" and "reverse_proxy" not in (edge.edge_folder / "publishstudio-sites.caddy").read_text()
-    )
+    assert cleared["domain"] == "" and "reverse_proxy" not in (edge.edge_folder / "pages-sites.caddy").read_text()
 
 
 def test_domains_are_unique_and_not_the_apps_own(owner: TestClient, edge: Settings) -> None:
     site = _site(owner)
-    r = owner.put(f"/api/v1/sites/{site}/domain", json={"domain": "publish.example.com"})
-    assert r.status_code == 409 and "PublishStudio's own address" in r.json()["detail"]
+    r = owner.put(f"/api/v1/sites/{site}/domain", json={"domain": "pages.example.com"})
+    assert r.status_code == 409 and "Pages' own address" in r.json()["detail"]
     # Another site (another account behind StudioHub) already has it.
     with domains._locked(edge):
         domains._save_registry(
@@ -164,7 +158,7 @@ def test_serving_a_site_by_its_domain(owner: TestClient, edge: Settings) -> None
 
     missing = visitor.get("/nope/", headers=host)
     assert missing.status_code == 404 and "Page not found" in missing.text
-    for sneaky in ("/../../publishstudio.db", "/%2e%2e/%2e%2e/publishstudio.db", "/.publishstudio-manifest.json"):
+    for sneaky in ("/../../pages.db", "/%2e%2e/%2e%2e/pages.db", "/.pages-manifest.json"):
         assert visitor.get(sneaky, headers=host).status_code == 404
     assert visitor.post("/", headers=host).status_code == 405
     # The app itself isn't there: no editor, no API.

@@ -3,7 +3,7 @@
     python quality/check_site.py                     (after `npm ci` in quality/ and `pip install -e server[dev]`)
     python quality/check_site.py --template X.zip    the same checks on a site made from another template
 
-1. Starts PublishStudio on a throwaway data folder, sets up the sample site with a blog post and a
+1. Starts Pages on a throwaway data folder, sets up the sample site with a blog post and a
    guide, and publishes it.
 2. Serves the published files the way a plain web server would.
 3. Runs Lighthouse on each page (mobile and desktop): performance, accessibility, best practices and
@@ -48,8 +48,8 @@ def build_sample(data_dir: Path, template_zip: Path | None = None) -> Path:
     from fastapi.testclient import TestClient
     from pypdf import PdfWriter
 
-    from publishstudio.app import create_app
-    from publishstudio.config import Settings
+    from studioapps.pages.app import create_app
+    from studioapps.pages.config import Settings
 
     settings = Settings(data_dir=data_dir)
     with TestClient(create_app(settings)) as client:
@@ -84,7 +84,7 @@ def build_sample(data_dir: Path, template_zip: Path | None = None) -> Path:
         r = client.put(f"{api}/pages/{home['id']}/design", json={"project": {}, "html": seed["html"], "css": ""})
         assert r.status_code == 200, r.text
         # A newsletter signup on the About page (MailStudio answers as it does today).
-        from publishstudio import integrations
+        from studioapps.pages import integrations
 
         integrations.fetch = lambda url, key: (200, {"name": "Website", "account_id": "acc_1"})
         client.put(f"{api}/integrations/mailstudio", json={"url": "https://mail.lumen.example", "key": "k"})

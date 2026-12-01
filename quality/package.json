@@ -1,5 +1,5 @@
 {
-  "name": "publishstudio-quality",
+  "name": "pages-quality",
   "private": true,
   "description": "Lighthouse and axe checks of a published sample site (see check_site.py)",
   "devDependencies": {

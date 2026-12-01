@@ -58,7 +58,7 @@ def test_login_is_throttled(anon: TestClient) -> None:
 def test_database_keeps_only_hashes(client: TestClient, settings: object) -> None:
     import sqlite3
 
-    from publishstudio.config import Settings
+    from studioapps.pages.config import Settings
 
     assert isinstance(settings, Settings)
     conn = sqlite3.connect(settings.main_database)

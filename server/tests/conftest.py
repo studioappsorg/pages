@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from publishstudio.app import create_app
-from publishstudio.config import Settings
+from studioapps.pages.app import create_app
+from studioapps.pages.config import Settings
 
 STARTERS = Path(__file__).parent / "fixtures" / "starters"
 

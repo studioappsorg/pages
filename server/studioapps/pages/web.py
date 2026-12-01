@@ -17,8 +17,8 @@ from .config import Settings
 router = APIRouter(include_in_schema=False)
 _RESERVED = ("api/", "site/", "dl/", "published/", "_studio/")
 
-_NOT_BUILT = """<!doctype html><meta charset="utf-8"><title>PublishStudio</title>
-<p style="font:16px system-ui;margin:3em">The PublishStudio API is running, but the web app hasn't been built.
+_NOT_BUILT = """<!doctype html><meta charset="utf-8"><title>StudioApps Pages</title>
+<p style="font:16px system-ui;margin:3em">The Pages API is running, but the web app hasn't been built.
 Run <code>npm run build</code> in <code>web/</code>, or use the Docker image.</p>"""
 
 

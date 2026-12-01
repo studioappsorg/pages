@@ -1,6 +1,6 @@
 import pytest
 
-from publishstudio.render.placeholders import Markup, TemplateError, render, validate
+from studioapps.pages.render.placeholders import Markup, TemplateError, render, validate
 
 
 def test_values_are_escaped() -> None:

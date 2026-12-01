@@ -35,7 +35,7 @@ LOGIN = "{{globals.appUrl}}{{globals.loginPath}}"
 
 # The fields of the app's own presets, so these collections behave like ones made in the app.
 sys.path.insert(0, str(ROOT / "server"))
-from publishstudio.collections import PRESETS  # noqa: E402
+from studioapps.pages.collections import PRESETS  # noqa: E402
 
 BLOG_FIELDS = PRESETS["blog"]["fields"]
 GUIDE_FIELDS = PRESETS["guides"]["fields"]
@@ -190,7 +190,7 @@ def build(c: dict[str, Any]) -> dict[str, Any]:
         "description": c["templateDescription"],
         "screenshot": "screenshot.webp",
         "tags": c.get("tags", []),
-        "requiresPublishStudio": ">=0.9.0",
+        "requiresPages": ">=0.9.0",
         "theme": c["theme"],
         "requires": [f"{cid}@^1" for cid in used],
         "globals": {

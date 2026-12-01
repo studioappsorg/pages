@@ -8,8 +8,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from publishstudio import visual
-from publishstudio.config import Settings
+from studioapps.pages import visual
+from studioapps.pages.config import Settings
 
 
 def _pages(client: TestClient, site_id: str) -> dict[str, Any]:

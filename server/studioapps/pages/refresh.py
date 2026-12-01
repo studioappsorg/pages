@@ -14,7 +14,7 @@ from .config import Settings
 from .publish import publish
 from .render.components import Library
 
-log = logging.getLogger("publishstudio.refresh")
+log = logging.getLogger("studioapps.pages.refresh")
 INTERVALS = {"hourly": 3600, "daily": 86_400}
 CHECK_EVERY = 300  # seconds between looks
 

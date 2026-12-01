@@ -1,5 +1,5 @@
-from publishstudio.render.brand import on_color
-from publishstudio.render.theme import theme_css
+from studioapps.pages.render.brand import on_color
+from studioapps.pages.render.theme import theme_css
 
 
 def test_theme_tokens_become_variables() -> None:

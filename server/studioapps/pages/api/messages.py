@@ -74,7 +74,7 @@ def test_mail(site_id: str, cfg: Cfg, _: Owner) -> dict[str, Any]:
     with sites.site_db(cfg, site_id) as conn:
         name = str(conn.execute("SELECT name FROM site").fetchone()["name"])
         try:
-            mail.send(conn, cfg.data_dir, subject=f"[{name}] A test from PublishStudio",
+            mail.send(conn, cfg.data_dir, subject=f"[{name}] A test from Pages",
                       body=f"This is a test. Messages from {name}'s contact forms will arrive like this.", name=name)  # fmt: skip
         except mail.MailError as exc:
             return {"sent": False, "error": str(exc)}

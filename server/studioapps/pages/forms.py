@@ -7,7 +7,7 @@ JavaScript.
 
 Spam is kept out without puzzles: a hidden field people never fill in, no more than five messages in
 ten minutes from one visitor, and length limits. Like connections, this needs the site to be served
-by PublishStudio (its own hosting, or StudioHub).
+by Pages (its own hosting, or StudioHub).
 """
 
 from __future__ import annotations

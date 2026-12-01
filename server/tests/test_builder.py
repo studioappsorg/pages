@@ -6,12 +6,12 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from publishstudio import builder
-from publishstudio.builder import BuilderError, Contract, Unsupported, from_builder, to_builder
-from publishstudio.config import Settings
-from publishstudio.render import placeholders as ph
-from publishstudio.render.components import core_library, sample_values, variation_defaults
-from publishstudio.render.fields import prepare
+from studioapps.pages import builder
+from studioapps.pages.builder import BuilderError, Contract, Unsupported, from_builder, to_builder
+from studioapps.pages.config import Settings
+from studioapps.pages.render import placeholders as ph
+from studioapps.pages.render.components import core_library, sample_values, variation_defaults
+from studioapps.pages.render.fields import prepare
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -177,7 +177,7 @@ def test_duplicate_a_layout_change_it_and_save_it(client: TestClient, settings: 
     assert _components(client, site_id)["core/cta"]["variations"][-1]["name"] == "Quiet split"
 
     # Kept across restarts.
-    from publishstudio.app import create_app
+    from studioapps.pages.app import create_app
 
     with TestClient(create_app(settings)) as fresh:
         pack = fresh.app.state.library.packs["local.your-sections"]  # type: ignore[attr-defined]

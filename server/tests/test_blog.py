@@ -10,10 +10,10 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from publishstudio.config import Settings
-from publishstudio.publish import public_dir
-from publishstudio.render.elements import page_numbers, pager_links
-from publishstudio.render.posts import root_address
+from studioapps.pages.config import Settings
+from studioapps.pages.publish import public_dir
+from studioapps.pages.render.elements import page_numbers, pager_links
+from studioapps.pages.render.posts import root_address
 
 CATEGORIES = ["Cosmobiology", "Midpoints", "Dials"]
 
@@ -142,7 +142,7 @@ def test_category_and_tag_pages(client: TestClient, settings: Settings, site_id:
     assert 'src="../_ps/posts.js"' in published and 'href="../blog/category/dials/"' in published
     index = json.loads((out / f"_ps/posts/{blog['id']}.json").read_text())
     assert len(index["posts"]) == 20 and _paging(published)[0]["version"] == index["version"]
-    assert (out / "_ps/posts.js").read_text().startswith("/* PublishStudio: lists of posts")
+    assert (out / "_ps/posts.js").read_text().startswith("/* Pages: lists of posts")
     sitemap = (out / "sitemap.xml").read_text()
     assert "<loc>https://lumen.example/blog/category/midpoints/</loc>" in sitemap
     # A post links to its category page.
@@ -159,7 +159,7 @@ def test_the_browser_draws_posts_like_the_server(client: TestClient, site_id: st
     index = client.get(f"/site/{site_id}/_ps/posts/{blog['id']}.json").json()
     page = blog["indexPage"]
     section = client.get(f"{api}/pages/{page}").json()["sections"][2]
-    script = (Path(__file__).parents[1] / "publishstudio/render/posts.js").read_text()
+    script = (Path(__file__).parents[1] / "studioapps/pages/render/posts.js").read_text()
     for layout in ("cards", "alternating", "featured", "list"):
         client.patch(
             f"{api}/sections/{section['id']}",

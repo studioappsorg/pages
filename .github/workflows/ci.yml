@@ -28,7 +28,7 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: ruff check .
       - run: ruff format --check .
-      - run: mypy publishstudio
+      - run: mypy
       - run: pytest -q
 
   web:
@@ -79,17 +79,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: shellcheck install/install.sh
-      - run: bash install/install.sh --dry-run --yes --domain publish.example.com --dir "$RUNNER_TEMP/ps"
-      - run: shellcheck -s bash "$RUNNER_TEMP/ps/publishstudio"
+      - run: bash install/install.sh --dry-run --yes --domain pages.example.com --dir "$RUNNER_TEMP/ps"
+      - run: shellcheck -s bash "$RUNNER_TEMP/ps/pages"
 
   image:
     # The Docker image builds, starts and answers its health check.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -f server/Dockerfile -t publishstudio:check .
+      - run: docker build -f server/Dockerfile -t pages:check .
       - run: |
-          docker run -d --name ps -p 8080:8080 publishstudio:check
+          docker run -d --name ps -p 8080:8080 pages:check
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/_studio/health && exit 0; sleep 2; done
           docker logs ps; exit 1
 
@@ -102,4 +102,4 @@ jobs:
       - name: Addresses match studioappsorg/studio-checks
         run: |
           curl -fsSL https://raw.githubusercontent.com/studioappsorg/studio-checks/main/check.py -o "$RUNNER_TEMP/check.py"
-          python3 "$RUNNER_TEMP/check.py" repo . publish
+          python3 "$RUNNER_TEMP/check.py" repo . pages
