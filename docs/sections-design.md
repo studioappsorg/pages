@@ -1,6 +1,6 @@
 # Brand → Sections → Pages
 
-*Design for PublishStudio 0.11 to 0.15. Builds on 0.10. December 2026.*
+*Design for PublishStudio 0.11 to 0.16. Builds on 0.10. December 2026.*
 
 ## The idea
 
@@ -186,6 +186,61 @@ lightboxes, tabs and animation without anyone pasting scripts into pages.
 Fits into: **0.13** (libraries, `requires`, `section.js`, and built-in Slider, Accordion, Tabs, Gallery
 lightbox variations) and **0.14** (the approval step for uploaded packs).
 
+## 6. Calling APIs
+
+Sections can show data from APIs: charts from ephemeralREST, prices, availability from BookingStudio, the
+latest releases from GitHub, anything with a JSON API. Three ways, for three kinds of API:
+
+| Way | For | Keys | When it runs |
+|---|---|---|---|
+| **From the browser** | Public APIs that allow it (CORS) | None | Live, in the visitor's browser |
+| **Through the site (connections)** | APIs that need a key, or don't allow browsers | Kept on the server | Live, through the site's own address |
+| **At publish** | Data that changes now and then | Kept on the server | When the site is published, and on a schedule |
+
+### Connections (Settings → Connections)
+
+A **connection** is a named API the site may use: a name (`ephemeris`), a base address
+(`https://ephemeris.example.com/v1`), and optionally a key and how it's sent (a header, or a query value).
+
+- Keys are stored encrypted on the server and **never reach the browser** or the published files.
+- **What may be called is listed:** allowed paths (`/chart`, `/positions/*`) and methods (GET, or POST too).
+  Anything else is refused, so a connection can't be used as an open relay.
+- **Limits:** responses can be cached (for example 10 minutes), and calls are rate-limited per visitor.
+- Studio Apps already connected in 0.7 (MailStudio, FormStudio) appear here too, and BookingStudio,
+  LedgerStudio and AstrologyStudio can join the same way.
+
+### From a section
+
+A variation's `section.js` (§5) gets a small helper:
+
+```js
+export default async function (el, ps) {
+  const chart = await ps.api('ephemeris', '/chart', { date: el.dataset.date, lat: -31.95, lon: 115.86 });
+  // …draw it into el
+}
+```
+
+- `ps.api(name, path, params)` calls the connection **through the site's own address**
+  (`/_ps/api/ephemeris/chart?…`). The app checks the path is allowed, adds the key, applies the cache and
+  limit, and returns the JSON. Errors come back as a plain message the section can show.
+- `ps.fetch(url)` calls a public API directly from the browser. The site's settings list which addresses
+  scripts may reach (this becomes the page's `connect-src`).
+- A section's fields can feed the call, so a page editor can change the date or location without touching
+  code.
+
+### At publish
+
+A section, or a whole collection, can be **filled from a connection when the site is published**: the JSON
+is mapped to fields (for example `releases[].tag_name` → *Title*) and written into the static pages, so they
+load fast, need no live call and are seen by search engines. A schedule (hourly, daily) republishes when the
+data changes.
+
+### Where the live calls run
+
+Live calls go through the app, which already serves each site on its own domain (0.8). A site exported as
+plain files and hosted elsewhere keeps its browser calls and its at-publish data, but not live connection
+calls.
+
 ## Iterations
 
 | Version | Delivers |
@@ -194,7 +249,8 @@ lightbox variations) and **0.14** (the approval step for uploaded packs).
 | 0.12 | **Types and variations:** the folder format; the 22 components become types, with today's variants becoming variations; variation picker with thumbnails; switching keeps content; extra fields |
 | 0.13 | **Elements and scripts:** buttons, image, logo, menu, form, signup, list, icon as `{{> element}}`; the known-libraries list (§5) with `requires` and `section.js`; new variations: Slider, Accordion, Tabs, Gallery with lightbox, and more for Hero, Call to action and Footer |
 | 0.14 | **Library and packs:** Library screen; pack upload with the brand rule check and approval of scripts; versions and *Update*; templates carry sections in the same layout; export a type or variation as a pack |
-| 0.15 | **Section builder:** GrapesJS for one section, brand values only, link content to fields, drag in elements, light and dark side by side, save to library with thumbnail |
+| 0.15 | **APIs (§6):** Settings → Connections (address, encrypted key, allowed paths and methods, cache, limits); `/_ps/api/…` on each site; `ps.api` and `ps.fetch` in `section.js`; sections and collections filled from a connection at publish, with a schedule; a worked example with ephemeralREST |
+| 0.16 | **Section builder:** GrapesJS for one section, brand values only, link content to fields, drag in elements, light and dark side by side, save to library with thumbnail |
 | 1.0 | astrologystudio.online live on it; docs (brand, sections, writing a variation, packs); the rename |
 
 Each iteration keeps existing sites working: 0.12 migrates sections to type plus variation without changing
