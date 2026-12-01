@@ -8,6 +8,7 @@ import { Settings } from './pages/Settings';
 import { Soon } from './pages/Soon';
 import { Templates } from './pages/Templates';
 import { LibraryScreen } from './pages/Library';
+import { Messages } from './pages/Messages';
 
 export function App() {
   const path = usePath();
@@ -23,6 +24,7 @@ export function App() {
   else if (path === '/pages') screen = <Editor />;
   else if (path === '/templates') screen = <Templates />;
   else if (path === '/library') screen = <LibraryScreen />;
+  else if (path === '/messages') screen = <Messages />;
   else if (path === '/builder') screen = <LazyBuilder />;
   else if (path === '/settings') screen = <Settings />;
   else if (path === '/collections' || path.startsWith('/collections/')) {

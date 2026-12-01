@@ -27,7 +27,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from . import versions
+from . import redirects, versions
 from .config import Settings
 from .db import now, site_folder, transaction
 from .editing import Conflict
@@ -35,7 +35,7 @@ from .ids import new_id
 from .render.components import Library
 from .render.fields import safe_url
 from .render.items import CollectionData, rss, visible
-from .render.page import PageData, PublishInfo, SectionData, SiteData, render_page
+from .render.page import PageData, PublishInfo, SectionData, SiteData, relative_resolver, render_page
 from .render.posts import archive_base, archive_pages, index_json
 from .render.scripts import ps_file, ps_files
 from .sites import assets_dir, load_sections, load_site, media_dir, site_db
@@ -192,6 +192,39 @@ def _page_file(path: str) -> str:
     return f"{clean}/index.html" if clean else "index.html"
 
 
+_STUB = (
+    '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>Moved</title>\n'
+    '<meta name="robots" content="noindex">\n{canonical}<meta http-equiv="refresh" content="0; url={href}">\n'
+    '</head>\n<body>\n<p>This page has moved to <a href="{href}">{label}</a>.</p>\n</body>\n</html>\n'
+)
+
+
+def _write_redirects(settings: Settings, site_id: str, writer: _Writer, origin: str, taken: set[str]) -> None:
+    """The site's redirects, for every kind of host (see redirects.py)."""
+    with site_db(settings, site_id) as conn:
+        found = redirects.table(conn, taken)
+    if not found:
+        return
+    writer.text("_ps/redirects.json", json.dumps(found, sort_keys=True, ensure_ascii=False, indent=1))
+    lines = [
+        f"{old} {new if new.startswith('http') else new.rstrip('/') + '/'} 301" for old, new in sorted(found.items())
+    ]
+    writer.text("_redirects", "\n".join(lines) + "\n")
+    for old, new in sorted(found.items()):
+        if "." in old.rsplit("/", 1)[-1]:
+            continue  # an old file's address (/about.php): the redirect files cover it
+        external = new.startswith(("http://", "https://"))
+        href = new if external else relative_resolver(old)(new)
+        canonical = new if external else (origin + (new.rstrip("/") + "/") if origin else "")
+        writer.text(
+            _page_file(old),
+            _STUB.format(
+                href=html.escape(href, quote=True), label=html.escape(new),
+                canonical=f'<link rel="canonical" href="{html.escape(canonical, quote=True)}">\n' if canonical else "",
+            ),
+        )  # fmt: skip
+
+
 def _not_found_page(site: SiteData, library: Library, sections_of: Any) -> tuple[PageData, list[SectionData]]:
     """The site's own /404 page if it has one; otherwise one built from the home page's frame."""
     own = next((p for p in site.pages if p.slug == "/404"), None)
@@ -315,6 +348,11 @@ def build(
                 name, str(site.globals.get("description") or ""), collection, origin, _absolute(origin), site.media
             )
             writer.text(f"{collection.path.strip('/')}/feed.xml", feed)
+
+    # Every address a page was written at (a redirect from one of them is left out: the page wins).
+    pages_written = {"/" + rel[: -len("/index.html")] if rel != "index.html" else "/" for rel in writer.produced
+                     if rel.endswith("index.html")}  # fmt: skip
+    _write_redirects(settings, site_id, writer, origin, pages_written)
 
     nf_page, nf_sections = _not_found_page(site, library, sections_of)
     # 404.html is served for any missing address, so its links are absolute from the site's root.

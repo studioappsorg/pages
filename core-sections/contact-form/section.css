@@ -1,0 +1,16 @@
+& .cf { padding-block: var(--ps-space-l); }
+& .cf__heading { margin-bottom: 0.3em; }
+& .cf .ps-lead { margin-bottom: var(--ps-space-m); }
+& .cf__form { display: grid; gap: var(--ps-space-s); }
+& .cf__field { display: grid; gap: 0.35rem; font-weight: 600; font-size: var(--ps-step--1); }
+& .cf__field small { font-weight: 400; color: var(--ps-muted); }
+& .cf__field input, & .cf__field textarea { width: 100%; padding: 0.7em 0.85em; border: 1px solid var(--ps-border); border-radius: var(--ps-radius); background: var(--ps-bg); color: var(--ps-text); font: inherit; font-size: var(--ps-step-0); font-weight: 400; }
+& .cf__field textarea { resize: vertical; min-height: 9rem; }
+& .cf__field input:focus-visible, & .cf__field textarea:focus-visible { outline: 2px solid var(--ps-accent); outline-offset: 1px; border-color: var(--ps-accent); }
+& .cf__note { font-size: var(--ps-step--1); color: var(--ps-muted); }
+& .cf__trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+& .cf__sent, & .cf__error { display: none; padding: var(--ps-space-s) var(--ps-space-m); border-radius: var(--ps-radius); border: 1px solid var(--ps-border); }
+& .cf__sent { background: var(--ps-surface); font-size: var(--ps-step-1); }
+& .cf__error { border-color: var(--ps-accent); color: var(--ps-text); margin-bottom: var(--ps-space-s); }
+& .cf__sent:target, & .cf__error:target { display: block; }
+& .cf__sent:target ~ .cf__form { display: none; }

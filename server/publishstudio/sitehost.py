@@ -13,6 +13,7 @@ Nothing else of the app is reachable at a site's domain: not the editor, not the
 
 from __future__ import annotations
 
+import json
 import posixpath
 import re
 import sqlite3
@@ -88,6 +89,26 @@ def _download(root: Path, folder: str, site_id: str, item_id: str) -> Response:
     return RedirectResponse(target, status_code=302, headers=_HEADERS)
 
 
+_moved: dict[Path, tuple[float, dict[str, str]]] = {}
+
+
+def _redirects(root: Path) -> dict[str, str]:
+    """The published site's redirects (old address → new), read again when they're republished."""
+    file = root / "_ps" / "redirects.json"
+    try:
+        stamp = file.stat().st_mtime
+    except OSError:
+        return {}
+    cached = _moved.get(root)
+    if cached is None or cached[0] != stamp:
+        try:
+            data = json.loads(file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            data = {}
+        _moved[root] = (stamp, {str(k): str(v) for k, v in data.items()} if isinstance(data, dict) else {})
+    return _moved[root][1]
+
+
 def serve(folder: str, site_id: str, method: str, path: str) -> Response:
     if not _ID.match(site_id):
         return PlainTextResponse("Not found.", status_code=404)
@@ -102,6 +123,11 @@ def serve(folder: str, site_id: str, method: str, path: str) -> Response:
     clean = posixpath.normpath("/" + path.lstrip("/"))
     if "\x00" in clean or any(part.startswith(".") for part in clean.split("/") if part):
         return _not_found(root)
+    moved = _redirects(root).get(clean.rstrip("/") or "/")
+    if moved is not None:
+        return RedirectResponse(
+            moved if moved.startswith("http") else moved.rstrip("/") + "/", status_code=301, headers=_HEADERS
+        )
     target = (root / clean.lstrip("/")).resolve()
     if not target.is_relative_to(root):
         return _not_found(root)
@@ -146,6 +172,28 @@ async def api_call(folder: str, site_id: str, scope: Any, receive: Any, private_
     return Response(data, status_code=status, media_type=ctype, headers=headers)
 
 
+async def form_post(folder: str, site_id: str, scope: Any, receive: Any) -> Response:
+    """`/_ps/form`: a message from a Contact form section (see forms.py). The visitor is sent back to
+    the page, at the section's thanks."""
+    from .forms import handle
+
+    request = Request(scope, receive)
+    if request.method != "POST" or not _ID.match(site_id):
+        return PlainTextResponse("Not found.", status_code=404)
+    raw = await request.form()
+    form = {k: v for k, v in raw.items() if isinstance(v, str)}
+    client = request.client.host if request.client else ""
+    database = Path(folder) / "sites" / site_id / "site.db"
+    try:
+        outcome = await anyio.to_thread.run_sync(lambda: handle(database, Path(folder), site_id, form, client))
+    except sqlite3.Error:
+        outcome = None
+    if outcome is None:
+        return PlainTextResponse("Not found.", status_code=404)
+    page = outcome.page.rstrip("/") + "/"
+    return RedirectResponse(f"{page}#{outcome.anchor}", status_code=303, headers=_HEADERS)
+
+
 class PublishedSites:
     """ASGI layer: requests for a site's domain are answered from its published files."""
 
@@ -157,6 +205,10 @@ class PublishedSites:
     async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
         if scope["type"] == "http":
             found = self.lookup(_host(scope))
+            if found is not None and (scope.get("path") or "").rstrip("/") == "/_ps/form":
+                response = await form_post(found[0], found[1], scope, receive)
+                await response(scope, receive, send)
+                return
             if found is not None and (scope.get("path") or "").startswith("/_ps/api/"):
                 response = await api_call(found[0], found[1], scope, receive, self.private_ok)
                 await response(scope, receive, send)

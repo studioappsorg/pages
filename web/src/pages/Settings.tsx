@@ -7,13 +7,15 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { api, type DnsCheck, type DomainInfo, type Integration, type StudioApp, type Analytics, type CustomField, type Globals, type NavItem, type PageSummary, type Publishing, type Theme, type BrandAnswer, type BrandPreset, type ContrastProblem } from '../api';
 import { MediaPicker } from '../media/Picker';
 import { ConnectionsTab } from './Connections';
+import { RedirectsTab } from './Redirects';
+import { EmailTab } from './EmailSettings';
 import { oneOf, usePref } from '../prefs';
 import { useSession } from '../session';
 import { useCurrentSite } from '../site';
 import { describe, humanise, Notice } from '../ui';
 
-type Tab = 'site' | 'menu' | 'theme' | 'values' | 'apps' | 'connections';
-const isTab = oneOf<Tab>('site', 'menu', 'theme', 'values', 'apps', 'connections');
+type Tab = 'site' | 'menu' | 'theme' | 'values' | 'apps' | 'connections' | 'redirects' | 'email';
+const isTab = oneOf<Tab>('site', 'menu', 'theme', 'values', 'apps', 'connections', 'redirects', 'email');
 
 export function Settings() {
   const { siteId, error } = useCurrentSite();
@@ -31,7 +33,7 @@ export function Settings() {
     api.pages(siteId).then(setPages, () => setPages([]));
   }, [siteId]);
 
-  const tabs: [Tab, string][] = [['site', 'Site'], ['theme', 'Brand'], ['menu', 'Menu'], ['values', 'Site values'], ['apps', 'Studio Apps'], ['connections', 'Connections']];
+  const tabs: [Tab, string][] = [['site', 'Site'], ['theme', 'Brand'], ['menu', 'Menu'], ['values', 'Site values'], ['apps', 'Studio Apps'], ['connections', 'Connections'], ['redirects', 'Redirects'], ['email', 'Email']];
   return (
     <main class="content content--wide">
       <div class="page-header">
@@ -61,6 +63,8 @@ export function Settings() {
       )}
       {siteId && tab === 'apps' && (owner ? <AppsTab siteId={siteId} /> : <OwnersOnly />)}
       {siteId && tab === 'connections' && (owner ? <ConnectionsTab siteId={siteId} /> : <OwnersOnly />)}
+      {siteId && tab === 'redirects' && <RedirectsTab siteId={siteId} />}
+      {siteId && tab === 'email' && (owner ? <EmailTab siteId={siteId} /> : <OwnersOnly />)}
     </main>
   );
 }

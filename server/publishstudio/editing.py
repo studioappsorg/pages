@@ -12,7 +12,7 @@ import re
 import sqlite3
 from typing import Any
 
-from . import versions
+from . import redirects, versions
 from .db import now, transaction
 from .ids import new_id
 from .sites import NotFound
@@ -96,7 +96,9 @@ def update_page(conn: sqlite3.Connection, page_id: str, changes: dict[str, Any])
             slug = check_slug(str(changes["slug"]))
             if conn.execute("SELECT 1 FROM pages WHERE slug = ? AND id != ?", (slug, page_id)).fetchone():
                 raise Conflict(f"Another page already uses {slug}.")
+            old = conn.execute("SELECT slug FROM pages WHERE id = ?", (page_id,)).fetchone()["slug"]
             conn.execute("UPDATE pages SET slug = ? WHERE id = ?", (slug, page_id))
+            redirects.page_moved(conn, page_id, old, slug)
         if "status" in changes:
             if changes["status"] not in ("draft", "published"):
                 raise Conflict("Status is draft or published.")

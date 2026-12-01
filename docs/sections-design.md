@@ -302,7 +302,7 @@ calls.
 | 0.16 ✓ | **Section builder:** GrapesJS for one section, brand values only, link content to fields, drag in elements, light and dark side by side, save to library with thumbnail |
 | 0.17 ✓ | **Blogs** ([blog.md](blog.md)): blog pages, category and tag pages, the Posts section with paging in the browser |
 | 0.18 ✓ | **Writing and safety** ([drafts-and-history.md](drafts-and-history.md)): writing editor for posts, posts named as posts, choose what to publish, drafts held back, history with restore |
-| 0.19 | **Ready for real sites:** redirects when addresses change, and a contact form that works without FormStudio |
+| 0.19 ✓ | **Ready for real sites** ([redirects-and-forms.md](redirects-and-forms.md)): redirects when addresses change, and a contact form with Messages and email |
 | 1.0 | astrologystudio.online live on it; docs (brand, sections, writing a variation, packs); the rename |
 
 Each iteration keeps existing sites working: 0.12 migrates sections to type plus variation without changing

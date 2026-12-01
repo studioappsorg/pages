@@ -16,6 +16,7 @@ export const NAV = [
   { href: '/library', label: 'Library' },
   { href: '/collections', label: 'Collections' },
   { href: '/media', label: 'Media' },
+  { href: '/messages', label: 'Messages' },
   { href: '/templates', label: 'Templates' },
   { href: '/settings', label: 'Settings' },
 ];
@@ -38,6 +39,17 @@ export function AppBar() {
   const [theme, setTheme] = useTheme();
   const { user, signOut } = useSession();
   const current = (href: string) => path === href || path.startsWith(`${href}/`) || (href === '/library' && path === '/builder');
+  // Messages from contact forms: how many are new, checked when the screen changes and every few minutes.
+  const { siteId } = useCurrentSite();
+  const [unread, setUnread] = useState(0);
+  useEffect(() => {
+    if (!siteId) return;
+    const check = () => api.unreadMessages(siteId).then((r) => setUnread(r.unread), () => undefined);
+    void check();
+    const timer = window.setInterval(check, 180_000);
+    window.addEventListener('ps-messages', check);
+    return () => { window.clearInterval(timer); window.removeEventListener('ps-messages', check); };
+  }, [siteId, path]);
   return (
     <header class="app-bar">
       <Brand />
@@ -46,6 +58,7 @@ export function AppBar() {
           <Link key={item.href} href={item.href} class={`app-bar__link${current(item.href) ? ' is-active' : ''}`}
                 aria-current={current(item.href) ? 'page' : undefined}>
             {item.label}
+            {item.href === '/messages' && unread > 0 && <span class="app-bar__count" aria-label={`${unread} new`}>{unread}</span>}
           </Link>
         ))}
       </nav>

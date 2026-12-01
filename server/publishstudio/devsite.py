@@ -14,12 +14,13 @@ import anyio
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 
-from . import connections, sites, templates
+from . import connections, forms, redirects, sites, templates
 from .api.deps import library, settings
 from .api.sites import page_csp
 from .auth import current_user
 from .collections import count_download
 from .config import Settings
+from .db import site_database
 from .render.components import Library
 from .render.items import rss
 from .render.page import render_page, url_resolver
@@ -78,6 +79,30 @@ async def api_call(site_id: str, name: str, path: str, request: Request, cfg: Cf
     return Response(data, status_code=status, media_type=ctype, headers={"Cache-Control": "no-store"})
 
 
+# Forms are sent by visitors, signed in or not, without the editor's security token: this route asks
+# for nothing the published site's /_ps/form doesn't (a Contact form section's id and its fields).
+public_router = APIRouter(include_in_schema=False)
+
+
+@public_router.post("/site/{site_id}/_ps/form")
+async def form_post(site_id: str, request: Request, cfg: Cfg) -> Response:
+    """A Contact form sent from the preview (opened on its own: the editor's preview frame doesn't
+    send forms). Kept and emailed like the published site's."""
+    try:
+        database = site_database(cfg, site_id)
+    except ValueError as exc:
+        raise HTTPException(404) from exc
+    raw = await request.form()
+    form = {k: v for k, v in raw.items() if isinstance(v, str)}
+    client = request.client.host if request.client else ""
+    outcome = await anyio.to_thread.run_sync(lambda: forms.handle(database, cfg.data_dir, site_id, form, client))
+    if outcome is None:
+        raise HTTPException(404)
+    return RedirectResponse(
+        f"{cfg.base_path}/site/{site_id}{outcome.page.rstrip('/')}#{outcome.anchor}", status_code=303
+    )
+
+
 @router.get("/site/{site_id}/_ps/{path:path}")
 def ps_asset(site_id: str, path: str, cfg: Cfg, lib: Lib) -> Response:
     """The page runner, a section's script or a known library's file (published sites get copies)."""
@@ -129,7 +154,18 @@ def page(site_id: str, cfg: Cfg, lib: Lib, request: Request, path: str = "") -> 
     try:
         data = sites.load_site(cfg, site_id)
         kind, found, extra = sites.find_address(data, path, include_drafts=True)
-    except (sites.NotFound, ValueError) as exc:
+    except sites.NotFound as exc:
+        # An old address: follow its redirect, as the published site will.
+        try:
+            with sites.site_db(cfg, site_id) as conn:
+                moved = redirects.table(conn, set()).get(redirects.clean_path("/" + path))
+        except (redirects.RedirectError, sites.NotFound, ValueError):
+            moved = None
+        if moved is None:
+            raise HTTPException(404, "No such page") from exc
+        target = moved if moved.startswith("http") else f"{cfg.base_path}/site/{site_id}{moved}"
+        return RedirectResponse(target, status_code=301)
+    except ValueError as exc:
         raise HTTPException(404, "No such page") from exc
     base = f"{cfg.base_path}/site/{site_id}"
     if kind == "feed":

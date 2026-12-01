@@ -1,0 +1,18 @@
+{
+  "id": "core/contact-form",
+  "version": "1.0.0",
+  "name": "Contact form",
+  "category": "Actions",
+  "icon": "mail",
+  "fields": [
+    {"key": "heading", "type": "text", "label": "Heading", "default": "Get in touch"},
+    {"key": "intro", "type": "text", "label": "Intro", "multiline": true},
+    {"key": "showName", "type": "toggle", "label": "Ask for their name", "default": true},
+    {"key": "showPhone", "type": "toggle", "label": "Ask for a phone number (optional for them)", "default": false},
+    {"key": "showSubject", "type": "toggle", "label": "Ask what it's about", "default": false},
+    {"key": "button", "type": "text", "label": "Button", "default": "Send"},
+    {"key": "thanks", "type": "text", "label": "Thanks, shown once it's sent", "multiline": true, "default": "Thank you. Your message is on its way, and we'll reply soon."},
+    {"key": "privacy", "type": "text", "label": "A note under the form (optional)", "help": "For example, how you'll use their details."}
+  ],
+  "variations": ["standard"]
+}

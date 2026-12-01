@@ -20,7 +20,7 @@ import sqlite3
 from datetime import UTC, datetime
 from typing import Any
 
-from . import versions
+from . import redirects, versions
 from .db import now, transaction
 from .editing import SLUG, Conflict, _unique_slug, check_slug
 from .ids import new_id
@@ -229,6 +229,7 @@ def update(conn: sqlite3.Connection, collection_id: str, changes: dict[str, Any]
         check_definition(fields, path, sort)
         if path != current["path"] and any(c["path"] == path for c in list_collections(conn)):
             raise Conflict(f"Another collection already uses {path}.")
+        redirects.collection_moved(conn, collection_id, current["path"], path)
         definition = {k: v for k, v in current.items() if k not in ("id", "name")}
         definition |= {"fields": fields, "path": path, "sort": sort, "feed": bool(changes.get("feed", current["feed"]))}
         conn.execute("UPDATE collections SET name = ?, definition = ? WHERE id = ?",
@@ -332,6 +333,7 @@ def update_item(conn: sqlite3.Connection, item_id: str, changes: dict[str, Any])
             ):
                 new_slug = _unique_item_slug(conn, item["collection_id"], slugify(new_title), item_id)
                 conn.execute("UPDATE items SET slug = ? WHERE id = ?", (new_slug, item_id))
+                _moved(conn, item, new_slug)
         if "slug" in changes:
             slug = str(changes["slug"]).strip()
             if not ITEM_SLUG.match(slug):
@@ -342,6 +344,7 @@ def update_item(conn: sqlite3.Connection, item_id: str, changes: dict[str, Any])
             ).fetchone():
                 raise Conflict(f"Another item already uses {slug}.")
             conn.execute("UPDATE items SET slug = ? WHERE id = ?", (slug, item_id))
+            _moved(conn, item, slug)
         if "status" in changes:
             status = changes["status"]
             if status not in ("draft", "published"):
@@ -356,6 +359,12 @@ def update_item(conn: sqlite3.Connection, item_id: str, changes: dict[str, Any])
         conn.execute("UPDATE items SET updated_at = ? WHERE id = ?", (now(), item_id))
         versions.checkpoint(conn, "item", item_id)
     return get_item(conn, item_id)
+
+
+def _moved(conn: sqlite3.Connection, item: dict[str, Any], slug: str) -> None:
+    """A live item's old address redirects to its new one."""
+    path = get(conn, item["collection_id"])["path"]
+    redirects.item_moved(conn, item["id"], f"{path}/{item['slug']}", f"{path}/{slug}")
 
 
 def delete_item(conn: sqlite3.Connection, item_id: str) -> None:

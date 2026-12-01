@@ -21,8 +21,10 @@ from .api import (
     history,
     integrations,
     media,
+    messages,
     packs,
     publishing,
+    redirects,
     sites,
     system,
     templates,
@@ -103,9 +105,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         connections,
         builder,
         history,
+        redirects,
+        messages,
     ):
         v1.include_router(module.router)
     app.include_router(v1)
+    app.include_router(devsite.public_router)
     app.include_router(devsite.router)
     app.include_router(publishing.router)
     if not settings.hub:

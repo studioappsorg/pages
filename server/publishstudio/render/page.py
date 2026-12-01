@@ -254,6 +254,7 @@ def render_section(component: Component, section: SectionData, shared: Mapping[s
             picked = values.get(f["key"]) if isinstance(values.get(f["key"]), Mapping) else {}
             values[f["key"]] = studio_ref(f["app"], picked, site.apps if site else {})
     context = {k: v for k, v in shared.items() if not k.startswith("_")}
+    values.setdefault("sectionId", section.id)  # for forms and anchors (#sent-<section>)
     inner = render(variation.html, {**context, **values})
     if component.source not in ("core", "pack"):  # packs were cleaned when they were installed
         # Only the app marks sections to run scripts; a template's HTML can't ask for one.
@@ -541,6 +542,7 @@ def page_context(
         "page": {"title": page.title, "slug": page.slug},
         "nav": nav,
         "home": resolve("/"),
+        "formAction": resolve("/_ps/form").rstrip("/"),  # where Contact form sections send (forms.py)
         "year": datetime.now(UTC).year,
         "item": item_values,
         "preview": publish is None,

@@ -41,7 +41,9 @@ _OPEN, _CLOSE = "", ""
 _MARK = re.compile(f"{_OPEN}(\\d+){_CLOSE}")
 _FIELD_REF = re.compile(r"\{([A-Za-z_@][A-Za-z0-9_.]*)\}")
 _GJS_RULE = re.compile(r"^#([A-Za-z][\w-]*)(:hover|:focus|:focus-visible|:active)?$")
-CONTEXT = frozenset({"globals", "site", "brand", "page", "nav", "home", "year", "item", "preview"})
+CONTEXT = frozenset(
+    {"globals", "site", "brand", "page", "nav", "home", "year", "item", "preview", "sectionId", "formAction"}
+)
 """Names a layout may use besides its own fields: site values, the brand, the page, the menu, the
 year, the item on an item page, and whether it's the editor's preview."""
 

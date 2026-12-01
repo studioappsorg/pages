@@ -1,0 +1,19 @@
+<section class="cf">
+  <div class="ps-narrow">
+    {{#if heading}}<h2 class="cf__heading">{{heading}}</h2>{{/if}}
+    {{#if intro}}<p class="ps-lead">{{intro}}</p>{{/if}}
+    <p class="cf__sent" id="sent-{{sectionId}}" tabindex="-1" role="status">{{thanks}}</p>
+    <p class="cf__error" id="error-{{sectionId}}" tabindex="-1" role="alert">Your message couldn't be sent. Check your email address and message, then try again in a few minutes.</p>
+    <form class="cf__form" method="post" action="{{formAction}}">
+      <input type="hidden" name="_section" value="{{sectionId}}">
+      <div class="cf__trap" aria-hidden="true"><label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+      {{#if showName}}<label class="cf__field"><span>Name</span><input type="text" name="name" autocomplete="name" required maxlength="120"></label>{{/if}}
+      <label class="cf__field"><span>Email</span><input type="email" name="email" autocomplete="email" required maxlength="200"></label>
+      {{#if showPhone}}<label class="cf__field"><span>Phone <small>(optional)</small></span><input type="tel" name="phone" autocomplete="tel" maxlength="40"></label>{{/if}}
+      {{#if showSubject}}<label class="cf__field"><span>What it's about</span><input type="text" name="subject" maxlength="200"></label>{{/if}}
+      <label class="cf__field"><span>Message</span><textarea name="message" rows="6" required minlength="2" maxlength="5000"></textarea></label>
+      {{#if privacy}}<p class="cf__note">{{privacy}}</p>{{/if}}
+      <p><button type="submit" class="ps-btn ps-btn--primary">{{button}}</button></p>
+    </form>
+  </div>
+</section>

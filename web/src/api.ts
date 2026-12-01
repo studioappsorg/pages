@@ -420,6 +420,19 @@ export interface Publishing {
   analytics: Analytics;
 }
 
+export interface Message {
+  id: string; section: string; page: string; at: string; read: boolean;
+  /** "", "sent", or why it couldn't be emailed. */
+  emailed: string;
+  fields: { name?: string; email: string; phone?: string; subject?: string; message: string };
+}
+export interface MailSettings {
+  host: string; port: number; security: 'starttls' | 'ssl' | 'none'; username: string; hasPassword: boolean;
+  from: string; to: string; configured: boolean; password?: string;
+}
+
+export interface Redirect { from: string; to: string; kind: 'auto' | 'manual'; at: string; shadowed: boolean }
+
 export interface Change { kind: 'page' | 'item'; id: string; title: string; where: string; new: boolean; hold: boolean; removed: boolean }
 export interface Version { id: string; reason: 'published' | 'edited' | 'restored' | 'before-restore'; at: string; by: string; live: boolean; current: boolean }
 export type HistoryKind = 'pages' | 'items';
@@ -669,6 +682,18 @@ export const api = {
   publish: (site: string, choice?: { pages: string[]; items: string[] }) =>
     send<PublishResult>('POST', `/sites/${enc(site)}/publish`, choice),
   changes: (site: string) => get<Change[]>(`/sites/${enc(site)}/changes`),
+  messages: (site: string) => get<{ messages: Message[]; unread: number; mail: boolean }>(`/sites/${enc(site)}/messages`),
+  unreadMessages: (site: string) => get<{ unread: number }>(`/sites/${enc(site)}/messages/unread`),
+  markMessage: (site: string, id: string, read: boolean) =>
+    send<{ read: boolean; unread: number }>('PATCH', `/sites/${enc(site)}/messages/${enc(id)}`, { read }),
+  deleteMessage: (site: string, id: string) => send<void>('DELETE', `/sites/${enc(site)}/messages/${enc(id)}`),
+  mail: (site: string) => get<MailSettings>(`/sites/${enc(site)}/mail`),
+  saveMail: (site: string, value: Partial<MailSettings>) => send<MailSettings>('PUT', `/sites/${enc(site)}/mail`, { value }),
+  testMail: (site: string) => send<{ sent: boolean; to?: string; error?: string }>('POST', `/sites/${enc(site)}/mail/test`),
+  redirects: (site: string) => get<Redirect[]>(`/sites/${enc(site)}/redirects`),
+  addRedirect: (site: string, from: string, to: string) =>
+    send<{ from: string; to: string; shadowed: boolean }>('POST', `/sites/${enc(site)}/redirects`, { from, to }),
+  removeRedirect: (site: string, from: string) => send<void>('DELETE', `/sites/${enc(site)}/redirects?from=${enc(from)}`),
   hold: (site: string, kind: HistoryKind, id: string, hold: boolean) =>
     send<{ hold: boolean }>('PUT', `/sites/${enc(site)}/${kind}/${enc(id)}/hold`, { hold }),
   versions: (site: string, kind: HistoryKind, id: string) => get<Version[]>(`/sites/${enc(site)}/${kind}/${enc(id)}/versions`),

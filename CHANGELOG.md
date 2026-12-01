@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.19.0 — 1 December 2026
+
+Redirects and a contact form (`docs/redirects-and-forms.md`).
+
+- **Redirects:** a published page or post that changes its address, or a blog that changes its path,
+  leaves a redirect from the old address.
+  - Chains are kept short, and a page that takes an address back wins.
+  - **Settings → Redirects** lists them and adds your own (to a page here or another site).
+  - Published three ways: `_ps/redirects.json` (301s from PublishStudio's hosting), `_redirects`
+    (Netlify, Cloudflare Pages), and a forwarding page at each old address for any other host.
+  - The preview follows them.
+- **Contact form section:** email and message, plus optional name, phone and subject. Its heading,
+  intro, button, thanks and note can be changed. It works without JavaScript: the visitor returns to
+  the page and the section shows its thanks.
+- **Messages** in the main menu, with a count of new ones: read, reply by email, mark unread, delete.
+- **Settings → Email:** any SMTP server, with the password encrypted and a test email. Each message is
+  emailed with Reply-To set to the visitor; without a server, messages wait in Messages.
+- **Spam protection:** a hidden field, five messages per visitor per ten minutes, and length limits.
+- The Kirby import is out of the plan: the sites are being rebuilt here.
+- 266 tests.
+
 ## 0.18.0 — 1 December 2026
 
 Writing, drafts and history (`docs/drafts-and-history.md`).

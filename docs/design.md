@@ -612,6 +612,7 @@ Each iteration ends with passing tests, a tagged release, a zip and a short chan
 | 0.16 | Section builder: GrapesJS for one section, brand values only, content linked to fields (text, pictures, links, repeat, show/hide), elements, light and dark side by side; Your sections pack; new section types |
 | 0.17 | Blogs: blog pages (collection, category or tag), category and tag pages, the Posts section (cards, alternating, featured, list) with page links drawn in the browser from a posts index, author field |
 | 0.18 | Writing editor for posts (Milkdown Crepe, MIT; Markdown stored); posts named as posts; Publish lists changes to choose from; drafts held back from publishing; history of pages and posts with see and restore |
+| 0.19 | Redirects (automatic when live addresses change, your own in Settings; 301s, `_redirects` and forwarding pages); Contact form section, Messages, email through any SMTP server |
 | 1.0 | astrologystudio.online live; 3 starter templates; docs (template format, component reference, user guide) |
 
 ---
