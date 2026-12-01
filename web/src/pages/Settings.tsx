@@ -632,12 +632,12 @@ function PublishingCard({ siteId }: { siteId: string }) {
 // --------------------------------------------------------------------------- Studio Apps
 
 const APP_TEXT: Record<StudioApp, { what: string; placeholder: string }> = {
-  formstudio: {
-    what: 'Adds the Form section: any published FormStudio form, shown on your page and kept up to date as you change it in FormStudio.',
+  forms: {
+    what: 'Adds the Form section: any published Forms form, shown on your page and kept up to date as you change it in Forms.',
     placeholder: 'https://forms.example.com',
   },
-  mailstudio: {
-    what: 'Adds the Newsletter signup section: a signup form in your site\'s own style that adds people to a MailStudio list.',
+  campaign: {
+    what: 'Adds the Newsletter signup section: a signup form in your site\'s own style that adds people to a Campaign list.',
     placeholder: 'https://mail.example.com',
   },
 };

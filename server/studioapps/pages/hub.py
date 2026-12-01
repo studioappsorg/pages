@@ -1,4 +1,4 @@
-"""Running behind StudioHub (STUDIO_HUB=on). The same contract as MailStudio's hub.py.
+"""Running behind StudioHub (STUDIO_HUB=on). The same contract as Campaign's hub.py.
 
 StudioHub signs people in, says which apps they may open and with what role, and sends every
 request for Pages through its gateway (the server's shared Caddy) at STUDIO_BASE_PATH,

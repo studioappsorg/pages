@@ -1,4 +1,4 @@
-"""0.7: FormStudio and MailStudio on a site."""
+"""0.7: Forms and Campaign on a site."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ MAIL = "https://mail.example.com/mail"
 
 
 class FakeApps:
-    """FormStudio and MailStudio as they answer today (FormStudio 1.0, MailStudio 0.8)."""
+    """Forms and Campaign as they answer today (Forms 1.0, Campaign 0.8)."""
 
     def __init__(self) -> None:
         self.calls: list[tuple[str, str]] = []
@@ -71,33 +71,33 @@ def test_connecting_keeps_the_key_on_the_server(
 ) -> None:
     base = f"/api/v1/sites/{site_id}/integrations"
     start = client.get(base).json()
-    assert start["formstudio"]["connected"] is False and start["mailstudio"]["url"] == ""
+    assert start["forms"]["connected"] is False and start["campaign"]["url"] == ""
 
-    saved = _connect(client, site_id, "formstudio", FORMS + "/")
+    saved = _connect(client, site_id, "forms", FORMS + "/")
     assert saved == {
-        "name": "FormStudio", "url": FORMS, "hasKey": True, "connected": True,
-        "check": {"ok": True, "message": "Connected to FormStudio as “Pages”.",
+        "name": "Forms", "url": FORMS, "hasKey": True, "connected": True,
+        "check": {"ok": True, "message": "Connected to Forms as “Pages”.",
                   "checkedAt": saved["check"]["checkedAt"]},
     }  # fmt: skip
     assert "good-key" not in client.get(base).text
     assert apps.calls[-1] == (f"{FORMS}/api/v1/me", "good-key")
 
     # Changing only the address keeps the key; a wrong key is reported, not hidden.
-    again = _connect(client, site_id, "formstudio", FORMS, key=None)
+    again = _connect(client, site_id, "forms", FORMS, key=None)
     assert again["hasKey"] and apps.calls[-1][1] == "good-key"
-    wrong = _connect(client, site_id, "formstudio", FORMS, key="nope")
-    assert wrong["check"] == {**wrong["check"], "ok": False, "message": "FormStudio didn't accept the API key."}
+    wrong = _connect(client, site_id, "forms", FORMS, key="nope")
+    assert wrong["check"] == {**wrong["check"], "ok": False, "message": "Forms didn't accept the API key."}
 
     apps.down = True
-    down = client.post(f"{base}/formstudio/check").json()
+    down = client.post(f"{base}/forms/check").json()
     assert down["check"]["message"].startswith("Couldn't reach it")
 
     # Disconnecting removes the key.
-    gone = _connect(client, site_id, "formstudio", "")
+    gone = _connect(client, site_id, "forms", "")
     assert gone["connected"] is False and gone["hasKey"] is False
 
     # Exported templates never carry connections.
-    _connect(client, site_id, "mailstudio", MAIL)
+    _connect(client, site_id, "campaign", MAIL)
     apps.down = False
     r = client.post(f"/api/v1/sites/{site_id}/export", json={"name": "Mine", "id": "org.example.mine"})
     assert r.status_code == 200 and b"good-key" not in r.content and b"mail.example.com" not in r.content
@@ -108,36 +108,34 @@ def test_connecting_keeps_the_key_on_the_server(
     ["ftp://forms.example.com", "http://forms.example.com", "https://forms.example.com/?a=1", "javascript:x"],
 )
 def test_addresses_are_checked(client: TestClient, site_id: str, apps: FakeApps, url: str) -> None:
-    r = client.put(f"/api/v1/sites/{site_id}/integrations/formstudio", json={"url": url, "key": "k"})
+    r = client.put(f"/api/v1/sites/{site_id}/integrations/forms", json={"url": url, "key": "k"})
     assert r.status_code == 409
 
 
 def test_local_apps_for_development(client: TestClient, site_id: str, apps: FakeApps) -> None:
-    r = client.put(
-        f"/api/v1/sites/{site_id}/integrations/formstudio", json={"url": "http://localhost:8099", "key": "k"}
-    )
+    r = client.put(f"/api/v1/sites/{site_id}/integrations/forms", json={"url": "http://localhost:8099", "key": "k"})
     assert r.status_code == 200
 
 
 def test_needs_sign_in(anon: TestClient) -> None:
     assert anon.get("/api/v1/sites/x/integrations").status_code == 401
-    assert anon.put("/api/v1/sites/x/integrations/formstudio", json={"url": FORMS}).status_code in (401, 403)
+    assert anon.put("/api/v1/sites/x/integrations/forms", json={"url": FORMS}).status_code in (401, 403)
 
 
 def test_listing_forms_and_lists(client: TestClient, site_id: str, apps: FakeApps) -> None:
     base = f"/api/v1/sites/{site_id}/integrations"
-    r = client.get(f"{base}/formstudio/forms")
+    r = client.get(f"{base}/forms/forms")
     assert r.status_code == 409 and "Settings → Studio Apps" in r.json()["detail"]
-    _connect(client, site_id, "formstudio", FORMS)
-    _connect(client, site_id, "mailstudio", MAIL)
-    assert client.get(f"{base}/formstudio/forms").json() == [{"id": "frm_1", "slug": "contact", "title": "Contact"}]
+    _connect(client, site_id, "forms", FORMS)
+    _connect(client, site_id, "campaign", MAIL)
+    assert client.get(f"{base}/forms/forms").json() == [{"id": "frm_1", "slug": "contact", "title": "Contact"}]
     assert apps.calls[-1][0] == f"{FORMS}/api/v1/forms?status=open&limit=100"
-    assert client.get(f"{base}/mailstudio/lists").json() == [
+    assert client.get(f"{base}/campaign/lists").json() == [
         {"id": "lst_1", "name": "Newsletter", "doubleOptIn": True, "signupOpen": True},
         {"id": "lst_2", "name": "Staff", "doubleOptIn": False, "signupOpen": False},
     ]
     apps.down = True
-    r = client.get(f"{base}/mailstudio/lists")
+    r = client.get(f"{base}/campaign/lists")
     assert r.status_code == 502 and r.json()["detail"].startswith("Couldn't reach it")
 
 
@@ -146,30 +144,30 @@ def test_palette_waits_for_the_app(client: TestClient, site_id: str, apps: FakeA
         return {c["id"]: c for c in client.get(f"/api/v1/sites/{site_id}/components").json()}
 
     before = palette()
-    assert before["studio/form"]["available"] is False and before["studio/form"]["needs"] == ["formstudio"]
+    assert before["studio/form"]["available"] is False and before["studio/form"]["needs"] == ["forms"]
     assert before["core/text"]["available"] is True
-    _connect(client, site_id, "formstudio", FORMS)
+    _connect(client, site_id, "forms", FORMS)
     after = palette()
     assert after["studio/form"]["available"] is True and after["studio/signup"]["available"] is False
 
 
 def test_studio_ref_addresses() -> None:
-    apps = {"formstudio": {"url": "https://f.example/forms", "account": ""},
-            "mailstudio": {"url": "https://m.example", "account": "acc_7"}}  # fmt: skip
-    assert studio_ref("formstudio", {"slug": "contact", "title": "Contact"}, apps) == {
+    apps = {"forms": {"url": "https://f.example/forms", "account": ""},
+            "campaign": {"url": "https://m.example", "account": "acc_7"}}  # fmt: skip
+    assert studio_ref("forms", {"slug": "contact", "title": "Contact"}, apps) == {
         "url": "https://f.example/forms/f/contact?embed=1",
         "page": "https://f.example/forms/f/contact",
         "origin": "https://f.example",
         "title": "Contact",
     }
-    assert studio_ref("formstudio", {"slug": "a/../b"}, apps) == ""
-    assert studio_ref("mailstudio", {"id": "lst_1"}, apps) == {
+    assert studio_ref("forms", {"slug": "a/../b"}, apps) == ""
+    assert studio_ref("campaign", {"id": "lst_1"}, apps) == {
         "action": "https://m.example/a/acc_7/f/lst_1",
         "name": "",
     }
-    assert studio_ref("mailstudio", {"id": "lst_1"}, {}) == ""
-    single = {"mailstudio": {"url": "https://m.example", "account": ""}}
-    assert studio_ref("mailstudio", {"id": "lst_1"}, single)["action"] == "https://m.example/f/lst_1"  # type: ignore[index]
+    assert studio_ref("campaign", {"id": "lst_1"}, {}) == ""
+    single = {"campaign": {"url": "https://m.example", "account": ""}}
+    assert studio_ref("campaign", {"id": "lst_1"}, single)["action"] == "https://m.example/f/lst_1"  # type: ignore[index]
 
 
 def _add(client: TestClient, site_id: str, component: str, values: dict[str, Any]) -> str:
@@ -184,8 +182,8 @@ def _add(client: TestClient, site_id: str, component: str, values: dict[str, Any
 def test_form_and_signup_on_the_published_site(
     client: TestClient, site_id: str, settings: Settings, apps: FakeApps
 ) -> None:
-    _connect(client, site_id, "formstudio", FORMS)
-    _connect(client, site_id, "mailstudio", MAIL)
+    _connect(client, site_id, "forms", FORMS)
+    _connect(client, site_id, "campaign", MAIL)
     _add(client, site_id, "studio/form", {"form": {"id": "frm_1", "slug": "contact", "title": "Contact us"}})
     _add(client, site_id, "studio/signup", {"list": {"id": "lst_1", "name": "Newsletter"}, "askName": True})
 
@@ -202,30 +200,52 @@ def test_form_and_signup_on_the_published_site(
     assert 'name="first_name"' in page and 'name="website" tabindex="-1"' in page
     assert "good-key" not in page
 
-    # The preview may show FormStudio's frame, and nothing else.
+    # The preview may show Forms' frame, and nothing else.
     about = client.get(f"/api/v1/sites/{site_id}/pages/about").json()
     preview = client.get(f"/api/v1/sites/{site_id}/preview/{about['id']}")
     csp = preview.headers["Content-Security-Policy"]
     assert csp.endswith("; frame-src https://forms.example.com") and "script-src 'self';" in csp
 
     # Disconnected: the published sections show nothing; the editor's preview says what's missing.
-    _connect(client, site_id, "formstudio", "")
+    _connect(client, site_id, "forms", "")
     client.post(f"/api/v1/sites/{site_id}/publish")
     page = (settings.sites_dir / site_id / "public" / "about" / "index.html").read_text()
-    assert "<iframe" not in page and "Choose a FormStudio form" not in page and "addEventListener('message'" not in page
+    assert "<iframe" not in page and "Choose a Forms form" not in page and "addEventListener('message'" not in page
     preview = client.get(f"/api/v1/sites/{site_id}/preview/{about['id']}")
-    assert "Choose a FormStudio form for this section." in preview.text
+    assert "Choose a Forms form for this section." in preview.text
     assert "frame-src" not in preview.headers["Content-Security-Policy"]
 
 
 def test_picked_values_are_cleaned(client: TestClient, site_id: str, apps: FakeApps) -> None:
-    _connect(client, site_id, "formstudio", FORMS)
+    _connect(client, site_id, "forms", FORMS)
     sid = _add(client, site_id, "studio/form", {"form": {"slug": "contact", "title": '"><script>x</script>'}})
     about = client.get(f"/api/v1/sites/{site_id}/pages/about").json()
     html = client.get(f"/api/v1/sites/{site_id}/preview/{about['id']}").text
     assert "<script>x" not in html and 'title="&quot;&gt;&lt;script&gt;x&lt;/script&gt;"' in html
     client.patch(f"/api/v1/sites/{site_id}/sections/{sid}", json={"values": {"form": {"slug": 'x" onload="y'}}})
     html = client.get(f"/api/v1/sites/{site_id}/preview/{about['id']}").text
-    assert "onload" not in html and "Choose a FormStudio form" in html
+    assert "onload" not in html and "Choose a Forms form" in html
     stored = json.dumps(client.get(f"/api/v1/sites/{site_id}/pages/about").json())
     assert "studio/form" in stored
+
+
+def test_connections_move_to_the_apps_new_names(settings: Settings) -> None:
+    """0.20: MailStudio is Campaign and FormStudio is Forms; saved connections follow."""
+    from importlib import resources
+
+    from studioapps.pages.db import connect
+
+    sql = resources.files("studioapps.pages.migrations").joinpath("009_studio_app_names.sql").read_text()
+    settings.data_dir.mkdir(parents=True, exist_ok=True)
+    conn = connect(settings.data_dir / "old.db")
+    conn.execute("CREATE TABLE site (settings TEXT)")
+    old = {"integrations": {"mailstudio": {"url": MAIL, "key": "k", "account": "acc_7"}, "formstudio": {"url": FORMS}}}
+    conn.execute("INSERT INTO site VALUES (?)", (json.dumps(old | {"lang": "en"}),))
+    conn.executescript(sql)
+    moved = json.loads(conn.execute("SELECT settings FROM site").fetchone()[0])
+    assert moved == {
+        "lang": "en",
+        "integrations": {"campaign": old["integrations"]["mailstudio"], "forms": old["integrations"]["formstudio"]},
+    }
+    conn.executescript(sql)  # and again changes nothing
+    assert json.loads(conn.execute("SELECT settings FROM site").fetchone()[0]) == moved

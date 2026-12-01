@@ -34,7 +34,7 @@ include = ["studioapps.pages*"]
 namespaces = true
 
 [tool.setuptools.package-data]
-"studioapps.pages" = ["migrations/*.sql", "migrations_main/*.sql", "render/base.css", "render/posts.js", "render/icons.json", "render/ICONS-LICENSE.txt"]
+"studioapps.pages" = ["migrations/*.sql", "migrations_main/*.sql", "render/base.css", "render/posts.js", "render/search.js", "render/icons.json", "render/ICONS-LICENSE.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

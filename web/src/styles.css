@@ -1,7 +1,7 @@
 /* Pages web app. Colours come from --ui-* tokens, switched by [data-theme]. */
 
 :root {
-  /* Studio Apps standard palette (shared with LedgerStudio).
+  /* Studio Apps standard palette (shared with Ledger).
      Light: warm linen, with Pages' rust as the accent. */
   --ui-scrollbar: rgba(60, 50, 35, .22);
   --ui-scrollbar-hover: rgba(60, 50, 35, .42);

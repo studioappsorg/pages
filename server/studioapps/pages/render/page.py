@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from importlib import resources
 from typing import Any
+from urllib.parse import urlsplit
 
 from .components import Component, Library
 from .fields import prepare, safe_url
@@ -76,7 +77,7 @@ class SiteData:
     """Library images and files by path ("media/med_….webp"): sizes, smaller copies, alt text."""
     collections: list[CollectionData] = field(default_factory=list)
     apps: dict[str, dict[str, str]] = field(default_factory=dict)
-    """Connected Studio apps' public addresses: {"formstudio": {"url": …}, "mailstudio": {"url", "account"}}."""
+    """Connected Studio apps' public addresses: {"forms": {"url": …}, "campaign": {"url", "account"}}."""
     fetch_origins: list[str] = field(default_factory=list)
     """Public APIs the site's scripts may reach directly (https origins)."""
     fetch: Callable[[str, str, str], Any] | None = None
@@ -341,14 +342,14 @@ def studio_ref(app: str, picked: Mapping[str, str], apps: Mapping[str, Mapping[s
     if not link:
         return ""
     base = link["url"].rstrip("/")
-    if app == "formstudio":
+    if app == "forms":
         slug = picked.get("slug", "")
         if not _REF.match(slug):
             return ""
         origin = "/".join(base.split("/")[:3])
         page = f"{base}/f/{slug}"
         return {"url": f"{page}?embed=1", "page": page, "origin": origin, "title": picked.get("title") or "Form"}
-    if app == "mailstudio":
+    if app == "campaign":
         list_id, account = picked.get("id", ""), link.get("account", "")
         if not _REF.match(list_id):
             return ""
@@ -357,9 +358,9 @@ def studio_ref(app: str, picked: Mapping[str, str], apps: Mapping[str, Mapping[s
     return ""
 
 
-# FormStudio's embedded page tells its frame how tall the form is, so there's never an inner
+# Forms' embedded page tells its frame how tall the form is, so there's never an inner
 # scrollbar; after sending, the top of the form is brought back into view. Only messages from the
-# frame itself, from FormStudio's own origin, are listened to.
+# frame itself, from Forms' own origin, are listened to.
 _FRAME_SCRIPT = (
     "<script>addEventListener('message',function(e){var d=e.data||{};"
     "document.querySelectorAll('iframe[data-ps-frame]').forEach(function(f){"
@@ -543,6 +544,8 @@ def page_context(
         "nav": nav,
         "home": resolve("/"),
         "formAction": resolve("/_ps/form").rstrip("/"),  # where Contact form sections send (forms.py)
+        # Search sections without JavaScript search the site's own address on DuckDuckGo (search.py).
+        "searchSite": urlsplit(publish.origin).netloc if publish and publish.origin else "",
         "year": datetime.now(UTC).year,
         "item": item_values,
         "preview": publish is None,

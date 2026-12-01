@@ -79,9 +79,9 @@ def test_publishing_the_product_site(real: TestClient, tmp_path: Path) -> None:
     assert "navigator.clipboard" in selfhost and "data-ps-copy" in selfhost
     assert "navigator.clipboard" not in (out / "index.html").read_text()  # only where there's a Command section
     assert not (out / "blog" / "feed.xml").exists()  # feeds need the site's address (Settings → Publishing)
-    # The Contact page publishes without a FormStudio connected: the form section shows nothing.
+    # The Contact page publishes without a Forms connected: the form section shows nothing.
     contact = (out / "contact" / "index.html").read_text()
-    assert "<iframe" not in contact and "Choose a FormStudio form" not in contact
+    assert "<iframe" not in contact and "Choose a Forms form" not in contact
 
 
 def test_quiet_installs_too(real: TestClient) -> None:

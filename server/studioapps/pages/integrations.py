@@ -1,11 +1,11 @@
-"""Other Studio apps a site can use: FormStudio for forms and MailStudio for signup forms.
+"""Other Studio apps a site can use: Forms for forms and Campaign for signup forms.
 
 Each is connected per site with the app's address and an API key made in that app (read access
 is enough). The key stays on the server: it's never sent back to the browser, never exported with
 a template, and never written into published pages. Published pages only carry public addresses:
 
-- FormStudio: the hosted form, `<address>/f/<slug>?embed=1`, shown in a frame that grows to fit.
-- MailStudio: the list's public signup address, `<address>/a/<account>/f/<list>`, which takes an
+- Forms: the hosted form, `<address>/f/<slug>?embed=1`, shown in a frame that grows to fit.
+- Campaign: the list's public signup address, `<address>/a/<account>/f/<list>`, which takes an
   ordinary form post, so the signup form is plain HTML drawn in the site's own theme.
 
 Everything here asks the other app with the key; nothing on the published site does.
@@ -26,11 +26,11 @@ from . import __version__
 from .db import now, transaction
 from .editing import Conflict
 
-APPS = {"formstudio": "FormStudio", "mailstudio": "MailStudio"}
+APPS = {"forms": "Forms", "campaign": "Campaign"}
 _ADDRESS = re.compile(r"^https?://[A-Za-z0-9.-]+(?::\d{1,5})?(?:/[A-Za-z0-9._~-]+)*$")
 _LOCAL = {"localhost", "127.0.0.1", "::1"}
 REF = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
-"""What a form's slug, a list's id and a MailStudio account id look like (they go into addresses)."""
+"""What a form's slug, a list's id and a Campaign account id look like (they go into addresses)."""
 
 
 class AppError(Exception):
@@ -191,12 +191,12 @@ def _rows(body: Any) -> list[Any]:
 
 
 def forms(conn: sqlite3.Connection) -> list[dict[str, Any]]:
-    """FormStudio's published forms that are taking answers."""
-    found = link(conn, "formstudio")
+    """Forms' published forms that are taking answers."""
+    found = link(conn, "forms")
     if not found.get("url"):
-        raise AppError("FormStudio isn't connected. Connect it in Settings → Studio Apps.", 409)
+        raise AppError("Forms isn't connected. Connect it in Settings → Studio Apps.", 409)
     out = []
-    for row in _rows(_get(found, "FormStudio", "/api/v1/forms?status=open&limit=100")):
+    for row in _rows(_get(found, "Forms", "/api/v1/forms?status=open&limit=100")):
         if not isinstance(row, dict) or not REF.match(str(row.get("slug") or "")):
             continue
         if row.get("status") not in (None, "open", "published"):
@@ -207,12 +207,12 @@ def forms(conn: sqlite3.Connection) -> list[dict[str, Any]]:
 
 
 def lists(conn: sqlite3.Connection) -> list[dict[str, Any]]:
-    """MailStudio's lists, and whether each one's signup form is switched on."""
-    found = link(conn, "mailstudio")
+    """Campaign's lists, and whether each one's signup form is switched on."""
+    found = link(conn, "campaign")
     if not found.get("url"):
-        raise AppError("MailStudio isn't connected. Connect it in Settings → Studio Apps.", 409)
+        raise AppError("Campaign isn't connected. Connect it in Settings → Studio Apps.", 409)
     out = []
-    for row in _rows(_get(found, "MailStudio", "/api/v1/lists?limit=200")):
+    for row in _rows(_get(found, "Campaign", "/api/v1/lists?limit=200")):
         if not isinstance(row, dict) or not REF.match(str(row.get("id") or "")):
             continue
         signup = _entry(row, "signup")
@@ -229,7 +229,7 @@ def lists(conn: sqlite3.Connection) -> list[dict[str, Any]]:
 
 
 def render_links(settings_json: dict[str, Any]) -> dict[str, dict[str, str]]:
-    """Public addresses only (no keys), for pages: {"formstudio": {"url": …}, "mailstudio": {…}}."""
+    """Public addresses only (no keys), for pages: {"forms": {"url": …}, "campaign": {…}}."""
     apps = settings_json.get("integrations")
     out: dict[str, dict[str, str]] = {}
     for app in APPS:
@@ -242,7 +242,7 @@ def render_links(settings_json: dict[str, Any]) -> dict[str, dict[str, str]]:
 def frame_origins(apps: dict[str, dict[str, str]]) -> list[str]:
     """Origins that a page may show in a frame (the editor's preview allows only these)."""
     origins = []
-    for app in ("formstudio",):
+    for app in ("forms",):
         if app in apps:
             parts = urlsplit(apps[app]["url"])
             origins.append(f"{parts.scheme}://{parts.netloc}")

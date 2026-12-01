@@ -21,7 +21,7 @@ def _home(client: TestClient, site_id: str) -> dict:  # type: ignore[type-arg]
 
 def test_core_types_are_folders_with_variations() -> None:
     lib = load_core(CORE)
-    assert len(lib.all()) == 28
+    assert len(lib.all()) == 29
     hero = lib.get("core/hero")
     assert hero is not None
     assert [v.id for v in hero.variations] == ["stacked", "image-right", "image-left", "centered", "cover"]

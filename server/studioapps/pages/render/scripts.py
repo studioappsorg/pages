@@ -26,6 +26,8 @@ from importlib import resources
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from .search import SEARCH_MARK
+
 if TYPE_CHECKING:
     from .components import Library
 
@@ -135,6 +137,9 @@ START = "PS.start();\n"
 POSTS = resources.files("studioapps.pages.render").joinpath("posts.js").read_text(encoding="utf-8")
 """Lists of posts that page in the browser (posts.py)."""
 
+SEARCH = resources.files("studioapps.pages.render").joinpath("search.js").read_text(encoding="utf-8")
+"""Site search, in the browser (search.py)."""
+
 # Sections gently appear as they scroll into view (Brand → Visitors), with Motion. Content already
 # on screen is left alone; nothing is hidden without JavaScript or with reduced motion.
 REVEAL = """/* Pages: sections appear as they scroll into view (Motion). */
@@ -174,10 +179,11 @@ class PageScripts:
     sections: tuple[str, ...]  # script keys
     reveal: bool
     posts: bool = False  # lists of posts that page in the browser (posts.js)
+    search: bool = False  # a Search section (search.js)
 
     @property
     def empty(self) -> bool:
-        return not self.libraries and not self.sections and not self.reveal and not self.posts
+        return not self.libraries and not self.sections and not self.reveal and not self.posts and not self.search
 
     def head(self, resolve: Any) -> list[str]:
         return [
@@ -197,6 +203,8 @@ class PageScripts:
             tags.append(f'<script src="{resolve("/_ps/reveal.js")}"></script>')
         if self.posts:
             tags.append(f'<script src="{resolve("/_ps/posts.js")}"></script>')
+        if self.search:
+            tags.append(f'<script src="{resolve("/_ps/search.js")}"></script>')
         return tags
 
 
@@ -221,7 +229,8 @@ def page_scripts(markup: Iterable[str], library: Library, *, reveal: bool = Fals
         wanted.append("motion")
     libs = tuple(library.libraries[r] for r in wanted if r in library.libraries)
     posts = any('data-ps-paging="{' in part for part in markup)
-    return PageScripts(libs, tuple(sections), reveal, posts)
+    search = any(SEARCH_MARK in part for part in markup)
+    return PageScripts(libs, tuple(sections), reveal, posts, search)
 
 
 def _variation(library: Library, key: str) -> Any:
@@ -243,6 +252,8 @@ def ps_file(path: str, library: Library) -> tuple[bytes, str] | None:
         return REVEAL.encode(), "text/javascript"
     if path == "posts.js":
         return POSTS.encode(), "text/javascript"
+    if path == "search.js":
+        return SEARCH.encode(), "text/javascript"
     if path.startswith("sections/") and path.endswith(".js"):
         for component in library.all():
             for v in component.variations:
@@ -268,7 +279,11 @@ def ps_file(path: str, library: Library) -> tuple[bytes, str] | None:
 def ps_files(html: str) -> list[str]:
     """The `_ps/…` files a rendered page refers to (for publishing them next to it)."""
     return sorted(
-        set(re.findall(r'_ps/((?:lib|sections)/[A-Za-z0-9._/\-]+|ps\.js|start\.js|reveal\.js|posts\.js)"', html))
+        set(
+            re.findall(
+                r'_ps/((?:lib|sections)/[A-Za-z0-9._/\-]+|ps\.js|start\.js|reveal\.js|posts\.js|search\.js)"', html
+            )
+        )
     )
 
 

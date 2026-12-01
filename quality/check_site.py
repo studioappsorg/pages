@@ -83,11 +83,11 @@ def build_sample(data_dir: Path, template_zip: Path | None = None) -> Path:
         seed = client.get(f"{api}/pages/{home['id']}/design").json()
         r = client.put(f"{api}/pages/{home['id']}/design", json={"project": {}, "html": seed["html"], "css": ""})
         assert r.status_code == 200, r.text
-        # A newsletter signup on the About page (MailStudio answers as it does today).
+        # A newsletter signup on the About page (Campaign answers as it does today).
         from studioapps.pages import integrations
 
         integrations.fetch = lambda url, key: (200, {"name": "Website", "account_id": "acc_1"})
-        client.put(f"{api}/integrations/mailstudio", json={"url": "https://mail.lumen.example", "key": "k"})
+        client.put(f"{api}/integrations/campaign", json={"url": "https://mail.lumen.example", "key": "k"})
         signup = client.post(f"{api}/pages/about/sections", json={"component": "studio/signup", "position": 3}).json()
         client.patch(f"{api}/sections/{signup['id']}", json={"values": {"list": {"id": "lst_1", "name": "News"}, "askName": True}})
         report = client.post(f"{api}/publish").json()

@@ -92,7 +92,7 @@ re-invent them.
 | Image | `{{> image image}}` | Responsive image with alt text and sizes |
 | Logo | `{{> logo}}` | The brand logo, switching for dark mode |
 | Menu links | `{{> menu}}` | The site menu, current page marked |
-| Form, signup | `{{> form form}}`, `{{> signup list}}` | FormStudio and MailStudio, as in 0.7 |
+| Form, signup | `{{> form form}}`, `{{> signup list}}` | Forms and Campaign, as in 0.7 |
 | Collection list | `{{> list collection}}` | Items from a collection, as in 0.5 |
 | Icon | `{{> icon name}}` | A small built-in icon set, coloured by the brand |
 
@@ -230,8 +230,8 @@ A **connection** is a named API the site may use: a name (`ephemeris`), a base a
 - **What may be called is listed:** allowed paths (`/chart`, `/positions/*`) and methods (GET, or POST too).
   Anything else is refused, so a connection can't be used as an open relay.
 - **Limits:** responses can be cached (for example 10 minutes), and calls are rate-limited per visitor.
-- Studio Apps already connected in 0.7 (MailStudio, FormStudio) appear here too, and BookingStudio,
-  LedgerStudio and AstrologyStudio can join the same way.
+- Studio Apps already connected in 0.7 (Campaign, Forms) appear here too, and BookingStudio,
+  Ledger and AstrologyStudio can join the same way.
 
 ### From a section
 

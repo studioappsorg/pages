@@ -6,7 +6,7 @@ everything you need and nothing you don't.
 - **Templates** are zips (a `template.json`, a screenshot and assets) you install, share and build on.
 - **Pages** are made of **sections**, each one a **component** from the library (hero, text, cards, …).
 - **Themes** are a handful of design tokens, so any component looks right in any template, light or dark.
-- **SQLite** storage, **static publishing**, and forms from FormStudio.
+- **SQLite** storage, **static publishing**, and forms from Forms.
 
 The full design is in [docs/design.md](docs/design.md).
 
@@ -19,7 +19,7 @@ The full design is in [docs/design.md](docs/design.md).
 > ([docs/section-packs.md](docs/section-packs.md)), connections to APIs with keys kept on the server
 > ([docs/connections.md](docs/connections.md)), the visual editor
 > (GrapesJS core, page by page), media, the brand (logo, colours with dark mode made for you, a light/dark switch for visitors), site settings, templates (which carry collections, site values and visually designed pages), collections with RSS, static publishing with a Lighthouse and accessibility
-> check in CI, FormStudio forms and MailStudio signups, the installer, Docker image, sites on their own
+> check in CI, Forms forms and Campaign signups, the installer, Docker image, sites on their own
 > domains, backups and StudioHub support. The *Product site* starter has every page a product needs.
 > 1.0 adds a third starter and the docs. See the iterations table in the design doc.
 

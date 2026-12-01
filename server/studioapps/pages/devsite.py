@@ -22,10 +22,12 @@ from .collections import count_download
 from .config import Settings
 from .db import site_database
 from .render.components import Library
-from .render.items import rss
+from .render.items import rss, visible
 from .render.page import render_page, url_resolver
 from .render.posts import archive_base, index_json
 from .render.scripts import ps_file
+from .render.search import entry as search_entry
+from .render.search import index_json as search_json
 
 # Sites may hold drafts, so in development they need a signed-in person too.
 router = APIRouter(include_in_schema=False, dependencies=[Depends(current_user)])
@@ -111,6 +113,9 @@ def ps_asset(site_id: str, path: str, cfg: Cfg, lib: Lib) -> Response:
             site_lib = templates.site_library(conn, lib)
     except (sites.NotFound, ValueError) as exc:
         raise HTTPException(404) from exc
+    if path == "search.json":
+        return Response(_search_index(cfg, site_id, site_lib), media_type="application/json",
+                        headers={"Cache-Control": "no-cache"})  # fmt: skip
     if m := re.fullmatch(r"posts/([A-Za-z0-9_-]{1,80})\.json", path):
         # The posts index, as publishing writes it (lists that page in the browser).
         data = sites.load_site(cfg, site_id)
@@ -125,6 +130,29 @@ def ps_asset(site_id: str, path: str, cfg: Cfg, lib: Lib) -> Response:
     return Response(
         found[0], media_type=found[1], headers={"Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff"}
     )
+
+
+def _search_index(cfg: Settings, site_id: str, library: Library) -> str:
+    """The search index as publishing writes it, from the preview's pages (drafts too)."""
+    data = sites.load_site(cfg, site_id)
+    base = f"{cfg.base_path}/site/{site_id}"
+    found: list[dict[str, str]] = []
+    for p in data.pages:
+        if p.item_template or p.slug == "/404" or p.seo.get("noindex"):
+            continue
+        sections = sites.load_sections(cfg, site_id, p.id)
+        if hit := search_entry(p.slug, render_page(data, p, sections, library, base=base)):
+            found.append(hit)
+    for collection in data.collections:
+        item_page = next((p for p in data.pages if p.id == collection.item_page), None)
+        if item_page is None:
+            continue
+        sections = sites.load_sections(cfg, site_id, item_page.id)
+        for item in visible(collection):
+            html = render_page(data, item_page, sections, library, base=base, item=item)
+            if hit := search_entry(collection.item_url(item), html):
+                found.append(hit)
+    return search_json(found)
 
 
 @router.get("/site/{site_id}/dl/{item_id}")

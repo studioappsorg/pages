@@ -143,7 +143,7 @@ export interface Field {
   app?: StudioApp;
 }
 
-export type StudioApp = 'formstudio' | 'mailstudio';
+export type StudioApp = 'forms' | 'campaign';
 
 export interface Integration {
   name: string;
@@ -718,8 +718,8 @@ export const api = {
   saveIntegration: (site: string, app: StudioApp, value: { url: string; key?: string | null }) =>
     send<Integration>('PUT', `/sites/${enc(site)}/integrations/${app}`, value),
   checkIntegration: (site: string, app: StudioApp) => send<Integration>('POST', `/sites/${enc(site)}/integrations/${app}/check`),
-  studioForms: (site: string) => get<StudioForm[]>(`/sites/${enc(site)}/integrations/formstudio/forms`),
-  studioLists: (site: string) => get<StudioList[]>(`/sites/${enc(site)}/integrations/mailstudio/lists`),
+  studioForms: (site: string) => get<StudioForm[]>(`/sites/${enc(site)}/integrations/forms/forms`),
+  studioLists: (site: string) => get<StudioList[]>(`/sites/${enc(site)}/integrations/campaign/lists`),
   publishHistory: (site: string) => get<PublishResult[]>(`/sites/${enc(site)}/publish/history`),
   publishedUrl: (site: string) => `${BASE}/published/${enc(site)}/`,
 

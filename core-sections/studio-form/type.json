@@ -20,9 +20,9 @@
     {
       "key": "form",
       "type": "studioRef",
-      "app": "formstudio",
+      "app": "forms",
       "label": "Form",
-      "help": "A published form from FormStudio. Change its questions there: the site shows the change straight away."
+      "help": "A published form from Forms. Change its questions there: the site shows the change straight away."
     },
     {
       "key": "width",

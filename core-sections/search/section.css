@@ -1,0 +1,14 @@
+& .sr { padding-block: var(--ps-space-l); }
+& .sr__heading { margin-bottom: 0.3em; }
+& .sr .ps-lead { margin-bottom: var(--ps-space-m); }
+& .sr__label { display: block; font-weight: 600; font-size: var(--ps-step--1); margin-bottom: 0.35rem; }
+& .sr__row { display: flex; gap: var(--ps-space-xs, 0.5rem); flex-wrap: wrap; }
+& .sr__input { flex: 1 1 14rem; min-width: 0; padding: 0.7em 0.85em; border: 1px solid var(--ps-border); border-radius: var(--ps-radius); background: var(--ps-bg); color: var(--ps-text); font: inherit; font-size: var(--ps-step-0); }
+& .sr__input:focus-visible { outline: 2px solid var(--ps-accent); outline-offset: 1px; border-color: var(--ps-accent); }
+& .search__status { margin-block: var(--ps-space-m) var(--ps-space-s); color: var(--ps-muted); font-size: var(--ps-step--1); }
+& .search__status:empty { display: none; }
+& .search__results { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--ps-space-m); }
+& .search__results:empty { display: none; }
+& .search__title { font-size: var(--ps-step-1); font-weight: 600; }
+& .search__excerpt { margin: 0.25em 0 0; color: var(--ps-muted); }
+& .search__results mark { background: color-mix(in srgb, var(--ps-accent) 22%, transparent); color: inherit; border-radius: 2px; padding-inline: 1px; }

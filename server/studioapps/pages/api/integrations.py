@@ -1,4 +1,4 @@
-"""Studio Apps on a site: connecting FormStudio and MailStudio, and listing what can be embedded."""
+"""Studio Apps on a site: connecting Forms and Campaign, and listing what can be embedded."""
 
 from __future__ import annotations
 
@@ -48,8 +48,8 @@ def check_integration(site_id: str, app: str, cfg: Cfg, _: Owner) -> dict[str, A
         return integrations.check(conn, _app(app))
 
 
-@router.get("/sites/{site_id}/integrations/formstudio/forms")
-def formstudio_forms(site_id: str, cfg: Cfg) -> list[dict[str, Any]]:
+@router.get("/sites/{site_id}/integrations/forms/forms")
+def studio_forms(site_id: str, cfg: Cfg) -> list[dict[str, Any]]:
     with sites.site_db(cfg, site_id) as conn:
         try:
             return integrations.forms(conn)
@@ -57,8 +57,8 @@ def formstudio_forms(site_id: str, cfg: Cfg) -> list[dict[str, Any]]:
             raise HTTPException(exc.status, exc.message) from None
 
 
-@router.get("/sites/{site_id}/integrations/mailstudio/lists")
-def mailstudio_lists(site_id: str, cfg: Cfg) -> list[dict[str, Any]]:
+@router.get("/sites/{site_id}/integrations/campaign/lists")
+def campaign_lists(site_id: str, cfg: Cfg) -> list[dict[str, Any]]:
     with sites.site_db(cfg, site_id) as conn:
         try:
             return integrations.lists(conn)

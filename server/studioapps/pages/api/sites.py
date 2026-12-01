@@ -35,7 +35,7 @@ PAGE_CSP = (
 def page_csp(site: SiteData | None = None) -> str:
     """The preview's policy: scripts only from the app itself (the runner, section scripts and known
     libraries, never inline); calls to the app itself (connections) and the public APIs the site lists;
-    and frames only from a connected FormStudio."""
+    and frames only from a connected Forms."""
     frames = " ".join(frame_origins(site.apps)) if site else ""
     reach = " ".join(["'self'", *(site.fetch_origins if site else [])])
     return PAGE_CSP + f"; connect-src {reach}" + (f"; frame-src {frames}" if frames else "")

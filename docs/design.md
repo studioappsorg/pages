@@ -12,7 +12,7 @@ Same philosophy as the other Studio apps: everything a small business needs and 
 
 **Goals**
 - Build a usable site in minutes from an installed template
-- Add and reorder sections on a page from a component library, the way MailStudio does
+- Add and reorder sections on a page from a component library, the way Campaign does
 - Templates are plain JSON: portable, shareable, versionable, diffable
 - Any site can be exported as a new template (zip), so people can build on each other's work
 - Pull in other Studio apps (forms, signup, bookings) as components
@@ -149,7 +149,7 @@ Notes
 
 ## 4. Components
 
-Components work like MailStudio's sections: a palette on the left, drag a section onto the page, edit its fields in the side panel, and see the result live.
+Components work like Campaign's sections: a palette on the left, drag a section onto the page, edit its fields in the side panel, and see the result live.
 
 ```json
 {
@@ -187,7 +187,7 @@ Components work like MailStudio's sections: a palette on the left, drag a sectio
 | Collections | Collection list, Collection grid, Article (item view) |
 | Actions | Call to action band, Buttons |
 | Footer | Footer (uses globals) |
-| Studio Apps | `studio/form` (FormStudio), `studio/signup` (MailStudio list), `studio/booking` (BookingStudio) |
+| Studio Apps | `studio/form` (Forms), `studio/signup` (Campaign list), `studio/booking` (BookingStudio) |
 
 Components get their colours and type from theme tokens only, as CSS variables. That way any component works in any template, and light/dark mode comes for free.
 
@@ -280,7 +280,7 @@ The JSON template format maps almost one-to-one onto these tables, so import and
 
 ## 8. Rendering and publishing
 
-- **Editor preview:** server-rendered, as in MailStudio's email editor. The Preact editor sends draft values to `POST /api/v1/preview` and shows the returned HTML in an iframe at desktop, tablet and phone widths. One renderer (Python) serves both preview and publish, so they can never disagree.
+- **Editor preview:** server-rendered, as in Campaign's email editor. The Preact editor sends draft values to `POST /api/v1/preview` and shows the returned HTML in an iframe at desktop, tablet and phone widths. One renderer (Python) serves both preview and publish, so they can never disagree.
 - **Publish:** the server renders every published page and collection item to static HTML, one combined CSS file (theme tokens plus the components in use) and optimised images (WebP plus a fallback). Output goes to `/data/<account>/pages/<site-id>/public/`, served by the shared Caddy edge.
 - **Incremental:** only pages whose sections, globals or theme changed are re-rendered.
 - **Extras generated:** `sitemap.xml`, `robots.txt`, RSS for collections, Open Graph tags, and 404 page.
@@ -334,7 +334,7 @@ can go **back to sections** at any time (the design is dropped, the sections it 
 
 - Opens as a StudioHub tab at `/pages`. Standalone install also works.
 - Sign-in through StudioHub. Roles: **Owner** (theme, publish, domains, export) and **User** (edit content).
-- `studioRef` fields list what the user can pick in other installed apps (FormStudio forms, MailStudio lists, BookingStudio booking types). If an app isn't installed, its components are hidden from the palette.
+- `studioRef` fields list what the user can pick in other installed apps (Forms forms, Campaign lists, BookingStudio booking types). If an app isn't installed, its components are hidden from the palette.
 - The site can be served on the business's own domain via the edge, alongside `studio.<domain>`.
 
 ---
@@ -355,7 +355,7 @@ can go **back to sections** at any time (the design is dropped, the sections it 
 | Blog `/blog` | Newest first, image or video header, tags, RSS | `posts` collection (§3) with a **video header** option · `core/collection-list` · `core/article` |
 | Releases `/releases` | Hand-written notes, newest first | **`releases` collection** (version, date, notes) · `core/collection-list` (timeline variant) |
 | About, Privacy, Terms | Title + blocks | Default page: `core/page-header` + `core/text` |
-| Contact `/contact` | Contact form, SMTP, sent to one address | `studio/form` pointing at a FormStudio *Contact* form (FormStudio handles delivery, spam protection and storage) |
+| Contact `/contact` | Contact form, SMTP, sent to one address | `studio/form` pointing at a Forms *Contact* form (Forms handles delivery, spam protection and storage) |
 | Header / footer | Logo, nav, **Log in** and **Start free** to the app; footer links, GitHub | `core/nav` with button links · `core/footer` from globals |
 
 ### What this adds to the design
@@ -363,7 +363,7 @@ can go **back to sections** at any time (the design is dropped, the sections it 
 1. **General collections in v1, not just the blog.** Guides and Releases need their own fields, so v1 ships collections as a general feature, with *Blog* as the preset most sites start from. (This replaces "more collection types" in v1.x.)
 2. **Custom globals.** Owners can add their own site-wide values, and every template can use them as placeholders: `{{globals.appUrl}}`, `{{globals.signupPath}}`, `{{globals.installerCommand}}`, `{{globals.hostedLimit}}`. Changing the daily limit stays one edit, as in the Kirby version.
 3. **File field and download tracking.** Collections can hold a downloadable file, and Pages shows its size and page count (PDF). Downloads go through a small `/dl/<id>` endpoint that counts them before redirecting to the static file, the only non-static route besides forms.
-4. **Forms come from FormStudio only (decided).** Pages has no form builder or form handling of its own. The `studio/form` component picks a FormStudio form and renders it in the site's theme. Submissions post to FormStudio's API, and FormStudio owns validation, spam protection, storage, notifications and hand-off to MailStudio or ClientStudio. Without FormStudio installed, the form component is hidden from the palette, and an import report flags any template page that uses one.
+4. **Longer forms come from Forms (decided; 0.19 added a built-in contact form).** Pages has no form builder. The `studio/form` component picks a Forms form and shows it on the page, and Forms owns validation, spam protection, storage, notifications and hand-off to Campaign or ClientStudio. A plain contact form (name, email, message) is built in since 0.19. Without Forms connected, the form component is hidden from the palette.
 5. **Analytics as a setting, not a template script.** Site settings → Analytics: *None*, *GoatCounter* (URL), *Plausible* or *Umami*. Pages injects the vetted snippet itself, so the no-scripts rule for templates (§6) still holds, and download and button events are wired automatically (e.g. `start-free`).
 6. **Video headers.** The image fields used for heroes and post headers accept a video (MP4/WebM with a poster image), muted autoplay only when the visitor hasn't asked for reduced motion.
 7. **Custom domains in v1.** The site has to be served at `astrologystudio.online` with `www` redirected. Pages hands a site file to the shared Caddy edge (`studioapps site add`), the same mechanism the Kirby installer uses. That closes open question 4.
@@ -396,14 +396,14 @@ astrologystudio.online is the same generator given the Kirby build's starter wor
 - Real screenshots in place of the placeholder images.
 - The Privacy and Terms text.
 - The guides (PDFs) uploaded to the Guides collection.
-- A FormStudio contact form chosen on the Contact page.
+- A Forms contact form chosen on the Contact page.
 - DNS for `astrologystudio.online` and `www`.
 
 ### Migration
 
 **Decided:** astrologystudio.online is rebuilt on Pages rather than launched on Kirby, so no Kirby licence is needed and the Kirby iterations stop. Any copy already drafted for the Kirby site is re-entered by hand or pasted in as Markdown. A Kirby importer is dropped from the plan.
 
-**Launch dependency:** the Contact page needs FormStudio, so FormStudio's form embed and submit API must be ready, at least for a simple contact form, by the time astrologystudio.online goes live.
+**Launch dependency:** the Contact page needs Forms, so Forms' form embed and submit API must be ready, at least for a simple contact form, by the time astrologystudio.online goes live.
 
 ---
 
@@ -424,7 +424,7 @@ astrologystudio.online is the same generator given the Kirby build's starter wor
 - Booking embed, revisions UI
 
 **After 1.0 (agreed 30 Nov 2026)**
-- Fuller FormStudio integration: FormStudio gains a schema endpoint, a token endpoint and CORS (§16), and Pages draws simple forms in the site's own theme. Forms with steps, conditions, file uploads or a captcha keep FormStudio's frame.
+- Fuller Forms integration: Forms gains a schema endpoint, a token endpoint and CORS (§16), and Pages draws simple forms in the site's own theme. Forms with steps, conditions, file uploads or a captcha keep Forms' frame.
 - Sites' own domains behind StudioHub.
 
 **Later**
@@ -436,12 +436,12 @@ astrologystudio.online is the same generator given the Kirby build's starter wor
 
 ## 12. Stack
 
-Same stack as MailStudio, LedgerStudio and FormStudio, so code, conventions and UI carry across.
+Same stack as Campaign, Ledger and Forms, so code, conventions and UI carry across.
 
 | Layer | Choice |
 |---|---|
 | Backend | Python 3.12+ (tested to 3.14), **FastAPI**, Uvicorn |
-| Storage | **SQLite**, no ORM (plain SQL with a small migrations runner, as MailStudio does), WAL mode |
+| Storage | **SQLite**, no ORM (plain SQL with a small migrations runner, as Campaign does), WAL mode |
 | Front end | **Preact** SPA built with esbuild, served by FastAPI as static files |
 | Rendering | A small logic-less placeholder renderer in Python (`studioapps/pages/render/`), implementing exactly the §4 syntax. It's written in-house rather than as Jinja, so templates can't execute anything |
 | Sanitising | `nh3` (Rust-backed HTML sanitiser) for component HTML and rich text. `tinycss2` for component CSS scoping and stripping. `markdown-it-py` for markdown fields |
@@ -457,7 +457,7 @@ The UI is the Studio standard: logo top left, one horizontal top toolbar for eve
 
 ## 13. Repository and development
 
-**Repo:** `github.com/studioappsorg/publish_studio`, developed on version branches (`0.1.0-Dev` …) merged to `main` and tagged per release, as with MailStudio.
+**Repo:** `github.com/studioappsorg/publish_studio`, developed on version branches (`0.1.0-Dev` …) merged to `main` and tagged per release, as with Campaign.
 
 ```
 publish_studio/
@@ -470,7 +470,7 @@ publish_studio/
 │   └── pages/
 │       ├── __init__.py      version
 │       ├── main.py          FastAPI app, static SPA, published-site dev server
-│       ├── config.py        PUBLIC_URL, DATA_DIR, SMTP-less (forms via FormStudio)
+│       ├── config.py        PUBLIC_URL, DATA_DIR, SMTP-less (forms via Forms)
 │       ├── db/              schema.sql, migrations/, queries
 │       ├── api/             routers: sites, pages, sections, components, collections,
 │       │                    items, media, templates, globals, publish, preview, auth, dl
@@ -478,7 +478,7 @@ publish_studio/
 │       ├── templates/       zip import/export, validation (studiosite/1 JSON Schema)
 │       ├── sanitise/        HTML, CSS, SVG, zip checks
 │       ├── publish/         static build, incremental cache, sitemap, RSS, edge site file
-│       ├── integrations/    formstudio.py, mailstudio.py, studiohub.py
+│       ├── integrations/    forms.py, campaign.py, studiohub.py
 │       └── cli.py           `pages` command
 ├── core-sections/           the built-in section types: a folder each (type.json, HTML, CSS, variations/)
 ├── core-libraries/          known script libraries, pinned, with licences
@@ -498,7 +498,7 @@ publish_studio/
 - The `Run Pages` launch config has a pre-launch task that runs `dev-setup` (only does work the first time) and then `web: watch`. The task finishes when the build prints `[watch] build finished`.
 - Uvicorn runs inside the debugger in the Debug Console, with no second terminal. `serverReadyAction: openExternally` opens the browser at `http://localhost:8040`.
 - In dev, the published site is served from the same process at `http://localhost:8040/site/` (no Caddy needed), with a publish on every save, so you can watch the live result.
-- `tzdata` is a dependency, as FormStudio learnt on Windows.
+- `tzdata` is a dependency, as Forms learnt on Windows.
 - With dev data in `./.data/`, a sample site is created on first run from the *Product site* starter template.
 
 Works on macOS (your Studio Apps machine) and Windows.
@@ -520,12 +520,12 @@ Built in 0.8. The full instructions are in `docs/install.md`.
 - Adding a domain in *Settings → Site → Domain* writes `data/edge/pages-sites.caddy`, one block per site, with `www` (or the bare name) redirected if chosen.
 - The app runs in a container and can't change the edge itself. A systemd path unit on the server runs `pages apply-domains`, which calls `studioapps site add pages-sites` and writes the outcome back for the domain card (*Being set up*, *Live*, or Caddy's message).
 - **The app serves each site's published files itself**, chosen by the Host header, rather than Caddy reading Pages' folders. The edge's compose file belongs to studio-edge, so mounting app folders into it isn't possible. This also keeps `/dl/<id>` counting identical to development. Caddy still does HTTPS, HSTS and compression.
-- At a site's domain, only its published files, `/dl/<id>/` and `/_ps/health` are reachable, never the editor or API. Form posts go to FormStudio (§16).
+- At a site's domain, only its published files, `/dl/<id>/` and `/_ps/health` are reachable, never the editor or API. Form posts go to Forms (§16).
 - The domain card checks DNS (A/AAAA against the server's IP) and recognises Cloudflare's proxy, advising SSL set to *Full (strict)*.
 - Behind StudioHub, sites' own domains need the hub's help (hub-installed containers change name on update). Until then the card says so.
 
 **StudioHub:**
-- The same contract as MailStudio (`hub.py`): `STUDIO_HUB=on` and `STUDIO_BASE_PATH=/pages`. `X-Studio-*` headers are believed only from `STUDIO_GATEWAY_IPS`, and `/_studio/` calls must carry the hub's EdDSA-signed token. Endpoints cover the manifest, health, provision, people, sync, and moving local logins over.
+- The same contract as Campaign (`hub.py`): `STUDIO_HUB=on` and `STUDIO_BASE_PATH=/pages`. `X-Studio-*` headers are believed only from `STUDIO_GATEWAY_IPS`, and `/_studio/` calls must carry the hub's EdDSA-signed token. Endpoints cover the manifest, health, provision, people, sync, and moving local logins over.
 - Each hub account has its own Pages data folder, `<hub data>/<username>/pages/`. It is created, migrated and given the sample site the first time it's used.
 - The hub signs people in and gives the role (`owner` or `user`). Pages' own sign-in, setup and logout are switched off, and the hub's bar (`/_hub/bar.js`) replaces the account menu.
 - The catalogue entry is added to studio_hub after the first image is on GHCR (`docs/install.md`).
@@ -555,34 +555,34 @@ All under `/api/v1`, JSON, cookie session plus CSRF for the SPA, and bearer toke
 | Domains | `GET /sites/{site}/domain` · `PUT/DELETE /sites/{site}/domain` **O** (`{domain, redirectOther}`) · `POST …/domain/check` **O** (DNS) |
 | Analytics setting | `GET/PUT /sites/{site}/analytics` **O** |
 | Downloads | `GET /dl/{item}` (public: count, then 302 to the static file) · `GET /sites/{site}/downloads` (counts) |
-| Integrations | `GET /sites/{site}/integrations` (address, whether a key is saved, last check; never the key) · `PUT /sites/{site}/integrations/{app}` **O** (`{url, key?}`, then checks) · `POST …/integrations/{app}/check` **O** · `GET …/integrations/formstudio/forms` · `GET …/integrations/mailstudio/lists` |
+| Integrations | `GET /sites/{site}/integrations` (address, whether a key is saved, last check; never the key) · `PUT /sites/{site}/integrations/{app}` **O** (`{url, key?}`, then checks) · `POST …/integrations/{app}/check` **O** · `GET …/integrations/forms/forms` · `GET …/integrations/campaign/lists` |
 | Health | `GET /health` (public, returns only `{status, version}`; no user data, learnt from ephemeralREST) |
 
 ---
 
-## 16. FormStudio and MailStudio contract
+## 16. Forms and Campaign contract
 
 The astrologystudio.online launch depends on this. Full details are in `docs/integrations.md`.
 
 **Connecting (per site, owners):** *Settings → Studio Apps* takes each app's address and an API key made in that app (read access is enough). Pages checks it with `GET /api/v1/me`. The key stays on the server: it is never sent back to the browser, never exported with a template and never written into a published page. With StudioHub (0.8) the hub sets the connection up instead.
 
-**Decided in 0.7: FormStudio forms are embedded in FormStudio's own frame** (open question 4). Pages renders an `<iframe>` of `<FormStudio>/f/<slug>?embed=1`, plus a few lines of first-party script that let the frame grow to fit the form (FormStudio posts its height; only messages from that frame and FormStudio's origin are listened to), and a plain link to the form's own page. This uses what FormStudio 1.0 already offers, so nothing waits on FormStudio. It also means:
+**Decided in 0.7: Forms forms are embedded in Forms' own frame** (open question 4). Pages renders an `<iframe>` of `<Forms>/f/<slug>?embed=1`, plus a few lines of first-party script that let the frame grow to fit the form (Forms posts its height; only messages from that frame and Forms' origin are listened to), and a plain link to the form's own page. This uses what Forms 1.0 already offers, so nothing waits on Forms. It also means:
 
-- FormStudio keeps everything it already does well: steps, conditions, file uploads, captcha challenges, field errors and its timing token, which a static copy baked into a page would let expire.
+- Forms keeps everything it already does well: steps, conditions, file uploads, captcha challenges, field errors and its timing token, which a static copy baked into a page would let expire.
 - Changes to a form show on the site at once, with no republish and no change notifications.
 - Without JavaScript the frame still shows the whole form at its starting height.
 
-The cost is that the form uses FormStudio's theme rather than the site's. Matching it is left to the form's theme in FormStudio for now.
+The cost is that the form uses Forms' theme rather than the site's. Matching it is left to the form's theme in Forms for now.
 
-**Later: native rendering.** Drawing a form directly in the site's theme needs three additions in FormStudio. Pages would then use them for simple forms and keep the frame for the rest:
+**Later: native rendering.** Drawing a form directly in the site's theme needs three additions in Forms. Pages would then use them for simple forms and keep the frame for the rest:
 
-| Need | FormStudio endpoint (to add) |
+| Need | Forms endpoint (to add) |
 |---|---|
 | A form's definition to render | `GET /api/v1/forms/{id}/schema` → fields, submit label, consent text, honeypot name |
 | A fresh timing token when the page loads | `GET /f/{slug}/token` (CORS for the site's origin) |
 | Submit in place and show field errors | CORS on `POST /f/{slug}` with `Accept: application/json`, and `_redirect` for no-JS thank-you pages on the site |
 
-**MailStudio signup (works today).** The *Newsletter signup* section is a plain HTML form in the site's own theme. It posts to MailStudio's public signup address, `<MailStudio>/a/<account>/f/<list>`, with `email`, optional `first_name`/`last_name`, and MailStudio's honeypot field `website`. MailStudio handles double opt-in, rate limits and suppressions. Afterwards people see MailStudio's thank-you page, or the page set in the list's signup settings. The list picker warns when a list's signup form is switched off.
+**Campaign signup (works today).** The *Newsletter signup* section is a plain HTML form in the site's own theme. It posts to Campaign's public signup address, `<Campaign>/a/<account>/f/<list>`, with `email`, optional `first_name`/`last_name`, and Campaign's honeypot field `website`. Campaign handles double opt-in, rate limits and suppressions. Afterwards people see Campaign's thank-you page, or the page set in the list's signup settings. The list picker warns when a list's signup form is switched off.
 
 Without an app connected, its section is left out of the palette. Sections already on a page publish nothing, and the editor's preview says what's missing.
 
@@ -600,7 +600,7 @@ Each iteration ends with passing tests, a tagged release, a zip and a short chan
 | 0.4 | Template format: zip import with validation and sanitising, export, Templates screen (cards, details, live preview, activate with section mapping), 1 starter template |
 | 0.5 | Collections: Blog preset (list/grid/article, categories, tags, video headers, RSS), custom collections (Guides with file field and download counts, Releases with timeline) |
 | 0.6 | Static publish (incremental, sitemap, robots, Open Graph, 404), analytics setting, dev site server, Lighthouse and accessibility checks in CI |
-| 0.7 | Studio Apps connections; FormStudio form embed (FormStudio's frame, fits itself) and MailStudio signup (native, in the site's theme), §16 |
+| 0.7 | Studio Apps connections; Forms form embed (Forms' frame, fits itself) and Campaign signup (native, in the site's theme), §16 |
 | 0.8 | Installer on the shared Caddy (studio-edge), Docker image on GHCR, sites on their own domains (served by the app), CLI, backup/restore, StudioHub support (base path, gateway sign-in, signed hub calls, per-account folders) |
 | 0.9 | *Product site* 0.3.0 (eleven pages, three collections, site values); Command and Plans sections; templates carry collections and site values; astrologystudio.online built from it and rolled out on a test install; fixes from that. The real server rollout follows as 0.9.x |
 | 0.10 | Visual pages with GrapesJS core (§8a): seeded from sections, live blocks for server parts, theme-locked styles, cleaned and scoped HTML/CSS, rendered through the same pipeline, carried by templates; back to sections any time |
@@ -619,8 +619,8 @@ Each iteration ends with passing tests, a tagged release, a zip and a short chan
 
 ## 18. Open questions
 
-**Decided:** on Activate, sections whose component the new template lacks keep their component (styled by the new theme), and can optionally be switched to one of the new template's components. Templates are zips uploaded and shown WordPress-style. The blog is in v1. The name is StudioApps.org Pages, at `/pages`. Custom domains are in v1 (needed for astrologystudio.online). astrologystudio.online is built on Pages, not Kirby. Forms come from FormStudio only.
+**Decided:** on Activate, sections whose component the new template lacks keep their component (styled by the new theme), and can optionally be switched to one of the new template's components. Templates are zips uploaded and shown WordPress-style. The blog is in v1. The name is StudioApps.org Pages, at `/pages`. Custom domains are in v1 (needed for astrologystudio.online). astrologystudio.online is built on Pages, not Kirby. Longer forms come from Forms; a simple contact form is built in (0.19).
 
 2. Should component versions in a site auto-upgrade on minor bumps, or always pin until the user opts in?
 3. Should "structure only" export keep component *default* text, or blank everything?
-4. ~~Should the FormStudio form embed render server-side at publish or as a widget?~~ **Decided (0.7):** FormStudio's own frame for now, with native rendering later once FormStudio has the schema, token and CORS additions (§16).
+4. ~~Should the Forms form embed render server-side at publish or as a widget?~~ **Decided (0.7):** Forms' own frame for now, with native rendering later once Forms has the schema, token and CORS additions (§16).

@@ -10,7 +10,7 @@ A calm site for a software product.
 - **Guides:** downloadable PDFs, grouped by category.
 - **Blog:** a grid of posts, with RSS.
 - **Releases:** a timeline, with RSS.
-- **About**, **Contact** (a FormStudio form), **Privacy** and **Terms**.
+- **About**, **Contact** (a Forms form), **Privacy** and **Terms**.
 
 **Site values** (Settings → Site values): the app's address, the sign-up and log-in paths, a daily limit, the installer command, the footer text and the copyright holder. Buttons, the menu and text use them, so changing one updates every page.
 

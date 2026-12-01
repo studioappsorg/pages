@@ -43,4 +43,4 @@ and a note under the form can all be changed.
 
 Like connections, the form needs the site to be served by Pages (its own hosting or
 StudioHub). A site exported as plain files to another host shows the form, but it can't send.
-FormStudio remains the choice for longer forms, with their own fields and workflows.
+Forms remains the choice for longer forms, with their own fields and workflows.

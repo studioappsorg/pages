@@ -1,0 +1,16 @@
+{
+  "id": "core/search",
+  "version": "1.0.0",
+  "name": "Search",
+  "category": "Actions",
+  "icon": "search",
+  "fields": [
+    {"key": "heading", "type": "text", "label": "Heading", "default": "Search"},
+    {"key": "intro", "type": "text", "label": "Intro", "multiline": true},
+    {"key": "label", "type": "text", "label": "Label on the box", "default": "Search this site"},
+    {"key": "button", "type": "text", "label": "Button", "default": "Search"},
+    {"key": "results", "type": "number", "label": "Results shown", "default": 10},
+    {"key": "empty", "type": "text", "label": "When nothing is found", "default": "Nothing matched. Try fewer or different words."}
+  ],
+  "variations": ["standard"]
+}

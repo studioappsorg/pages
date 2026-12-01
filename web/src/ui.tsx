@@ -1,4 +1,4 @@
-/** Small building blocks shared by every screen (the same ones MailStudio uses). */
+/** Small building blocks shared by every screen (the same ones Campaign uses). */
 
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';

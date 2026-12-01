@@ -1,0 +1,16 @@
+<section class="sr" data-ps-search data-limit="{{results}}" data-empty="{{empty}}">
+  <div class="ps-narrow">
+    {{#if heading}}<h2 class="sr__heading">{{heading}}</h2>{{/if}}
+    {{#if intro}}<p class="ps-lead">{{intro}}</p>{{/if}}
+    <form class="sr__form" role="search" method="get" action="{{#if searchSite}}https://duckduckgo.com/{{/if}}">
+      {{#if searchSite}}<input type="hidden" name="sites" value="{{searchSite}}">{{/if}}
+      <label class="sr__label" for="q-{{sectionId}}">{{label}}</label>
+      <div class="sr__row">
+        <input class="sr__input" id="q-{{sectionId}}" type="search" name="q" autocomplete="off" maxlength="200" enterkeyhint="search">
+        <button type="submit" class="ps-btn ps-btn--primary">{{button}}</button>
+      </div>
+    </form>
+    <p class="search__status" role="status"></p>
+    <ol class="search__results"></ol>
+  </div>
+</section>

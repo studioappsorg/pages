@@ -38,6 +38,9 @@ from .render.items import CollectionData, rss, visible
 from .render.page import PageData, PublishInfo, SectionData, SiteData, relative_resolver, render_page
 from .render.posts import archive_base, archive_pages, index_json
 from .render.scripts import ps_file, ps_files
+from .render.search import SEARCH_MARK
+from .render.search import entry as search_entry
+from .render.search import index_json as search_json
 from .sites import assets_dir, load_sections, load_site, media_dir, site_db
 from .templates import site_library
 
@@ -304,16 +307,20 @@ def build(
         return PublishInfo(origin=origin, path=path, analytics=analytics, share_image=publishing["shareImage"])
 
     addresses: list[tuple[str, str | None]] = []  # for the sitemap: (path, last modified)
+    search_index: list[dict[str, str]] = []  # every page and post that can be found, for search sections
+    searching = False  # whether any page has a Search section
 
     for page in site.pages:
         if page.item_template or page.status != "published" or page.slug == "/404":
             continue
-        writer.text(
-            _page_file(page.slug), render_page(site, page, sections_of(page.id), library, publish=info(page.slug))
-        )
+        page_html = render_page(site, page, sections_of(page.id), library, publish=info(page.slug))
+        writer.text(_page_file(page.slug), page_html)
         report.pages += 1
+        searching = searching or SEARCH_MARK in page_html
         if not page.seo.get("noindex"):
             addresses.append((page.slug, None))
+            if hit := search_entry(page.slug, page_html):
+                search_index.append(hit)
 
     # Category and tag pages: a blog page showing only those posts.
     for path, page, archive in archive_pages(site):
@@ -336,6 +343,9 @@ def build(
             writer.text(_page_file(path), html_text)
             report.items += 1
             addresses.append((path, item.published_at))
+            searching = searching or SEARCH_MARK in html_text
+            if hit := search_entry(path, html_text):
+                search_index.append(hit)
             _download_stub(writer, collection, item)
         # Every post's short fields, for lists that page in the browser (posts.js).
         writer.text(
@@ -348,6 +358,9 @@ def build(
                 name, str(site.globals.get("description") or ""), collection, origin, _absolute(origin), site.media
             )
             writer.text(f"{collection.path.strip('/')}/feed.xml", feed)
+
+    if searching:
+        writer.text("_ps/search.json", search_json(search_index))
 
     # Every address a page was written at (a redirect from one of them is left out: the page wins).
     pages_written = {"/" + rel[: -len("/index.html")] if rel != "index.html" else "/" for rel in writer.produced

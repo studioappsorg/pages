@@ -21,9 +21,9 @@
     {
       "key": "list",
       "type": "studioRef",
-      "app": "mailstudio",
+      "app": "campaign",
       "label": "Mailing list",
-      "help": "A MailStudio list with its signup form switched on. After signing up, people see the thank-you page set for the list in MailStudio."
+      "help": "A Campaign list with its signup form switched on. After signing up, people see the thank-you page set for the list in Campaign."
     },
     {
       "key": "askName",

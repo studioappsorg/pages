@@ -78,7 +78,7 @@ The site is served by Pages itself, from the files **Publish** wrote. Caddy adds
 
 ## Behind StudioHub
 
-Pages meets the Studio Apps contract, the same as MailStudio:
+Pages meets the Studio Apps contract, the same as Campaign:
 
 - **Address:** it runs at `/pages` under the hub's address.
 - **Signing in:** the hub signs people in, and its roles (owner, user) are Pages'.
@@ -93,7 +93,7 @@ Sites' own domains aren't available behind StudioHub yet. The domain card says s
 {
   "slug": "publish",
   "name": "Pages",
-  "description": "Websites built from templates and sections: a blog, downloads, forms from FormStudio and newsletter signups from MailStudio.",
+  "description": "Websites built from templates and sections: a blog, downloads, forms from Forms and newsletter signups from Campaign.",
   "version": "0.8.0",
   "image": "ghcr.io/studioappsorg/pages@sha256:<digest>",
   "port": 8080,

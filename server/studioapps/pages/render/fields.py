@@ -25,7 +25,7 @@ FIELD_TYPES = frozenset(
     }
 )  # fmt: skip
 
-STUDIO_APPS = frozenset({"formstudio", "mailstudio"})
+STUDIO_APPS = frozenset({"forms", "campaign"})
 """Apps a studioRef field can point into (BookingStudio joins when it has an embed)."""
 
 KEY = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")

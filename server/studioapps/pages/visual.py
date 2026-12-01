@@ -3,7 +3,7 @@
 A visual page is a GrapesJS design: free HTML and CSS the owner edits on the canvas, with
 **live blocks** in among it. A live block is a section whose content comes from the site rather
 than from what's typed on the page: the menu, the footer, lists of blog posts and downloads, the
-article on an item page, and FormStudio and MailStudio forms. On the canvas it's a placeholder,
+article on an item page, and Forms and Campaign forms. On the canvas it's a placeholder,
 
     <div data-ps-live="core/collection-list" data-ps-values="{…}" data-ps-variant="grid"></div>
 

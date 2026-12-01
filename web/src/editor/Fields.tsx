@@ -223,7 +223,7 @@ function FieldInput({ field, value, onValue, ctx }: {
 
 interface Choice { id: string; label: string; note?: string; value: Values }
 
-/** A form (FormStudio) or mailing list (MailStudio), picked from what that app has. */
+/** A form (Forms) or mailing list (Campaign), picked from what that app has. */
 function StudioRefInput({ id, field, label, value, onValue, ctx }: {
   id: string; field: Field; label: string; value: unknown; onValue: (v: unknown) => void; ctx: FieldContext;
 }) {
@@ -231,8 +231,8 @@ function StudioRefInput({ id, field, label, value, onValue, ctx }: {
   const [error, setError] = useState<string | null>(null);
   const [round, setRound] = useState(0);
   const picked = (value && typeof value === 'object' ? value : {}) as Record<string, string>;
-  const forms = field.app === 'formstudio';
-  const app = forms ? 'FormStudio' : 'MailStudio';
+  const forms = field.app === 'forms';
+  const app = forms ? 'Forms' : 'Campaign';
 
   useEffect(() => {
     setError(null);
@@ -240,7 +240,7 @@ function StudioRefInput({ id, field, label, value, onValue, ctx }: {
       ? api.studioForms(ctx.siteId).then((all) => all.map((f) => ({ id: f.slug, label: f.title, value: { id: f.id, slug: f.slug, title: f.title } })))
       : api.studioLists(ctx.siteId).then((all) => all.map((l) => ({
           id: l.id, label: l.name, value: { id: l.id, name: l.name },
-          note: l.signupOpen ? (l.doubleOptIn ? 'confirm by email' : undefined) : 'signup form is off in MailStudio',
+          note: l.signupOpen ? (l.doubleOptIn ? 'confirm by email' : undefined) : 'signup form is off in Campaign',
         })));
     load.then(setChoices, (e) => { setChoices([]); setError(describe(e)); });
   }, [ctx.siteId, forms, round]);
@@ -264,8 +264,8 @@ function StudioRefInput({ id, field, label, value, onValue, ctx }: {
         <button type="button" class="btn btn--small" onClick={() => setRound((n) => n + 1)}>Refresh</button>
       </div>
       <small class="hint" id={`${id}-hint`}>
-        {error ?? (chosen?.note === 'signup form is off in MailStudio'
-          ? 'Switch on this list\'s signup form in MailStudio, or signups will be turned away.'
+        {error ?? (chosen?.note === 'signup form is off in Campaign'
+          ? 'Switch on this list\'s signup form in Campaign, or signups will be turned away.'
           : field.help ?? '')}
       </small>
     </div>
