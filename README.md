@@ -10,7 +10,8 @@ everything you need and nothing you don't.
 
 The full design is in [docs/design.md](docs/design.md).
 
-> **Status: 0.19.0** — sign-in, the section editor with layouts for each section type, elements and icons,
+> **Status: 0.20.0** — sign-in, per-site roles (owners, managers, editors, authors), site search, hooks
+> ([docs/search-people-hooks.md](docs/search-people-hooks.md)), the section editor with layouts for each section type, elements and icons,
 > sliders, tabs and lightboxes from known libraries, the section builder
 > ([docs/section-builder.md](docs/section-builder.md)), blogs with paged post lists and category pages
 > ([docs/blog.md](docs/blog.md)), a writing editor for posts with drafts and history

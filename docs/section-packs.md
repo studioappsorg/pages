@@ -98,6 +98,10 @@ out, so give yours distinct ids.
 - `shows`: which of the type's fields it uses (all, if left out).
 - `requires`: known libraries it needs: `jquery`, `alpine`, `swiper`, `glightbox`, `motion`.
 
+### Field types and hooks (0.20)
+
+`pack.json` can also name ready-made fields for the pack's own section types (`fieldTypes`), and offer hooks to fill in (`hooks`). Both are described in [search-people-hooks.md](search-people-hooks.md#what-packs-can-add-besides-sections). A pack can be only hooks, with no sections.
+
 ## HTML
 
 Placeholders, as in the built-in sections:

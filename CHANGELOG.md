@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.20.0 — 1 December 2026
+
+Search, people and hooks, and the new name (`docs/search-people-hooks.md`).
+
+- **PublishStudio is now Pages** (StudioApps Pages), following the StudioApps.org naming used by
+  Campaign and Ledger:
+  - Code: package `studioapps.pages` (a namespace package), distribution `studioapps-pages`,
+    command `pages`, settings `PAGES_*`.
+  - Install: image `ghcr.io/studioappsorg/pages`, `getstudioapps.com/pages`,
+    `/opt/studioapps/pages`, `pages.db`, `/pages` behind StudioHub.
+  - Other apps: MailStudio and FormStudio are now Campaign and Forms, and saved connections move over
+    by themselves.
+  - Nothing was released under the old names. A studio-checks patch updates `addresses.json`.
+- **Search section:** visitors search every published page and post as they type, with their words
+  marked in the results and the search kept in the address (`?q=`).
+  - Publishing writes `_ps/search.json`; the browser does the searching, so it works on any host.
+  - Without JavaScript, it searches DuckDuckGo for the site's own address.
+- **Per-site roles:** owners have every site. Others are given sites as a manager (everything on that
+  site), editor (pages, posts, media, menus, redirects, messages, publishing) or author (their own
+  posts and images, published by an editor).
+  - The rules are in one place on the server (`access.py`). The screens show only what each role can
+    use.
+  - **Settings → People:** who works on the site. Owners also add people, make owners and remove
+    people.
+  - Existing users become editors on every existing site, so nothing changes for them.
+- **Hooks (Settings → Hooks):** signed JSON messages (HMAC-SHA256) to an address when the site is
+  published, a visitor sends a message, or a page or post changes.
+  - The `published` message links to a zip of the published files for an hour, so a script can copy
+    the site anywhere.
+  - Addresses are checked like connections'. There's a test button, and how the last call went is
+    shown.
+- **Packs can add field types and hooks:** named, ready-made fields for their section types
+  (`fieldTypes`), and hooks to fill in (`hooks`). Packs still bring files only, never code.
+- 282 tests.
+
 ## 0.19.0 — 1 December 2026
 
 Redirects and a contact form (`docs/redirects-and-forms.md`).

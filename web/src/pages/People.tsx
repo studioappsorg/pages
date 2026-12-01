@@ -78,7 +78,10 @@ export function PeopleTab({ siteId }: { siteId: string }) {
             </tbody>
           </table>
         )}
-        {manage && (
+        {manage && everyone && candidates.length === 0 && (
+          <p class="muted small people-none">Everyone who can sign in already works on this site.{user.role === 'owner' && !HUB ? ' Add someone below first.' : ''}</p>
+        )}
+        {manage && candidates.length > 0 && (
           <form class="people-add" onSubmit={(e) => {
             e.preventDefault();
             const p = candidates.find((c) => c.id === adding.person);
@@ -86,7 +89,7 @@ export function PeopleTab({ siteId }: { siteId: string }) {
           }}>
             <label class="field"><span>Give this site to</span>
               <select value={adding.person} required onChange={(e) => setAdding({ ...adding, person: e.currentTarget.value })}>
-                <option value="">{candidates.length ? 'Choose someone…' : 'Everyone who can sign in is here'}</option>
+                <option value="">Choose someone…</option>
                 {candidates.map((p) => <option key={p.id} value={p.id}>{nameOf(p)}{p.name ? ` (${p.email})` : ''}</option>)}
               </select>
             </label>

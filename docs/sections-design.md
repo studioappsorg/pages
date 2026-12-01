@@ -303,7 +303,8 @@ calls.
 | 0.17 ✓ | **Blogs** ([blog.md](blog.md)): blog pages, category and tag pages, the Posts section with paging in the browser |
 | 0.18 ✓ | **Writing and safety** ([drafts-and-history.md](drafts-and-history.md)): writing editor for posts, posts named as posts, choose what to publish, drafts held back, history with restore |
 | 0.19 ✓ | **Ready for real sites** ([redirects-and-forms.md](redirects-and-forms.md)): redirects when addresses change, and a contact form with Messages and email |
-| 1.0 | astrologystudio.online live on it; docs (brand, sections, writing a variation, packs); the rename |
+| 0.20 ✓ | **Before 1.0** ([search-people-hooks.md](search-people-hooks.md)): the rename to Pages, site search, per-site roles, hooks, and field types and hooks in packs |
+| 1.0 | astrologystudio.online live on it; docs (brand, sections, writing a variation, packs) |
 
 Each iteration keeps existing sites working: 0.12 migrates sections to type plus variation without changing
 how any published page looks, and the quality check runs on the sample sites throughout.

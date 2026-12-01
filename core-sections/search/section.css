@@ -11,4 +11,5 @@
 & .search__results:empty { display: none; }
 & .search__title { font-size: var(--ps-step-1); font-weight: 600; }
 & .search__excerpt { margin: 0.25em 0 0; color: var(--ps-muted); }
-& .search__results mark { background: color-mix(in srgb, var(--ps-accent) 22%, transparent); color: inherit; border-radius: 2px; padding-inline: 1px; }
+& .search__excerpt mark { background: color-mix(in srgb, var(--ps-accent) 16%, var(--ps-bg)); color: var(--ps-text); border-radius: 2px; padding-inline: 1px; }
+& .search__title mark { background: none; color: inherit; font-weight: 700; }
