@@ -13,7 +13,7 @@ import { History, HoldBack } from '../editor/History';
 import { SectionFields } from '../editor/Fields';
 import { navigate, onLeave } from '../router';
 import { useSession } from '../session';
-import { useCurrentSite } from '../site';
+import { can, useCurrentSite } from '../site';
 import { BASE } from '../studio';
 import { describe, humanise, Notice } from '../ui';
 
@@ -38,9 +38,8 @@ function shortDate(iso: string | null): string {
 }
 
 export function Collections({ collectionId, itemId }: { collectionId?: string; itemId?: string }) {
-  const { siteId } = useCurrentSite();
-  const { user } = useSession();
-  const owner = user.role === 'owner';
+  const { siteId, role } = useCurrentSite();
+  const owner = can(role).manage; // setting up collections is the site's managers' (0.20)
   const [collections, setCollections] = useState<CollectionInfo[] | null>(null);
   const [items, setItems] = useState<Item[] | null>(null);
   const [pages, setPages] = useState<PageSummary[]>([]);
@@ -178,6 +177,11 @@ function ItemEditor({ siteId, collection, item, pages, onChange, onDeleted, onRe
   const [values, setValues] = useState<Values>(item.values);
   const [slug, setSlug] = useState(item.slug);
   const [status, setStatus] = useState(item.status);  // shown at once; the server confirms
+  const { role } = useCurrentSite();
+  const { user } = useSession();
+  // Authors write their own posts, and an editor publishes them (0.20).
+  const author = role === 'author';
+  const notMine = author && item.createdBy !== user.id;
   useEffect(() => setSlug(item.slug), [item.slug]);
   const [save, setSave] = useState<'saved' | 'saving' | 'unsaved' | 'error'>('saved');
   const [error, setError] = useState<string | null>(null);
@@ -268,7 +272,11 @@ function ItemEditor({ siteId, collection, item, pages, onChange, onDeleted, onRe
         </div>
         <div class="editor__scroll">
           {error && <Notice tone="error">{error}</Notice>}
+          {notMine && <Notice tone="info">Someone else wrote this {noun.one}: you can read it, and change your own.</Notice>}
           <div class="publish-box">
+            {author ? (
+              <p class="muted small">{status === 'published' ? 'Published.' : `A draft. When it's ready, let an editor know: they publish it.`}</p>
+            ) : (<>
             <label class="check">
               <input type="checkbox" checked={status === 'published'}
                      onChange={(e) => {
@@ -288,6 +296,7 @@ function ItemEditor({ siteId, collection, item, pages, onChange, onDeleted, onRe
                        void change(v ? { published_at: new Date(v).toISOString() } : { clear_date: true });
                      }} />
             </label>
+            </>)}
             <div class="field">
               <label for="item-slug">Address</label>
               <div class="slug-input">

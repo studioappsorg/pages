@@ -10,18 +10,18 @@ import { ConnectionsTab } from './Connections';
 import { RedirectsTab } from './Redirects';
 import { EmailTab } from './EmailSettings';
 import { oneOf, usePref } from '../prefs';
-import { useSession } from '../session';
-import { useCurrentSite } from '../site';
+import { can, useCurrentSite } from '../site';
+import { HooksTab } from './Hooks';
+import { PeopleTab } from './People';
 import { describe, humanise, Notice } from '../ui';
 
-type Tab = 'site' | 'menu' | 'theme' | 'values' | 'apps' | 'connections' | 'redirects' | 'email';
-const isTab = oneOf<Tab>('site', 'menu', 'theme', 'values', 'apps', 'connections', 'redirects', 'email');
+type Tab = 'site' | 'menu' | 'theme' | 'values' | 'apps' | 'connections' | 'redirects' | 'email' | 'people' | 'hooks';
+const isTab = oneOf<Tab>('site', 'menu', 'theme', 'values', 'apps', 'connections', 'redirects', 'email', 'people', 'hooks');
 
 export function Settings() {
-  const { siteId, error } = useCurrentSite();
-  const { user } = useSession();
-  const owner = user.role === 'owner';
-  const [tab, setTab] = usePref<Tab>('settings-tab', 'site', isTab);
+  const { siteId, error, role } = useCurrentSite();
+  const owner = can(role).manage; // the site's owners and managers (0.20)
+  const [chosen, setTab] = usePref<Tab>('settings-tab', 'site', isTab);
   const [globals, setGlobals] = useState<Globals | null>(null);
   const [schema, setSchema] = useState<CustomField[]>([]);
   const [pages, setPages] = useState<PageSummary[]>([]);
@@ -33,7 +33,14 @@ export function Settings() {
     api.pages(siteId).then(setPages, () => setPages([]));
   }, [siteId]);
 
-  const tabs: [Tab, string][] = [['site', 'Site'], ['theme', 'Brand'], ['menu', 'Menu'], ['values', 'Site values'], ['apps', 'Studio Apps'], ['connections', 'Connections'], ['redirects', 'Redirects'], ['email', 'Email']];
+  // Editors see what they can change, and who works on the site; managers see everything.
+  const all: [Tab, string, boolean][] = [
+    ['site', 'Site', true], ['theme', 'Brand', owner], ['menu', 'Menu', true], ['values', 'Site values', true],
+    ['apps', 'Studio Apps', owner], ['connections', 'Connections', owner], ['redirects', 'Redirects', true],
+    ['email', 'Email', owner], ['hooks', 'Hooks', owner], ['people', 'People', true],
+  ];
+  const tabs = all.filter(([, , shown]) => shown).map(([key, label]) => [key, label] as [Tab, string]);
+  const tab: Tab = tabs.some(([key]) => key === chosen) ? chosen : 'site';
   return (
     <main class="content content--wide">
       <div class="page-header">
@@ -65,12 +72,14 @@ export function Settings() {
       {siteId && tab === 'connections' && (owner ? <ConnectionsTab siteId={siteId} /> : <OwnersOnly />)}
       {siteId && tab === 'redirects' && <RedirectsTab siteId={siteId} />}
       {siteId && tab === 'email' && (owner ? <EmailTab siteId={siteId} /> : <OwnersOnly />)}
+      {siteId && tab === 'hooks' && (owner ? <HooksTab siteId={siteId} /> : <OwnersOnly />)}
+      {siteId && tab === 'people' && <PeopleTab siteId={siteId} />}
     </main>
   );
 }
 
 function OwnersOnly() {
-  return <div class="card"><p>Only the site's owners can change this.</p></div>;
+  return <div class="card"><p>Only the site's managers can change this.</p></div>;
 }
 
 /** Save button state shared by the tabs. */

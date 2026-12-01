@@ -791,3 +791,25 @@ button.image-input__thumb:hover { border-color: var(--ui-accent); }
 .email-settings .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; margin-top: 12px; }
 .email-settings .form-grid .actions { grid-column: 1 / -1; display: flex; gap: 8px; }
 @media (max-width: 800px) { .messages, .email-settings .form-grid { grid-template-columns: 1fr; } }
+
+/* People and hooks (0.20) */
+.people-table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 10px; }
+.people-table th { text-align: left; font-size: 12px; color: var(--ui-label); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--ui-border); }
+.people-table td { padding: 8px; border-bottom: 1px solid var(--ui-border); vertical-align: middle; }
+.people-table tr.is-off td { opacity: 0.6; }
+.people-add { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: 10px; align-items: end; margin: 16px 0 6px; }
+.people-new { display: grid; gap: 12px; max-width: 520px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--ui-border); }
+.people-new h3 { margin: 0; font-size: 15px; }
+.role-help { display: grid; gap: 4px; margin: 16px 0 0; font-size: 13px; }
+.role-help div { display: grid; grid-template-columns: 80px 1fr; gap: 8px; }
+.role-help dt { font-weight: 600; }
+.role-help dd { margin: 0; color: var(--ui-muted); }
+.hook { border: 1px solid var(--ui-border); border-radius: 10px; padding: 12px 14px 10px; margin: 0 0 14px; }
+.hook legend { font-weight: 600; padding: 0 6px; font-size: 14px; }
+.hook__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.hook__grid .field small { display: block; margin-top: 4px; }
+.hook__secret { font-size: 13px; margin: 10px 0 0; }
+.hook__secret code { user-select: all; }
+.hook__foot { display: flex; align-items: center; gap: 14px; margin-top: 10px; flex-wrap: wrap; }
+.hook__actions { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+@media (max-width: 700px) { .people-add, .hook__grid { grid-template-columns: 1fr; } }

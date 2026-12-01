@@ -11,7 +11,7 @@ import {
 } from '../api';
 import { navigate } from '../router';
 import { useSession } from '../session';
-import { rememberSite, useCurrentSite } from '../site';
+import { can, rememberSite, useCurrentSite } from '../site';
 import { describe, Notice } from '../ui';
 
 type Dialog =
@@ -23,9 +23,10 @@ type Dialog =
   | null;
 
 export function Templates() {
-  const { siteId, sites } = useCurrentSite();
+  const { siteId, sites, role } = useCurrentSite();
   const { user } = useSession();
-  const owner = user.role === 'owner';
+  const owner = user.role === 'owner'; // uploading, deleting and starting sites: the install's owners
+  const manage = can(role).manage; // activating a template on this site, exporting it: its managers
   const [list, setList] = useState<TemplateSummary[] | null>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
@@ -60,7 +61,7 @@ export function Templates() {
         <div class="page-header__actions">
           <input class="search" type="search" placeholder="Search templates" aria-label="Search templates"
                  value={query} onInput={(e) => setQuery(e.currentTarget.value)} />
-          {owner && siteId && <button type="button" class="btn" onClick={() => setDialog({ kind: 'export' })}>Export as template</button>}
+          {manage && siteId && <button type="button" class="btn" onClick={() => setDialog({ kind: 'export' })}>Export as template</button>}
         </div>
       </div>
       {message && <Notice tone={message.tone}>{message.text}</Notice>}
@@ -83,7 +84,7 @@ export function Templates() {
                   <button type="button" class="btn btn--small" onClick={() => navigate('/settings')}>Customise</button>
                 ) : (
                   <>
-                    {owner && <button type="button" class="btn btn--small btn--primary" onClick={() => void startActivate(t.id)}>Activate</button>}
+                    {manage && <button type="button" class="btn btn--small btn--primary" onClick={() => void startActivate(t.id)}>Activate</button>}
                     <button type="button" class="btn btn--small" onClick={() => setDialog({ kind: 'preview', id: t.id })}>Live preview</button>
                   </>
                 )}
@@ -102,13 +103,13 @@ export function Templates() {
       </ul>
 
       {dialog?.kind === 'details' && siteId && (
-        <DetailsDialog id={dialog.id} siteId={siteId} owner={owner} onClose={() => setDialog(null)}
+        <DetailsDialog id={dialog.id} siteId={siteId} owner={owner} manage={manage} onClose={() => setDialog(null)}
                        onPreview={() => setDialog({ kind: 'preview', id: dialog.id })}
                        onActivate={() => void startActivate(dialog.id)}
                        onDone={(text) => { setDialog(null); setMessage({ tone: 'success', text }); void reload(); }} />
       )}
       {dialog?.kind === 'preview' && siteId && (
-        <PreviewDialog id={dialog.id} siteId={siteId} owner={owner} name={list?.find((t) => t.id === dialog.id)?.name ?? ''}
+        <PreviewDialog id={dialog.id} siteId={siteId} owner={manage} name={list?.find((t) => t.id === dialog.id)?.name ?? ''}
                        onClose={() => setDialog(null)} onActivate={() => void startActivate(dialog.id)} />
       )}
       {dialog?.kind === 'activate' && siteId && (
@@ -148,8 +149,8 @@ function Modal({ title, wide, onClose, children, foot }: {
 
 // --------------------------------------------------------------------------- details
 
-function DetailsDialog({ id, siteId, owner, onClose, onPreview, onActivate, onDone }: {
-  id: string; siteId: string; owner: boolean; onClose: () => void; onPreview: () => void; onActivate: () => void;
+function DetailsDialog({ id, siteId, owner, manage, onClose, onPreview, onActivate, onDone }: {
+  id: string; siteId: string; owner: boolean; manage: boolean; onClose: () => void; onPreview: () => void; onActivate: () => void;
   onDone: (message: string) => void;
 }) {
   const [t, setT] = useState<TemplateDetails | null>(null);
@@ -197,7 +198,7 @@ function DetailsDialog({ id, siteId, owner, onClose, onPreview, onActivate, onDo
                          })}>Start a new site with it</button>
                )}
                {!active && <button type="button" class="btn" onClick={onPreview}>Live preview</button>}
-               {owner && !active && <button type="button" class="btn btn--primary" onClick={onActivate}>Activate</button>}
+               {manage && !active && <button type="button" class="btn btn--primary" onClick={onActivate}>Activate</button>}
              </>
            )}>
       {error && <Notice tone="error">{error}</Notice>}

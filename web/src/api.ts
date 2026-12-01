@@ -66,17 +66,22 @@ export interface SessionInfo {
   csrf: string;
 }
 
+/** Your role on a site (0.20): owners have every site; others are given sites with a role. */
+export type SiteRole = 'owner' | 'manager' | 'editor' | 'author';
+
 export interface SiteSummary {
   id: string;
   name: string;
   created_at: string;
   updated_at: string;
+  role: SiteRole;
 }
 
 export interface SiteDetail extends SiteSummary {
   theme: { colors?: Record<string, Record<string, string>> } & Record<string, unknown>;
   globals: Record<string, unknown>;
   preview_base: string;
+  role: SiteRole;
 }
 
 export interface PageSummary {
@@ -396,6 +401,8 @@ export interface Item {
   hold: boolean;
   /** It has been published (a version of it is live). */
   live: boolean;
+  /** Who wrote it (0.20; null for posts from before). Authors change their own only. */
+  createdBy: string | null;
 }
 
 export interface Preset {
@@ -432,6 +439,24 @@ export interface MailSettings {
 }
 
 export interface Redirect { from: string; to: string; kind: 'auto' | 'manual'; at: string; shadowed: boolean }
+
+/** Someone who can sign in (0.20). Owners see everything here; a site's managers see names and emails. */
+export interface Person {
+  id: string; email: string; name: string; role: 'owner' | 'user';
+  active?: boolean; fromHub?: boolean; sites?: { site: string; name: string; role: SiteRole }[];
+}
+export interface Member { id: string; name: string; email: string; role: SiteRole }
+
+export type HookEvent = 'published' | 'message' | 'saved';
+export interface Hook {
+  id: string; name: string; event: HookEvent; url: string; active: boolean; hasSecret: boolean;
+  last: { status: number; at: string; error: string | null } | null;
+  preset: string | null; presetName?: string | null;
+  /** Shown once, when the hook is made without one of its own. */
+  secret?: string;
+}
+export interface HookPreset { id: string; name: string; event: HookEvent; url: string; description: string; help: string; pack: string }
+export interface HookIn { id?: string; name: string; event: HookEvent; url: string; secret?: string; active: boolean; preset?: string | null }
 
 export interface Change { kind: 'page' | 'item'; id: string; title: string; where: string; new: boolean; hold: boolean; removed: boolean }
 export interface Version { id: string; reason: 'published' | 'edited' | 'restored' | 'before-restore'; at: string; by: string; live: boolean; current: boolean }
@@ -694,6 +719,20 @@ export const api = {
   addRedirect: (site: string, from: string, to: string) =>
     send<{ from: string; to: string; shadowed: boolean }>('POST', `/sites/${enc(site)}/redirects`, { from, to }),
   removeRedirect: (site: string, from: string) => send<void>('DELETE', `/sites/${enc(site)}/redirects?from=${enc(from)}`),
+
+  people: () => get<Person[]>('/people'),
+  addPerson: (body: { email: string; name: string; password: string; role: 'owner' | 'user' }) => send<Person>('POST', '/people', body),
+  changePerson: (id: string, body: { name?: string; role?: 'owner' | 'user'; password?: string }) =>
+    send<Person>('PATCH', `/people/${enc(id)}`, body),
+  removePerson: (id: string) => send<void>('DELETE', `/people/${enc(id)}`),
+  members: (site: string) => get<{ members: Member[]; you: SiteRole }>(`/sites/${enc(site)}/members`),
+  giveSite: (site: string, user: string, role: Exclude<SiteRole, 'owner'>) =>
+    send<{ members: Member[] }>('PUT', `/sites/${enc(site)}/members/${enc(user)}`, { role }),
+  takeSiteAway: (site: string, user: string) => send<{ members: Member[] }>('DELETE', `/sites/${enc(site)}/members/${enc(user)}`),
+
+  hooks: (site: string) => get<{ hooks: Hook[]; presets: HookPreset[]; events: HookEvent[] }>(`/sites/${enc(site)}/hooks`),
+  saveHooks: (site: string, hooks: HookIn[]) => send<{ hooks: Hook[] }>('PUT', `/sites/${enc(site)}/hooks`, { hooks }),
+  tryHook: (site: string, id: string) => send<{ ok: boolean; status: number; message: string }>('POST', `/sites/${enc(site)}/hooks/try`, { id }),
   hold: (site: string, kind: HistoryKind, id: string, hold: boolean) =>
     send<{ hold: boolean }>('PUT', `/sites/${enc(site)}/${kind}/${enc(id)}/hold`, { hold }),
   versions: (site: string, kind: HistoryKind, id: string) => get<Version[]>(`/sites/${enc(site)}/${kind}/${enc(id)}/versions`),

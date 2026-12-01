@@ -6,30 +6,31 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api, type Change, type PublishResult } from './api';
 import { Link, usePath } from './router';
-import { useCurrentSite } from './site';
+import { can, useCurrentSite } from './site';
 import { useSession } from './session';
 import { useTheme } from './theme';
 import { HUB } from './studio';
 
-export const NAV = [
-  { href: '/pages', label: 'Pages' },
-  { href: '/library', label: 'Library' },
-  { href: '/collections', label: 'Collections' },
-  { href: '/media', label: 'Media' },
-  { href: '/messages', label: 'Messages' },
-  { href: '/templates', label: 'Templates' },
-  { href: '/settings', label: 'Settings' },
+/** The main sections, and the least a person's role on the site needs for each (0.20). */
+export const NAV: { href: string; label: string; needs: 'write' | 'edit' | 'manage' }[] = [
+  { href: '/pages', label: 'Pages', needs: 'edit' },
+  { href: '/library', label: 'Library', needs: 'edit' },
+  { href: '/collections', label: 'Collections', needs: 'write' },
+  { href: '/media', label: 'Media', needs: 'write' },
+  { href: '/messages', label: 'Messages', needs: 'edit' },
+  { href: '/templates', label: 'Templates', needs: 'manage' },
+  { href: '/settings', label: 'Settings', needs: 'edit' },
 ];
 
 /** The logo on its own (sign-in screens). */
 export function BrandMark() {
-  return <div class="brand">◧ <span class="brand__accent">Publish</span>Studio</div>;
+  return <div class="brand">◧ <span class="brand__accent">Pages</span></div>;
 }
 
 export function Brand() {
   return (
-    <Link href="/pages" class="brand brand--link" aria-label="Pages home">
-      ◧ <span class="brand__accent">Publish</span>Studio
+    <Link href="/" class="brand brand--link" aria-label="Pages home">
+      ◧ <span class="brand__accent">Pages</span>
     </Link>
   );
 }
@@ -40,21 +41,22 @@ export function AppBar() {
   const { user, signOut } = useSession();
   const current = (href: string) => path === href || path.startsWith(`${href}/`) || (href === '/library' && path === '/builder');
   // Messages from contact forms: how many are new, checked when the screen changes and every few minutes.
-  const { siteId } = useCurrentSite();
+  const { siteId, role } = useCurrentSite();
+  const allowed = can(role);
   const [unread, setUnread] = useState(0);
   useEffect(() => {
-    if (!siteId) return;
+    if (!siteId || !allowed.edit) return;
     const check = () => api.unreadMessages(siteId).then((r) => setUnread(r.unread), () => undefined);
     void check();
     const timer = window.setInterval(check, 180_000);
     window.addEventListener('ps-messages', check);
     return () => { window.clearInterval(timer); window.removeEventListener('ps-messages', check); };
-  }, [siteId, path]);
+  }, [siteId, path, allowed.edit]);
   return (
     <header class="app-bar">
       <Brand />
       <nav aria-label="Main" class="app-bar__nav">
-        {NAV.map((item) => (
+        {NAV.filter((item) => allowed[item.needs]).map((item) => (
           <Link key={item.href} href={item.href} class={`app-bar__link${current(item.href) ? ' is-active' : ''}`}
                 aria-current={current(item.href) ? 'page' : undefined}>
             {item.label}
@@ -63,7 +65,7 @@ export function AppBar() {
         ))}
       </nav>
       <div class="app-bar__user">
-        {user.role === 'owner' && <PublishButton />}
+        {allowed.edit && <PublishButton />}
         <button type="button" class="app-bar__link app-bar__button"
                 onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
                 aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}

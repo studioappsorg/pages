@@ -10,7 +10,7 @@ import { Thumb } from '../editor/Layouts';
 import { oneOf, usePref } from '../prefs';
 import { navigate } from '../router';
 import { useSession } from '../session';
-import { useCurrentSite } from '../site';
+import { can, useCurrentSite } from '../site';
 import { describe, Notice } from '../ui';
 
 type Tab = 'sections' | 'packs';
@@ -27,9 +27,10 @@ function sourceName(source: string, packs: PackSummary[]): string {
 }
 
 export function LibraryScreen() {
-  const { siteId, error } = useCurrentSite();
+  const { siteId, error, role } = useCurrentSite();
   const { user } = useSession();
-  const owner = user.role === 'owner';
+  const owner = user.role === 'owner'; // installing and removing packs: the install's owners
+  const manage = can(role).manage; // turning packs on and off, and the section builder: the site's managers
   const [tab, setTab] = usePref<Tab>('library-tab', 'sections', isTab);
   const [components, setComponents] = useState<Component[] | null>(null);
   const [packs, setPacks] = useState<PackSummary[]>([]);
@@ -51,7 +52,7 @@ export function LibraryScreen() {
           <h1>Library</h1>
           <p class="muted">The sections this site can use, and their layouts, in your brand.</p>
         </div>
-        <button type="button" class="btn btn--primary" onClick={() => navigate('/builder?new=1')}>New section type</button>
+        {manage && <button type="button" class="btn btn--primary" onClick={() => navigate('/builder?new=1')}>New section type</button>}
       </header>
       {(error || loadError) && <Notice tone="error">{error ?? loadError}</Notice>}
       <div class="tabs tabs--page" role="tablist">
@@ -63,10 +64,10 @@ export function LibraryScreen() {
       </div>
       {siteId && components && tab === 'sections' && (
         <SectionsTab siteId={siteId} pageId={(pages.find((p) => p.slug === '/') ?? pages[0])?.id ?? null}
-                     components={components} packs={packs} />
+                     components={components} packs={packs} manage={manage} />
       )}
       {siteId && tab === 'packs' && (
-        <PacksTab siteId={siteId} packs={packs} owner={owner} onChanged={() => setReloads((n) => n + 1)} />
+        <PacksTab siteId={siteId} packs={packs} owner={owner} manage={manage} onChanged={() => setReloads((n) => n + 1)} />
       )}
     </main>
   );
@@ -74,8 +75,8 @@ export function LibraryScreen() {
 
 // --------------------------------------------------------------------------- sections
 
-function SectionsTab({ siteId, pageId, components, packs }: {
-  siteId: string; pageId: string | null; components: Component[]; packs: PackSummary[];
+function SectionsTab({ siteId, pageId, components, packs, manage }: {
+  siteId: string; pageId: string | null; components: Component[]; packs: PackSummary[]; manage: boolean;
 }) {
   const usable = components.filter((c) => c.available !== false && c.id !== 'core/article');
   const [chosen, setChosen] = useState<string>(usable.find((c) => c.id === 'core/hero')?.id ?? usable[0]?.id ?? '');
@@ -100,13 +101,13 @@ function SectionsTab({ siteId, pageId, components, packs }: {
           </section>
         ))}
       </nav>
-      {component && pageId && <TypeDetail key={component.id} siteId={siteId} pageId={pageId} component={component} packs={packs} />}
+      {component && pageId && <TypeDetail key={component.id} siteId={siteId} pageId={pageId} component={component} packs={packs} manage={manage} />}
     </div>
   );
 }
 
-function TypeDetail({ siteId, pageId, component, packs }: {
-  siteId: string; pageId: string; component: Component; packs: PackSummary[];
+function TypeDetail({ siteId, pageId, component, packs, manage }: {
+  siteId: string; pageId: string; component: Component; packs: PackSummary[]; manage: boolean;
 }) {
   const [drawn, setDrawn] = useState<(Variation & { html: string })[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -123,7 +124,7 @@ function TypeDetail({ siteId, pageId, component, packs }: {
           <p class="muted small"><code>{component.id}</code> · {sourceName(typeSource, packs)} · version {component.version}</p>
         </div>
         <div class="actions">
-          {component.source !== 'template' && (
+          {manage && component.source !== 'template' && (
             <button type="button" class="btn" onClick={() => navigate(`/builder?type=${encodeURIComponent(component.id)}`)}>New layout</button>
           )}
           <a class="btn" href={api.exportUrl(siteId, component.id)} download>Export as a pack</a>
@@ -144,7 +145,7 @@ function TypeDetail({ siteId, pageId, component, packs }: {
                   {v.fields.length > 0 && ` · ${v.fields.length} setting${v.fields.length > 1 ? 's' : ''} of its own`}
                 </p>
                 <div class="layout-card__actions">
-                  {component.source !== 'template' && (
+                  {manage && component.source !== 'template' && (
                     <button type="button" class="link-btn small"
                             onClick={() => navigate(`/builder?type=${encodeURIComponent(component.id)}&layout=${encodeURIComponent(v.id)}`)}>
                       {(v.source || typeSource) === OWN ? 'Edit' : 'Duplicate and edit'}
@@ -165,8 +166,8 @@ function TypeDetail({ siteId, pageId, component, packs }: {
 
 // --------------------------------------------------------------------------- packs
 
-function PacksTab({ siteId, packs, owner, onChanged }: {
-  siteId: string; packs: PackSummary[]; owner: boolean; onChanged: () => void;
+function PacksTab({ siteId, packs, owner, manage, onChanged }: {
+  siteId: string; packs: PackSummary[]; owner: boolean; manage: boolean; onChanged: () => void;
 }) {
   const [onHere, setOnHere] = useState<Record<string, boolean>>({});
   const [review, setReview] = useState<PackReview | null>(null);
@@ -231,7 +232,7 @@ function PacksTab({ siteId, packs, owner, onChanged }: {
               </div>
               <div class="pack__side">
                 <label class="check">
-                  <input type="checkbox" checked={onHere[p.id] ?? true} disabled={!owner} onChange={(e) => void toggle(p.id, e.currentTarget.checked)} />
+                  <input type="checkbox" checked={onHere[p.id] ?? true} disabled={!manage} onChange={(e) => void toggle(p.id, e.currentTarget.checked)} />
                   <span>On for this site</span>
                 </label>
                 {owner && <button type="button" class="btn btn--small" onClick={() => void remove(p)}>Remove</button>}

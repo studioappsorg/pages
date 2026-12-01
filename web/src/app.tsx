@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
-import { AppBar } from './nav';
+import { AppBar, NAV } from './nav';
+import { can, useCurrentSite } from './site';
 import { match, navigate, usePath } from './router';
 import { Collections } from './pages/Collections';
 import { Editor } from './pages/Editor';
@@ -12,9 +13,27 @@ import { Messages } from './pages/Messages';
 
 export function App() {
   const path = usePath();
+  const { sites, role } = useCurrentSite();
+  const allowed = can(role);
   useEffect(() => {
-    if (path === '/' || path === '') navigate('/pages', { replace: true });
-  }, [path]);
+    // Authors write posts: their screens are Collections and Media (0.20).
+    const home = role === 'author' ? '/collections' : '/pages';
+    if (path === '/' || path === '') navigate(home, { replace: true });
+    else if (role) {
+      const opens = (href: string) => path === href || path.startsWith(`${href}/`);
+      const blocked = NAV.some((n) => opens(n.href) && !allowed[n.needs]) || (opens('/builder') && !allowed.manage);
+      if (blocked) navigate(home, { replace: true });
+    }
+  }, [path, role]);
+
+  if (sites && sites.length === 0) {
+    return (
+      <div class="shell">
+        <AppBar />
+        <Soon title="No sites yet" text="You haven't been given a site to work on. Ask an owner or the site's manager to add you." />
+      </div>
+    );
+  }
 
   let screen;
   const page = match('/pages/:site/:page', path);
