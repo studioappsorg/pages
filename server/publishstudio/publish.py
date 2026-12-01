@@ -35,6 +35,7 @@ from .render.components import Library
 from .render.fields import safe_url
 from .render.items import CollectionData, rss, visible
 from .render.page import PageData, PublishInfo, SectionData, SiteData, render_page
+from .render.posts import archive_base, archive_pages, index_json
 from .render.scripts import ps_file, ps_files
 from .sites import assets_dir, load_sections, load_site, media_dir, site_db
 from .templates import site_library
@@ -248,6 +249,16 @@ def build(settings: Settings, site_id: str, core: Library) -> Report:
         if not page.seo.get("noindex"):
             addresses.append((page.slug, None))
 
+    # Category and tag pages: a blog page showing only those posts.
+    for path, page, archive in archive_pages(site):
+        writer.text(
+            _page_file(path),
+            render_page(site, page, sections_of(page.id), library, publish=info(path), archive=archive),
+        )
+        report.pages += 1
+        if not page.seo.get("noindex"):
+            addresses.append((path, None))
+
     for collection in site.collections:
         item_page = next((p for p in site.pages if p.id == collection.item_page), None)
         if item_page is None:
@@ -260,6 +271,11 @@ def build(settings: Settings, site_id: str, core: Library) -> Report:
             report.items += 1
             addresses.append((path, item.published_at))
             _download_stub(writer, collection, item)
+        # Every post's short fields, for lists that page in the browser (posts.js).
+        writer.text(
+            f"_ps/posts/{collection.id}.json",
+            index_json(collection, site.media, archive_base(site.pages, collection.id)),
+        )
         if collection.feed and origin:
             name = str(site.globals.get("siteName") or site.name)
             feed = rss(

@@ -115,6 +115,8 @@ class PageChanges(BaseModel):
     slug: str | None = Field(default=None, max_length=200)
     status: str | None = None
     seo: dict[str, Any] | None = None
+    blog: dict[str, Any] | None = None
+    """Blog page settings: {"collection", "category", "tag", "archives"} ({} for an ordinary page)."""
 
 
 class Order(BaseModel):
@@ -161,7 +163,7 @@ def order_pages(site_id: str, body: Order, cfg: Cfg) -> None:
 def get_page(site_id: str, page_id: str, cfg: Cfg) -> dict[str, Any]:
     with sites.site_db(cfg, site_id) as conn:
         page = conn.execute(
-            "SELECT id, slug, title, seo, status, updated_at, is_item_template, design IS NOT NULL AS visual"
+            "SELECT id, slug, title, seo, status, updated_at, is_item_template, blog, design IS NOT NULL AS visual"
             " FROM pages WHERE id = ?",
             (page_id,),
         ).fetchone()
@@ -177,6 +179,7 @@ def get_page(site_id: str, page_id: str, cfg: Cfg) -> dict[str, Any]:
         "title": page["title"],
         "status": page["status"],
         "seo": json.loads(page["seo"] or "{}"),
+        "blog": json.loads(page["blog"] or "{}"),
         "updated_at": page["updated_at"],
         "visual": bool(page["visual"]),
         "is_item_template": bool(page["is_item_template"]),

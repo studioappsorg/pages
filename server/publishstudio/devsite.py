@@ -7,6 +7,7 @@ press of play in VS Code is all you need.
 
 from __future__ import annotations
 
+import re
 from typing import Annotated
 
 import anyio
@@ -22,6 +23,7 @@ from .config import Settings
 from .render.components import Library
 from .render.items import rss
 from .render.page import render_page, url_resolver
+from .render.posts import archive_base, index_json
 from .render.scripts import ps_file
 
 # Sites may hold drafts, so in development they need a signed-in person too.
@@ -84,6 +86,14 @@ def ps_asset(site_id: str, path: str, cfg: Cfg, lib: Lib) -> Response:
             site_lib = templates.site_library(conn, lib)
     except (sites.NotFound, ValueError) as exc:
         raise HTTPException(404) from exc
+    if m := re.fullmatch(r"posts/([A-Za-z0-9_-]{1,80})\.json", path):
+        # The posts index, as publishing writes it (lists that page in the browser).
+        data = sites.load_site(cfg, site_id)
+        collection = data.collection(m.group(1))
+        if collection is None:
+            raise HTTPException(404)
+        body = index_json(collection, data.media, archive_base(data.pages, collection.id, drafts=True))
+        return Response(body, media_type="application/json", headers={"Cache-Control": "no-cache"})
     found = ps_file(path, site_lib)
     if found is None:
         raise HTTPException(404)
@@ -129,6 +139,9 @@ def page(site_id: str, cfg: Cfg, lib: Lib, request: Request, path: str = "") -> 
         return Response(xml, media_type="application/rss+xml")
     with sites.site_db(cfg, site_id) as conn:
         site_lib = templates.site_library(conn, lib)
-    item = extra[1] if extra else None
-    html = render_page(data, found, sites.load_sections(cfg, site_id, found.id), site_lib, base=base, item=item)
+    item = extra[1] if kind == "item" else None
+    archive = extra if kind == "archive" else None
+    html = render_page(
+        data, found, sites.load_sections(cfg, site_id, found.id), site_lib, base=base, item=item, archive=archive
+    )
     return HTMLResponse(html, headers={"Content-Security-Policy": page_csp(data), "Cache-Control": "no-store"})

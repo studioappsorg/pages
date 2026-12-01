@@ -596,6 +596,7 @@ Each iteration ends with passing tests, a tagged release, a zip and a short chan
 | 0.14 | Library screen; section packs (new types and layouts) with review, script approval and the brand rule, on or off per site, updates; export a type or layout as a pack |
 | 0.15 | Connections to APIs (encrypted keys, allowed paths, cache, limits); `ps.api` and `ps.fetch`; From an API section filled at publish, refreshed hourly or daily; ephemeris stand-in and Sky today example |
 | 0.16 | Section builder: GrapesJS for one section, brand values only, content linked to fields (text, pictures, links, repeat, show/hide), elements, light and dark side by side; Your sections pack; new section types |
+| 0.17 | Blogs: blog pages (collection, category or tag), category and tag pages, the Posts section (cards, alternating, featured, list) with page links drawn in the browser from a posts index, author field |
 | 1.0 | astrologystudio.online live; 3 starter templates; docs (template format, component reference, user guide) |
 
 ---

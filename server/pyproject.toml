@@ -1,6 +1,6 @@
 [project]
 name = "publishstudio"
-version = "0.16.0"
+version = "0.17.0"
 description = "Simple, elegant websites from templates and sections"
 readme = "README.md"
 license = "MIT"
@@ -33,7 +33,7 @@ build-backend = "setuptools.build_meta"
 include = ["publishstudio*"]
 
 [tool.setuptools.package-data]
-publishstudio = ["migrations/*.sql", "migrations_main/*.sql", "render/base.css", "render/icons.json", "render/ICONS-LICENSE.txt"]
+publishstudio = ["migrations/*.sql", "migrations_main/*.sql", "render/base.css", "render/posts.js", "render/icons.json", "render/ICONS-LICENSE.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

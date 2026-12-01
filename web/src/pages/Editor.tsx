@@ -253,12 +253,13 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
 
   // ------------------------------------------------------------------ pages
 
-  const savePage = async (changes: Partial<Pick<PageDetail, 'title' | 'slug' | 'status' | 'seo'>>) => {
+  const savePage = async (changes: Partial<Pick<PageDetail, 'title' | 'slug' | 'status' | 'seo' | 'blog'>>) => {
     if (!siteId || !page) return;
     setPageError(null);
     try {
       const updated = await api.updatePage(siteId, page.id, changes);
-      setPage((p) => p && { ...p, title: updated.title, slug: updated.slug, status: updated.status, seo: updated.seo });
+      setPage((p) => p && { ...p, title: updated.title, slug: updated.slug, status: updated.status, seo: updated.seo, blog: updated.blog });
+      if ('blog' in changes) setReloadKey((k) => k + 1);
       refreshPages();
     } catch (e) {
       setPageError(describe(e));
@@ -459,7 +460,7 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
             <Notice tone="error">This section uses {current.component}, which isn't installed. You can delete it or leave it.</Notice>
           )}
           {!current && page && (
-            <PageSettings page={page} isOnlyPage={(pages?.length ?? 0) <= 1} error={pageError}
+            <PageSettings page={page} isOnlyPage={(pages?.length ?? 0) <= 1} error={pageError} collections={collections}
                           onSave={(c) => void savePage(c)} onDuplicate={() => void duplicatePage()}
                           onDesign={page.is_item_template ? undefined : () => setDesigning(true)}
                           onDelete={() => void deletePage()} />

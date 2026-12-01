@@ -194,6 +194,7 @@ def _page(row: sqlite3.Row) -> PageData:
         seo=json.loads(row["seo"] or "{}"),
         item_template=bool(row["is_item_template"]),
         status=row["status"],
+        blog=json.loads(row["blog"] or "{}") if "blog" in row.keys() else {},  # noqa: SIM118 (a Row: `in` checks values)
     )
 
 
@@ -230,7 +231,7 @@ def load_site(settings: Settings, site_id: str) -> SiteData:
     with site_db(settings, site_id) as conn:
         site = conn.execute("SELECT name, theme, globals, settings FROM site").fetchone()
         pages = conn.execute(
-            "SELECT id, slug, title, seo, is_item_template, status FROM pages ORDER BY sort, title"
+            "SELECT id, slug, title, seo, is_item_template, status, blog FROM pages ORDER BY sort, title"
         ).fetchall()
         library = media_lookup(conn)
         collections = load_collections(conn)
@@ -299,8 +300,9 @@ def page_by_slug(site: SiteData, slug: str) -> PageData:
 
 
 def find_address(site: SiteData, path: str, include_drafts: bool) -> tuple[str, Any, Any]:
-    """What lives at an address: ("page", page, None), ("item", item page, (collection, item)) or
-    ("feed", collection, None). Raises NotFound."""
+    """What lives at an address: ("page", page, None), ("item", item page, (collection, item)),
+    ("feed", collection, None) or ("archive", blog page, archive) for a category or tag page.
+    Raises NotFound."""
     wanted = "/" + path.strip("/") if path.strip("/") else "/"
     try:
         return "page", page_by_slug(site, wanted), None
@@ -317,6 +319,11 @@ def find_address(site: SiteData, path: str, include_drafts: bool) -> tuple[str, 
             item = next((i for i in pool if i.slug == slug), None)
             if item is not None:
                 return "item", page_by_id(site, collection.item_page), (collection, item)
+    from .render.posts import archive_pages
+
+    for path, page, archive in archive_pages(site, drafts=include_drafts):
+        if path == wanted:
+            return "archive", page, archive
     raise NotFound(wanted)
 
 

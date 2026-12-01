@@ -22,6 +22,7 @@ import json
 import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from importlib import resources
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -131,6 +132,9 @@ RUNNER = """/* PublishStudio: runs each section's script once its libraries have
 
 START = "PS.start();\n"
 
+POSTS = resources.files("publishstudio.render").joinpath("posts.js").read_text(encoding="utf-8")
+"""Lists of posts that page in the browser (posts.py)."""
+
 # Sections gently appear as they scroll into view (Brand → Visitors), with Motion. Content already
 # on screen is left alone; nothing is hidden without JavaScript or with reduced motion.
 REVEAL = """/* PublishStudio: sections appear as they scroll into view (Motion). */
@@ -169,10 +173,11 @@ class PageScripts:
     libraries: tuple[ScriptLibrary, ...]
     sections: tuple[str, ...]  # script keys
     reveal: bool
+    posts: bool = False  # lists of posts that page in the browser (posts.js)
 
     @property
     def empty(self) -> bool:
-        return not self.libraries and not self.sections and not self.reveal
+        return not self.libraries and not self.sections and not self.reveal and not self.posts
 
     def head(self, resolve: Any) -> list[str]:
         return [
@@ -190,11 +195,14 @@ class PageScripts:
         tags.append(f'<script src="{resolve("/_ps/start.js")}"></script>')
         if self.reveal:
             tags.append(f'<script src="{resolve("/_ps/reveal.js")}"></script>')
+        if self.posts:
+            tags.append(f'<script src="{resolve("/_ps/posts.js")}"></script>')
         return tags
 
 
 def page_scripts(markup: Iterable[str], library: Library, *, reveal: bool = False) -> PageScripts:
     """The libraries and section scripts a page's HTML needs (found by its `data-ps-script` marks)."""
+    markup = list(markup)
     keys: list[str] = []
     for part in markup:
         for key in _MARK.findall(part):
@@ -212,7 +220,8 @@ def page_scripts(markup: Iterable[str], library: Library, *, reveal: bool = Fals
     if reveal and "motion" not in wanted:
         wanted.append("motion")
     libs = tuple(library.libraries[r] for r in wanted if r in library.libraries)
-    return PageScripts(libs, tuple(sections), reveal)
+    posts = any('data-ps-paging="{' in part for part in markup)
+    return PageScripts(libs, tuple(sections), reveal, posts)
 
 
 def _variation(library: Library, key: str) -> Any:
@@ -232,6 +241,8 @@ def ps_file(path: str, library: Library) -> tuple[bytes, str] | None:
         return START.encode(), "text/javascript"
     if path == "reveal.js":
         return REVEAL.encode(), "text/javascript"
+    if path == "posts.js":
+        return POSTS.encode(), "text/javascript"
     if path.startswith("sections/") and path.endswith(".js"):
         for component in library.all():
             for v in component.variations:
@@ -256,7 +267,9 @@ def ps_file(path: str, library: Library) -> tuple[bytes, str] | None:
 
 def ps_files(html: str) -> list[str]:
     """The `_ps/…` files a rendered page refers to (for publishing them next to it)."""
-    return sorted(set(re.findall(r'_ps/((?:lib|sections)/[A-Za-z0-9._/\-]+|ps\.js|start\.js|reveal\.js)"', html)))
+    return sorted(
+        set(re.findall(r'_ps/((?:lib|sections)/[A-Za-z0-9._/\-]+|ps\.js|start\.js|reveal\.js|posts\.js)"', html))
+    )
 
 
 def library_summaries(libraries: Mapping[str, ScriptLibrary]) -> list[dict[str, Any]]:

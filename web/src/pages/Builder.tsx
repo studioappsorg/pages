@@ -93,13 +93,32 @@ function scopeOf(model: GComponent | null | undefined): Scope {
 
 interface Option { path: string; label: string; field: Field }
 
+/** What each post in a collection offers a layout (a Posts or Collection list section). */
+const POST_FIELDS: Field[] = [
+  { key: 'title', type: 'text', label: 'Title' },
+  { key: 'summary', type: 'text', label: 'Preview text', multiline: true },
+  { key: 'cover', type: 'image', label: 'Image' },
+  { key: 'date', type: 'text', label: 'Date' },
+  { key: 'author', type: 'text', label: 'Author' },
+  { key: 'category', type: 'text', label: 'Category' },
+  { key: 'url', type: 'link', label: 'Link to the post' },
+  { key: 'categoryUrl', type: 'link', label: 'Link to its category' },
+];
+
+/** A list field's item fields: its own, or a post's for a collection. */
+function itemFields(f: Field | undefined): Field[] {
+  if (!f) return [];
+  return f.type === 'collection' ? POST_FIELDS : f.fields ?? [];
+}
+const isList = (f: Field) => f.type === 'list' || f.type === 'collection';
+
 function optionsIn(fields: Field[], scope: Scope, want: (f: Field) => boolean): Option[] {
   const out: Option[] = [];
   let level: Field[] = fields;
   const levels: { fields: Field[]; name: string }[] = [{ fields, name: '' }];
   for (const key of scope.lists) {
-    const list = level.find((f) => f.key === key && f.type === 'list');
-    level = list?.fields ?? [];
+    const list = level.find((f) => f.key === key && isList(f));
+    level = itemFields(list);
     levels.push({ fields: level, name: list?.label ?? key });
   }
   const seen = new Set<string>();
@@ -442,6 +461,26 @@ function BuilderCanvas({ siteId, opened, newType }: { siteId: string; opened: Bu
       if (f.type === 'link') return { tagName: 'a', attributes: { 'data-psb-a-href': f.key, href: '#' }, components: escapeHtml(f.label ?? 'Link') };
       if (f.type === 'icon') return { tagName: 'ps-element', attributes: { name: 'icon', value: f.key } };
       if (f.type === 'list' && kindOf(f) === 'buttons') return { tagName: 'ps-element', attributes: { name: 'buttons', value: f.key } };
+      if (f.type === 'collection') {
+        // A list of posts: each post's image, date and author, title, preview and Read more, with
+        // paging handled for it (the page links are an element of their own).
+        const inner = { lists: [...scope.lists, f.key] };
+        const post = POST_FIELDS.filter((x) => ['cover', 'date', 'author', 'title', 'summary'].includes(x.key))
+          .map((x) => fieldBlock(x, inner)).filter(Boolean) as Def[];
+        const title = post.find((d) => (d.attributes as Record<string, string>)['data-psb-text'] === 'title');
+        if (title) Object.assign(title, { tagName: 'h3', components: [{ tagName: 'a', attributes: { href: '#', 'data-psb-a-href': 'url', 'data-psb-text': 'title' }, editable: false, droppable: false, components: escapeHtml(String(sample(v, inner, 'title') ?? 'Title')) }], attributes: {} });
+        if (fields.some((x) => x.key === 'readMore')) {
+          post.push({ tagName: 'a', attributes: { class: 'ps-btn ps-btn--secondary', href: '#', 'data-psb-a-href': 'url', 'data-psb-text': 'readMore', 'data-psb-if': 'readMore' },
+                      editable: false, droppable: false, components: 'Read more' });
+        }
+        const list: Def = {
+          tagName: 'div', attributes: { 'data-page': '1', 'data-psb-t-data-ps-paging': `{{${f.key}Paging}}` },
+          style: { display: 'grid', 'grid-template-columns': 'repeat(auto-fill, minmax(16rem, 1fr))', gap: 'var(--ps-space-m)' },
+          components: [{ tagName: 'article', attributes: { 'data-psb-each': f.key }, style: { display: 'grid', gap: 'var(--ps-space-xs)', 'align-content': 'start' }, components: post }],
+        };
+        const pager = fields.some((x) => x.key === 'pager') ? [{ tagName: 'ps-element', attributes: { name: 'pager', value: 'pager' } }] : [];
+        return { tagName: 'div', components: [list, ...pager] };
+      }
       if (f.type === 'list') {
         const inner = (f.fields ?? []).map((x) => fieldBlock(x, { lists: [...scope.lists, f.key] })).filter(Boolean);
         return {
@@ -465,6 +504,7 @@ function BuilderCanvas({ siteId, opened, newType }: { siteId: string; opened: Bu
       ['logo', 'Logo', '<ps-element name="logo"></ps-element>'],
       ['menu', 'Menu', '<ps-element name="menu"></ps-element>'],
       ['mode', 'Light/dark switch', '<ps-element name="mode"></ps-element>'],
+      ...(fields.some((f) => f.key === 'pager') ? [['pager', 'Page links', '<ps-element name="pager" value="pager"></ps-element>'] as [string, string, string]] : []),
       ['icon', 'Icon', `<ps-element name="icon" literal="star"></ps-element>`],
     ];
     for (const [id, label, content] of elements) editor.Blocks.add(`el-${id}`, { label: `<span class="vb-label">${label}</span>`, category: 'Elements', content });
@@ -552,7 +592,7 @@ function BuilderCanvas({ siteId, opened, newType }: { siteId: string; opened: Bu
   const s = selected;
   const textOptions = s ? optionsIn(fields, s.scope, (f) => TEXT_TYPES.has(f.type)) : [];
   const anyOptions = s ? optionsIn(fields, s.scope, () => true) : [];
-  const listOptions = s ? optionsIn(fields, { lists: s.scope.lists }, (f) => f.type === 'list') : [];
+  const listOptions = s ? optionsIn(fields, { lists: s.scope.lists }, isList) : [];
   const fixedAttrs = s ? Object.entries(s.attrs).filter(([k]) => k.startsWith('data-psb-t-')) : [];
   const stateLabel = saving ? 'Saving…' : dirty ? 'Not saved yet' : layoutId ? 'Saved' : 'New';
 

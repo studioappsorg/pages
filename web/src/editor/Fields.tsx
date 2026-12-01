@@ -165,9 +165,10 @@ function FieldInput({ field, value, onValue, ctx }: {
         <label class="field" for={id}>
           <span>{label}</span>
           <select id={id} value={text} onChange={(e) => onValue(e.currentTarget.value)}>
-            <option value="">{ctx.collections?.length ? 'Choose a collection…' : 'No collections yet'}</option>
+            <option value="">{!ctx.collections?.length ? 'No collections yet' : field.key === 'posts' ? "The blog page's posts" : 'Choose a collection…'}</option>
             {(ctx.collections ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
+          {field.help && <small class="hint">{field.help}</small>}
         </label>
       );
     case 'link':

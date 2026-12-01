@@ -29,6 +29,7 @@ from ..packs import PackProblem
 from ..render import placeholders as ph
 from ..render.components import Component, ComponentError, Library, parse_component, sample_values, variation_defaults
 from ..render.fields import FieldError, check_fields, prepare
+from ..render.items import list_values
 from ..render.page import SectionData, page_context, render_page, url_resolver
 from ..render.safety import check_css, clean_component_html
 from .deps import library, settings
@@ -68,7 +69,30 @@ def _values(cfg: Settings, site_id: str, component: Component, variant: str | No
     data = sites.load_site(cfg, site_id)
     shared, _ = page_context(data, data.pages[0], resolve)
     context = {k: v for k, v in shared.items() if not k.startswith("_")}
-    return {**context, **prepare(fields, raw, resolve)}
+    values = {**context, **prepare(fields, raw, resolve)}
+    for f in fields:
+        if f["type"] == "collection":
+            # Posts to show while designing: the site's newest, or stand-ins.
+            values[f["key"]] = _sample_posts(data, resolve)
+            if any(x["key"] == "perPage" for x in fields):
+                values["pager"] = {"mode": "numbers", "pages": 4}
+    return values
+
+
+def _sample_posts(data: Any, resolve: Any) -> list[dict[str, Any]]:
+    for collection in data.collections:
+        items = list_values(collection, {"limit": 3}, resolve, data.media)
+        if items:
+            return [
+                {k: (str(v) if isinstance(v, ph.Markup) else v) for k, v in i.items() if not k.startswith("_")}
+                for i in items
+            ]
+    return [
+        {"title": f"A post's title, {n}", "summary": "A sentence or two from the post, to draw readers in.",
+         "date": f"{n} December 2026", "dateISO": f"2026-12-0{n}", "author": "Author", "category": "Category",
+         "url": "#", "categoryUrl": "#", "cover": ""}
+        for n in (1, 2, 3)
+    ]  # fmt: skip
 
 
 def split_css(css: str) -> tuple[str, str]:
@@ -280,6 +304,9 @@ def preview(site_id: str, body: DraftBody, cfg: Cfg, lib: Lib) -> dict[str, Any]
     data = sites.load_site(cfg, site_id)
     page = data.pages[0]
     values = variation_defaults(draft, None, sample_values(draft, _image(cfg, site_id)))
+    for f in draft.fields:
+        if f["type"] == "collection" and not values.get(f["key"]) and data.collections:
+            values[f["key"]] = data.collections[0].id  # posts to show: the site's first collection
     drawn = render_page(
         data, page, [SectionData("draft", draft.id, values, None)], site_lib.with_extra([draft]),
         base=f"{cfg.base_path}/site/{site_id}",

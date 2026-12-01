@@ -41,6 +41,7 @@ PRESETS: dict[str, dict[str, Any]] = {
         "fields": [
             {"key": "title", "type": "text", "label": "Title"},
             {"key": "summary", "type": "text", "label": "Summary", "multiline": True},
+            {"key": "author", "type": "text", "label": "Author"},
             {"key": "cover", "type": "image", "label": "Cover image"},
             {"key": "coverAlt", "type": "text", "label": "Cover description"},
             {"key": "video", "type": "video", "label": "Cover video (optional)"},
@@ -190,11 +191,20 @@ def create(
         frame_top = [(r["component_id"], json.loads(r["values"]), r["variant"]) for r in header]
         frame_bottom = [(r["component_id"], json.loads(r["values"]), r["variant"]) for r in footer]
         index_id = _page(conn, path, name, False)
-        listing = "core/download-list" if preset == "guides" else "core/collection-list"
+        if preset == "blog":
+            # A blog page (0.17): its Posts section shows the blog's posts, nine at a time, and
+            # there's a page for each category and tag.
+            listing: tuple[str, dict[str, Any], str | None] = ("core/post-list", {"heading": "", "perPage": 9}, None)
+            blog = {"collection": collection_id, "category": "", "tag": "", "archives": True}
+            conn.execute("UPDATE pages SET blog = ? WHERE id = ?", (json.dumps(blog), index_id))
+        elif preset == "guides":
+            listing = ("core/download-list", {"collection": collection_id}, None)
+        else:
+            listing = ("core/collection-list", {"collection": collection_id}, layout)
         _add_sections(conn, index_id, [
             *frame_top,
             ("core/page-header", {"heading": name}, None),
-            (listing, {"collection": collection_id}, None if listing == "core/download-list" else layout),
+            listing,
             *frame_bottom,
         ])  # fmt: skip
         item_page = _page(conn, f"{path}/item-template", f"{name}: each item", True)

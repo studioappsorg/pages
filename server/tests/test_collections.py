@@ -35,9 +35,11 @@ def test_blog_preset_makes_pages(client: TestClient, site_id: str) -> None:
     assert "/blog" in pages and pages["/blog/item-template"]["is_item_template"] is True
     index = client.get(f"/api/v1/sites/{site_id}/pages/{blog['indexPage']}").json()
     assert [s["component"] for s in index["sections"]] == [
-        "core/nav", "core/page-header", "core/collection-list", "core/footer"
+        "core/nav", "core/page-header", "core/post-list", "core/footer"
     ]  # fmt: skip
-    assert index["sections"][2]["variant"] == "grid"
+    # A blog page: its Posts section shows the blog's posts, and it makes category and tag pages.
+    assert index["blog"] == {"collection": blog["id"], "category": "", "tag": "", "archives": True}
+    assert index["sections"][2]["values"] == {"heading": "", "perPage": 9}
     assert client.post(f"/api/v1/sites/{site_id}/collections", json={"preset": "blog"}).status_code == 409
     other = client.post(
         f"/api/v1/sites/{site_id}/collections", json={"preset": "blog", "name": "News", "path": "/news"}
@@ -61,7 +63,9 @@ def test_items_drafts_dates_and_listing(client: TestClient, site_id: str) -> Non
     assert "Hello, world!" in html and "A draft" not in html and "Coming soon" not in html
     assert html.index('href="/site/' + site_id + '/blog/hello-world-2"') < html.index('/blog/hello-world"')
     assert '<time datetime="2026-01-02">2 January 2026</time>' in html
-    assert html.count("<span>launch</span>") == 1  # tags trimmed and de-duplicated
+    posts = client.get(f"/site/{site_id}/_ps/posts/{col}.json").json()["posts"]
+    first_post = next(p for p in posts if p["slug"] == "hello-world")
+    assert [t["name"] for t in first_post["tags"]] == ["launch", "news"]  # trimmed and de-duplicated
 
     page = client.get(f"/site/{site_id}/blog/hello-world").text
     assert "<title>Hello, world! · Lumen</title>" in page and "<strong>Hi</strong> there" in page

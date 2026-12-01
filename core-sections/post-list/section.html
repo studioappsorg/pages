@@ -1,0 +1,18 @@
+<section class="pl">
+  <div class="ps-container">
+    {{#if heading}}<header class="pl__head"><h2>{{heading}}</h2>{{#if intro}}<p class="ps-lead">{{intro}}</p>{{/if}}</header>{{/if}}
+    {{#if posts}}
+    <div class="pl__items" data-cols="{{columns}}" data-page="1" data-ps-paging="{{postsPaging}}">{{#each posts}}<article class="pl__post">
+      {{#if cover}}<a class="pl__cover" href="{{url}}" tabindex="-1" aria-hidden="true"><img src="{{cover}}" alt="" loading="lazy"></a>{{/if}}
+      <div class="pl__body">
+        <p class="pl__meta">{{#if date}}<time datetime="{{dateISO}}">{{date}}</time>{{/if}}{{#if author}}<span class="pl__author">{{author}}</span>{{/if}}{{#if category}}{{#if categoryUrl}}<a class="pl__cat" href="{{categoryUrl}}">{{category}}</a>{{else}}<span class="pl__cat">{{category}}</span>{{/if}}{{/if}}</p>
+        {{#if heading}}<h3 class="pl__title"><a href="{{url}}">{{title}}</a></h3>{{else}}<h2 class="pl__title"><a href="{{url}}">{{title}}</a></h2>{{/if}}
+        {{#if summary}}<p class="pl__summary">{{summary}}</p>{{/if}}
+        {{#if readMore}}<p class="pl__more"><a class="ps-btn ps-btn--secondary" href="{{url}}">{{readMore}}<span class="ps-visually-hidden">: {{title}}</span></a></p>{{/if}}
+      </div>
+    </article>{{/each}}</div>
+    {{> pager pager}}
+    {{else}}<p class="ps-muted">No posts here yet.</p>{{/if}}
+    {{#if moreLink}}{{#if moreLabel}}<p class="pl__all"><a class="ps-btn ps-btn--primary" href="{{moreLink}}">{{moreLabel}}</a></p>{{/if}}{{/if}}
+  </div>
+</section>

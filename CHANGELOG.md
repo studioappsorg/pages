@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.17.0 — 1 December 2026
+
+Blogs: blog pages, the Posts section, and paging in the browser (`docs/blog.md`).
+
+- **Blog pages:** Page settings → Blog chooses the collection a page shows, and optionally one
+  category or tag. Posts sections on it show those posts unless they choose their own. New blogs come
+  set up this way.
+- **Category and tag pages:** a blog page can make a page for each category and tag
+  (`/blog/category/dials/`). They're published, in the sitemap, and linked from each post's category
+  and tags.
+- **Posts section:**
+  - Each post shows its image, title, date, author, preview text and a Read more button.
+  - Settings: posts at a time; page links (numbered, previous and next, or none); filters of its own;
+    an optional button below the list.
+  - Four layouts: Cards (2, 3 or 4 across), Alternating (image left, then right), Featured first, and
+    List.
+- **Several lists on one page,** each paging on its own:
+  - Page 1 is ordinary HTML.
+  - The other pages are drawn in the browser from a posts index loaded once per visit
+    (`_ps/posts/<collection>.json`, kept in sessionStorage with a version), using the list's own design.
+  - The address keeps each list's page (`?all-posts=2`), so the back button and shared links work.
+  - "Page 2 of 4" is announced, and focus moves to the first post.
+- **Posts have an Author field** (new blogs).
+- **Section builder:** Posts lists offer each post's fields, with paging, and a *Page links* element.
+- 253 tests. A Node test checks that the browser's renderer draws every layout exactly like the server.
+
 ## 0.16.0 — 1 December 2026
 
 The section builder: lay out a section visually in your brand and keep it in your library

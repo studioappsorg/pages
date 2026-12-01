@@ -51,7 +51,7 @@ _BLOCKS = ("if", "unless", "each")
 # follow the brand. `{{> name}}` renders one with the current values; `{{> name field}}` gives it a
 # value (as `this`); `{{> icon 'check'}}` gives it a fixed word. The set is fixed: an element is
 # either placeholder HTML (rendered like a section's) or a function the app provides.
-ELEMENTS = ("buttons", "logo", "menu", "mode", "icon")
+ELEMENTS = ("buttons", "logo", "menu", "mode", "icon", "pager")
 _ELEMENT = re.compile(r"^>\s*([a-z]+)(?:\s+(?:'([a-z0-9-]{1,40})'|([^\s']+)))?$")
 _registry: dict[str, str | Callable[[Any], str]] = {}
 
@@ -162,6 +162,41 @@ def parse(source: str) -> tuple[_Node, ...]:
         block, opened, _ = stack[-1]
         raise TemplateError(f"{{{{#{block.kind} {block.path}}}}} is never closed", source, opened)
     return tuple(root)
+
+
+def source(nodes: Sequence[_Node]) -> str:
+    """Parsed nodes written back as placeholder source (the inverse of `parse`)."""
+    out: list[str] = []
+    for node in nodes:
+        if isinstance(node, _Text):
+            out.append(node.text)
+        elif isinstance(node, _Value):
+            out.append("{{" + node.path + "}}")
+        elif isinstance(node, _Element):
+            arg = f" '{node.literal}'" if node.literal is not None else f" {node.path}" if node.path else ""
+            out.append("{{> " + node.name + arg + "}}")
+        else:
+            out.append("{{#" + node.kind + " " + node.path + "}}" + source(node.body))
+            if node.otherwise:
+                out.append("{{else}}" + source(node.otherwise))
+            out.append("{{/" + node.kind + "}}")
+    return "".join(out)
+
+
+def each_body(template: str, path: str) -> str | None:
+    """The source repeated by the first `{{#each path}}` in a template (None if there isn't one)."""
+
+    def find(nodes: Sequence[_Node]) -> str | None:
+        for node in nodes:
+            if isinstance(node, _Block):
+                if node.kind == "each" and node.path == path:
+                    return source(node.body)
+                found = find(node.body) or find(node.otherwise)
+                if found is not None:
+                    return found
+        return None
+
+    return find(parse(template))
 
 
 def validate(source: str) -> None:

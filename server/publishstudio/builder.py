@@ -453,8 +453,12 @@ class Contract:
         for depth in range(len(lists), -1, -1):
             if any(f["key"] == first for f in self.scope_fields(lists[:depth])):
                 return True
-        # Fields made from others by the renderer (a collection's items, an API's error).
-        return any(first.startswith(f["key"]) for f in self.fields if f["type"] in ("collection", "api"))
+        # Fields made from others by the renderer (a collection's items and paging, an API's error,
+        # the name of a category or tag page).
+        derived = [f for f in self.fields if f["type"] in ("collection", "api")]
+        if first == "archiveName" and any(f["type"] == "collection" for f in derived):
+            return True
+        return any(first.startswith(f["key"]) for f in derived)
 
 
 _PATH_OK = re.compile(r"^(?:@(?:index|number|first|last)|this|[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)$")

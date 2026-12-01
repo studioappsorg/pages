@@ -68,8 +68,70 @@ def icon(value: Any) -> str:
     return html.escape(name[:4])
 
 
+def page_numbers(page: int, pages: int) -> list[int]:
+    """The page links to show: the first, the last and the ones around the current page; 0 marks a
+    gap ("…"). The browser's paging script (posts.js) makes the same list."""
+    keep = sorted({1, pages, page - 1, page, page + 1} & set(range(1, pages + 1)))
+    out: list[int] = []
+    for n in keep:
+        if out and n - out[-1] == 2:
+            out.append(n - 1)  # a gap of one page shows the page itself
+        elif out and n - out[-1] > 2:
+            out.append(0)
+        out.append(n)
+    return out
+
+
+def pager_links(page: int, pages: int, mode: str, param: str = "page") -> str:
+    # The browser's script names the parameter after the list's heading (?all-posts=2) and redraws
+    # these with it; without the script the first page is what's shown.
+    """The links inside a pager: Previous, the page numbers (unless "prev-next"), Next."""
+
+    def href(n: int) -> str:
+        return "?" if n == 1 else f"?{param}={n}"
+
+    def step(n: int, label: str, rel: str, ok: bool) -> str:
+        if not ok:
+            return f'<span class="ps-pager__step" aria-disabled="true">{label}</span>'
+        return f'<a class="ps-pager__step" href="{href(n)}" data-page="{n}" rel="{rel}">{label}</a>'
+
+    parts = [step(page - 1, "← Previous", "prev", page > 1)]
+    if mode != "prev-next":
+        for n in page_numbers(page, pages):
+            if n == 0:
+                parts.append('<span class="ps-pager__gap" aria-hidden="true">…</span>')
+            elif n == page:
+                parts.append(f'<span class="ps-pager__num" aria-current="page">{n}</span>')
+            else:
+                parts.append(f'<a class="ps-pager__num" href="{href(n)}" data-page="{n}" aria-label="Page {n}">{n}</a>')
+    parts.append(step(page + 1, "Next →", "next", page < pages))
+    return "".join(parts)
+
+
+def pager(value: Any) -> str:
+    """Page links for a list of posts: `{"mode": "numbers" | "prev-next", "pages": 4}` (the renderer
+    makes the value). The first page is in the HTML; the browser draws the others (posts.js)."""
+    if not isinstance(value, dict):
+        return ""
+    try:
+        pages = int(value.get("pages") or 0)
+    except (TypeError, ValueError):
+        return ""
+    mode = "prev-next" if value.get("mode") == "prev-next" else "numbers"
+    if pages < 2:
+        return ""
+    label = str(value.get("label") or "").strip()
+    name = html.escape(f"Pages of {label}" if label else "Pages", quote=True)
+    return Markup(
+        f'<nav class="ps-pager" aria-label="{name}" data-ps-pager><div class="ps-pager__links">'
+        f"{pager_links(1, pages, mode)}</div>"
+        '<p class="ps-visually-hidden" aria-live="polite" data-ps-status></p></nav>'
+    )
+
+
 register_element("buttons", BUTTONS)
 register_element("logo", LOGO)
 register_element("menu", MENU)
 register_element("mode", MODE)
 register_element("icon", icon)
+register_element("pager", pager)

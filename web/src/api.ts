@@ -107,11 +107,15 @@ export interface PageDetail {
   title: string;
   status: 'draft' | 'published';
   seo: { description?: string; noindex?: boolean };
+  /** A blog page shows a collection's posts ({} for an ordinary page). */
+  blog: BlogSettings;
   updated_at: string;
   sections: Section[];
   visual: boolean;
   is_item_template: boolean;
 }
+
+export interface BlogSettings { collection?: string; category?: string; tag?: string; archives?: boolean }
 
 export interface VisualBlock { id: string; label: string; category: string; live: boolean; content: string }
 
@@ -554,7 +558,7 @@ export const api = {
   pages: (site: string) => get<PageSummary[]>(`/sites/${enc(site)}/pages`),
   page: (site: string, page: string) => get<PageDetail>(`/sites/${enc(site)}/pages/${enc(page)}`),
   createPage: (site: string, title: string) => send<PageDetail>('POST', `/sites/${enc(site)}/pages`, { title }),
-  updatePage: (site: string, page: string, changes: Partial<Pick<PageDetail, 'title' | 'slug' | 'status' | 'seo'>>) =>
+  updatePage: (site: string, page: string, changes: Partial<Pick<PageDetail, 'title' | 'slug' | 'status' | 'seo' | 'blog'>>) =>
     send<PageDetail>('PATCH', `/sites/${enc(site)}/pages/${enc(page)}`, changes),
   deletePage: (site: string, page: string) => send<void>('DELETE', `/sites/${enc(site)}/pages/${enc(page)}`),
   duplicatePage: (site: string, page: string) =>

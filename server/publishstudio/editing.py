@@ -108,6 +108,19 @@ def update_page(conn: sqlite3.Connection, page_id: str, changes: dict[str, Any])
                 "noindex": bool(seo.get("noindex")),
             }
             conn.execute("UPDATE pages SET seo = ? WHERE id = ?", (json.dumps(clean), page_id))
+        if "blog" in changes:
+            from .render.posts import Blog
+
+            blog = Blog.of(changes["blog"])
+            if (
+                blog.collection
+                and not conn.execute("SELECT 1 FROM collections WHERE id = ?", (blog.collection,)).fetchone()
+            ):
+                raise Conflict("Choose one of the site's collections.")
+            conn.execute(
+                "UPDATE pages SET blog = ? WHERE id = ?",
+                (json.dumps(blog.as_dict() if blog.collection else {}), page_id),
+            )
         _touch_page(conn, page_id)
 
 

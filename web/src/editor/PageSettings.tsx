@@ -1,15 +1,17 @@
 /** The side panel when no section is selected: the page's own settings. */
 
 import { useEffect, useState } from 'preact/hooks';
-import type { PageDetail } from '../api';
+import type { BlogSettings, PageDetail } from '../api';
 import { Notice } from '../ui';
 
-export function PageSettings({ page, isOnlyPage, onSave, onDuplicate, onDelete, onDesign, error }: {
+export function PageSettings({ page, isOnlyPage, onSave, onDuplicate, onDelete, onDesign, error, collections }: {
   page: PageDetail;
+  /** The site's collections, for making this a blog page. */
+  collections: { id: string; name: string }[];
   isOnlyPage: boolean;
   /** Open the page in the visual editor (not for item pages). */
   onDesign?: () => void;
-  onSave: (changes: Partial<Pick<PageDetail, 'title' | 'slug' | 'status' | 'seo'>>) => void;
+  onSave: (changes: Partial<Pick<PageDetail, 'title' | 'slug' | 'status' | 'seo' | 'blog'>>) => void;
   onDuplicate: () => void;
   onDelete: () => void;
   error: string | null;
@@ -49,6 +51,9 @@ export function PageSettings({ page, isOnlyPage, onSave, onDuplicate, onDelete, 
                onChange={(e) => onSave({ status: e.currentTarget.checked ? 'published' : 'draft' })} />
         <span>Include when the site is published<small class="muted">Unticked pages stay drafts.</small></span>
       </label>
+      {!page.is_item_template && collections.length > 0 && (
+        <BlogFields blog={page.blog ?? {}} collections={collections} onSave={(blog) => onSave({ blog })} />
+      )}
       {onDesign && (
         <div class="design-visually">
           <button type="button" class="btn btn--primary" onClick={onDesign}>Design this page visually</button>
@@ -61,5 +66,54 @@ export function PageSettings({ page, isOnlyPage, onSave, onDuplicate, onDelete, 
                 title={isHome ? "The home page can't be deleted" : undefined}>Delete page</button>
       </div>
     </div>
+  );
+}
+
+/** A blog page: which posts its Posts sections show, and whether it makes category and tag pages. */
+function BlogFields({ blog, collections, onSave }: {
+  blog: BlogSettings; collections: { id: string; name: string }[]; onSave: (b: BlogSettings) => void;
+}) {
+  const [category, setCategory] = useState(blog.category ?? '');
+  const [tag, setTag] = useState(blog.tag ?? '');
+  useEffect(() => { setCategory(blog.category ?? ''); setTag(blog.tag ?? ''); }, [blog.category, blog.tag]);
+  const on = Boolean(blog.collection);
+  const save = (changes: BlogSettings) => onSave({ ...blog, ...changes });
+  return (
+    <fieldset class="list-input blog-fields">
+      <legend>Blog</legend>
+      <label class="field">
+        <span>This page shows posts from</span>
+        <select value={blog.collection ?? ''} onChange={(e) => {
+          const collection = e.currentTarget.value;
+          onSave(collection ? { collection, category, tag, archives: blog.archives ?? true } : {});
+        }}>
+          <option value="">Nothing (an ordinary page)</option>
+          {collections.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+        <small class="hint">Posts sections on this page show these posts, unless they choose their own.</small>
+      </label>
+      {on && (
+        <>
+          <label class="field">
+            <span>Only this category (optional)</span>
+            <input value={category} onInput={(e) => setCategory(e.currentTarget.value)}
+                   onBlur={() => category !== (blog.category ?? '') && save({ category })} />
+          </label>
+          <label class="field">
+            <span>Only this tag (optional)</span>
+            <input value={tag} onInput={(e) => setTag(e.currentTarget.value)}
+                   onBlur={() => tag !== (blog.tag ?? '') && save({ tag })} />
+          </label>
+          <label class="check">
+            <input type="checkbox" checked={Boolean(blog.archives)} disabled={Boolean(blog.category || blog.tag)}
+                   onChange={(e) => save({ archives: e.currentTarget.checked })} />
+            <span>A page for each category and tag
+              <small class="muted">{blog.category || blog.tag
+                ? 'Only for a page that shows every post.'
+                : 'Like /blog/category/news/. Posts link their category and tags to them.'}</small></span>
+          </label>
+        </>
+      )}
+    </fieldset>
   );
 }

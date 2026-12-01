@@ -300,6 +300,9 @@ calls.
 | 0.14 ✓ | **Library and packs:** Library screen; pack upload with the brand rule check and approval of scripts; versions and *Update*; templates carry sections in the same layout; export a type or variation as a pack |
 | 0.15 ✓ | **APIs (§6):** Settings → Connections (address, encrypted key, allowed paths and methods, cache, limits); `/_ps/api/…` on each site; `ps.api` and `ps.fetch` in `section.js`; sections and collections filled from a connection at publish, with a schedule; a worked example with ephemeralREST |
 | 0.16 ✓ | **Section builder:** GrapesJS for one section, brand values only, link content to fields, drag in elements, light and dark side by side, save to library with thumbnail |
+| 0.17 ✓ | **Blogs** ([blog.md](blog.md)): blog pages, category and tag pages, the Posts section with paging in the browser |
+| 0.18 | **Safety:** page history and drafts (restore a version; change a published page without changing the live one) |
+| 0.19 | **Moving in:** redirects when addresses change, a contact form that works without FormStudio, import from Kirby |
 | 1.0 | astrologystudio.online live on it; docs (brand, sections, writing a variation, packs); the rename |
 
 Each iteration keeps existing sites working: 0.12 migrates sections to type plus variation without changing

@@ -18,6 +18,7 @@ from .components import Component, Library
 from .fields import prepare, safe_url
 from .items import CollectionData, ItemData, groups, list_values, prepare_item, sample_item
 from .placeholders import Markup, render
+from .posts import Blog, archive_base, link_archives, paging, post_index
 from .safety import clean_output, resolve_css_urls
 from .scripts import page_scripts, script_key
 from .theme import logo, mode_switch, reveal, theme_css
@@ -51,6 +52,8 @@ class PageData:
     seo: dict[str, Any] = field(default_factory=dict)
     item_template: bool = False
     status: str = "published"
+    blog: dict[str, Any] = field(default_factory=dict)
+    """Blog settings (posts.Blog): a blog page shows a collection's posts."""
 
 
 @dataclass(slots=True)
@@ -188,16 +191,55 @@ def render_section(component: Component, section: SectionData, shared: Mapping[s
     fields = component.fields_for(section.variant)
     values = fill_globals(prepare(fields, fill_globals(section.values, globals_), resolve), globals_)
     site: SiteData | None = shared.get("_site")
+    blog = Blog.of(shared.get("_blog"))
+    archive: dict[str, str] = shared.get("_archive") or {}
     for f in fields:
         if f["type"] != "collection":
             continue
-        collection = site.collection(str(section.values.get(f["key"]) or "")) if site else None
+        # A list with no collection of its own shows its blog page's posts (and, on a category or
+        # tag page, only those), unless it filters them itself.
+        chosen = str(section.values.get(f["key"]) or "") or blog.collection
+        collection = site.collection(chosen) if site else None
         if collection is None:
             values[f["key"]], values[f"{f['key']}Groups"], values[f"{f['key']}Name"] = [], [], ""
             continue
-        items = fill_globals(
-            list_values(collection, section.values, resolve, site.media if site else {}), shared["globals"]
+        own_filter = bool(
+            str(section.values.get("category") or "").strip() or str(section.values.get("tag") or "").strip()
         )
+        category = str(section.values.get("category") or "").strip()
+        tag = str(section.values.get("tag") or "").strip()
+        if not own_filter and chosen == blog.collection:
+            category, tag = archive.get("category") or blog.category, archive.get("tag") or blog.tag
+            if archive.get("name") and not archive.get("headed"):
+                # On a category or tag page, the first list showing it is headed by its name.
+                values["archiveName"] = values["heading"] = archive["name"]
+                values["intro"] = ""
+                archive["headed"] = "yes"
+        media = site.media if site else {}
+        archives = archive_base(site.pages, collection.id, drafts=bool(shared.get("preview"))) if site else None
+        paged = any(x["key"] == "perPage" for x in fields)
+        filters = {**section.values, "category": category, "tag": tag}
+        if paged:
+            filters["limit"] = 0
+        items = [
+            link_archives(item, archives, resolve)
+            for item in fill_globals(list_values(collection, filters, resolve, media), shared["globals"])
+        ]
+        if paged:
+            try:
+                per_page = max(0, int(section.values.get("perPage") or 0))
+            except (TypeError, ValueError):
+                per_page = 0
+            # "Numbered", "Previous and next" or "No page links" (the field's choices).
+            picked = str(values.get("pager") or "").casefold()
+            mode = {"previous and next": "prev-next", "no page links": "none"}.get(picked, "numbers")
+            values["pager"], values[f"{f['key']}Paging"] = paging(
+                collection=collection, template=variation.html, key=f["key"], total=len(items),
+                per_page=per_page, mode=mode, category=category, tag=tag, outer=values,
+                version=post_index(collection, media, archives)["version"],
+            )  # fmt: skip
+            if per_page:
+                items = items[:per_page]
         values[f["key"]] = items
         values[f"{f['key']}Groups"] = groups(items)
         values[f"{f['key']}Name"] = collection.name
@@ -465,9 +507,14 @@ def render_page(
     theme_resolve: Any = None,
     item: ItemData | None = None,
     publish: PublishInfo | None = None,
+    archive: Mapping[str, str] | None = None,
 ) -> str:
+    """A whole page. `archive` makes a blog page a category or tag page:
+    `{"category": …}` or `{"tag": …}`, with its `name` for headings."""
     resolve = relative_resolver(publish.path) if publish else url_resolver(base)
     shared, item_values = page_context(site, page, resolve, item=item, publish=publish)
+    if archive:
+        shared["_archive"] = dict(archive)
     return _assemble(site, page, sections, library, shared, item_values, resolve, theme_resolve, publish)
 
 
@@ -485,6 +532,7 @@ def page_context(
         shown = item or sample_item(item_collection)
         item_values = prepare_item(item_collection, shown, resolve, site.media)
         item_values["collection"] = {"name": item_collection.name, "url": resolve(item_collection.path)}
+        link_archives(item_values, archive_base(site.pages, item_collection.id, drafts=publish is None), resolve)
     custom = prepare(site.globals_schema, site.globals, resolve) if site.globals_schema else {}
     shared = {
         "globals": {**site.globals, **custom},
@@ -497,6 +545,7 @@ def page_context(
         "item": item_values,
         "preview": publish is None,
         "_site": site,
+        "_blog": page.blog,
     }
     shared["item"] = fill_globals(item_values, {**site.globals, **custom}) if item_values else {}
     return shared, item_values

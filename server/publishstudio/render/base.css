@@ -114,3 +114,15 @@ button.ps-btn { font-family: inherit; cursor: pointer; }
 
 /* Built-in icons (the icon element): drawn in the text colour, sized with the text. */
 .ps-icon { display: inline-block; width: 1.25em; height: 1.25em; vertical-align: -0.25em; flex: none; }
+
+/* Text for screen readers only. */
+.ps-visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Page links under a list of posts (the pager element). */
+.ps-pager { margin-top: var(--ps-space-m); }
+.ps-pager__links { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.4rem; }
+.ps-pager__num, .ps-pager__step { min-width: 2.6rem; padding: 0.45em 0.85em; border: 1px solid var(--ps-border); border-radius: var(--ps-button-radius, var(--ps-radius)); color: var(--ps-text); font-size: var(--ps-step--1); font-weight: 600; text-align: center; text-decoration: none; }
+a.ps-pager__num:hover, a.ps-pager__step:hover { border-color: var(--ps-text); }
+.ps-pager__num[aria-current] { background: var(--ps-accent); border-color: var(--ps-accent); color: var(--ps-on-accent); }
+.ps-pager__step[aria-disabled] { opacity: 0.5; }
+.ps-pager__gap { padding: 0 0.2em; color: var(--ps-muted); }

@@ -1,0 +1,86 @@
+{
+  "id": "core/post-list",
+  "version": "1.0.0",
+  "name": "Posts",
+  "category": "Collections",
+  "icon": "list",
+  "fields": [
+    {
+      "key": "heading",
+      "type": "text",
+      "label": "Heading",
+      "default": "Latest posts"
+    },
+    {
+      "key": "intro",
+      "type": "text",
+      "label": "Intro",
+      "multiline": true
+    },
+    {
+      "key": "posts",
+      "type": "collection",
+      "label": "Posts from",
+      "help": "Leave empty on a blog page to show its posts."
+    },
+    {
+      "key": "category",
+      "type": "text",
+      "label": "Only this category (optional)"
+    },
+    {
+      "key": "tag",
+      "type": "text",
+      "label": "Only this tag (optional)"
+    },
+    {
+      "key": "perPage",
+      "type": "number",
+      "label": "Posts at a time",
+      "default": 6
+    },
+    {
+      "key": "pager",
+      "type": "select",
+      "label": "Page links",
+      "options": [
+        "Numbered",
+        "Previous and next",
+        "No page links"
+      ]
+    },
+    {
+      "key": "columns",
+      "type": "select",
+      "label": "Cards across",
+      "options": [
+        "3",
+        "2",
+        "4"
+      ]
+    },
+    {
+      "key": "readMore",
+      "type": "text",
+      "label": "Button on each post",
+      "default": "Read more",
+      "help": "Leave empty for none."
+    },
+    {
+      "key": "moreLabel",
+      "type": "text",
+      "label": "Button below the posts (optional)"
+    },
+    {
+      "key": "moreLink",
+      "type": "link",
+      "label": "It goes to"
+    }
+  ],
+  "variations": [
+    "cards",
+    "alternating",
+    "featured",
+    "list"
+  ]
+}
