@@ -1,0 +1,178 @@
+# Brand → Sections → Pages
+
+*Design for PublishStudio 0.11 to 0.15. Builds on 0.10. December 2026.*
+
+## The idea
+
+A site is designed top-down, in three levels. Each level only uses what the level above gives it.
+
+```
+Brand        logo, colours (light and dark), fonts, shape          Settings → Brand
+  │
+Sections     named types (Hero, Call to action, Menu…)              Library
+  │            each with variations: different layouts, same content
+  │            variations use brand values only, never fixed colours or fonts
+  │
+Pages        a stack of sections: pick a type, pick a variation, fill in the content
+```
+
+Power comes from the library: as many section types and variations as you like, uploaded, shared or
+built visually. Simplicity comes from the rules: change the brand and every section follows, switch
+a variation and the content stays, and no section can step outside the brand.
+
+## Where 0.10 already is
+
+| Piece | 0.10 | Gap |
+|---|---|---|
+| Brand | Theme: light and dark colours, two fonts, radius, width, spacing | Logo is a field on the menu section. Dark colours are entered by hand. No brand screen |
+| Section types | 22 components (Hero, Call to action, Menu…) with fields | Type and layout are one thing |
+| Variations | `variants`: CSS classes on one shared HTML layout | Can't have a different layout. Can't be added or uploaded |
+| Library | Components arrive with templates | No per-type library, no upload of one section |
+| Builder | GrapesJS on whole pages (0.10) | Can't make a section and keep it |
+
+## 1. Brand (Settings → Brand)
+
+One screen, with a live preview of a few sample sections beside it.
+
+- **Logo:** a main logo, an optional version for dark backgrounds, and a square mark (favicon, small menus).
+  Uploaded once, used everywhere through `{{brand.logo}}`. Sections no longer have their own logo field.
+- **Colours:** you choose **four**: background, text, accent and (optionally) a second accent. The rest is
+  worked out: muted text, surface, border, text on accent, accent as text. Each is checked for readable
+  contrast (WCAG AA), and the screen shows a warning and a suggested fix when one fails.
+- **Dark mode, made for you:** when you set the colours, the dark set is generated at the same time.
+  Lightness is flipped and the hue is kept (in OKLCH, so the accent stays recognisably the same colour),
+  then contrast is checked again. You can open *Dark colours* and adjust any of them. The dark set is never
+  something you have to make yourself.
+- **Visitors' choice:** a published site follows the visitor's system setting. An optional switch in the
+  menu lets them choose, and their choice is remembered (this is already in the stylesheet, as
+  `data-theme`).
+- **Fonts, shape and spacing:** heading and body fonts, corner radius, page width, spacing (compact,
+  comfortable, airy), and button style (rounded, pill, square). These stay as in 0.10.
+- **Presets:** a handful of ready-made brands to start from, and a template's brand can be adopted on its own.
+
+Everything becomes the same CSS variables as today (`--ps-bg`, `--ps-accent`…), plus `--ps-accent-2` and
+the logo addresses. Nothing in a section needs to know which colours or which mode it's in.
+
+## 2. Section types and variations
+
+### A section type
+
+A **type** is a name plus a **content contract**: the fields every one of its variations shows.
+For example, *Hero*: small line, heading, text, image, buttons, note.
+
+- Because all of a type's variations share the same fields, **switching variation keeps the content**. A
+  hero with a centred layout becomes an image-left hero and nothing has to be typed again.
+- A variation may leave a field out (a centred hero without an image just ignores it) or add an
+  **optional extra field** of its own (a hero with a background video). Extras are kept if you switch away
+  and back.
+- Types are named and grouped as now: Headers (Menu, Hero, Page header), Content (Text, Image and text,
+  Feature list, Quote, Questions), Actions (Call to action, Buttons, Plans, Signup, Form), Lists
+  (Collection list, Downloads), Footers.
+- New types can be added (for example *Team*, *Testimonials*, *Logos*, *Timeline*), each with its contract.
+
+### A variation
+
+A **variation** is one layout for a type: HTML with placeholders, plus CSS. It has a name, a thumbnail and
+a version. The HTML uses the same simple placeholders as today (`{{heading}}`, `{{#each buttons}}`).
+
+### Elements inside a section
+
+Sections can include **elements**: small parts that are the same everywhere, so a variation doesn't
+re-invent them.
+
+| Element | Used as | Gives |
+|---|---|---|
+| Button, button row | `{{> buttons buttons}}` | Primary/secondary buttons in the brand's button style |
+| Image | `{{> image image}}` | Responsive image with alt text and sizes |
+| Logo | `{{> logo}}` | The brand logo, switching for dark mode |
+| Menu links | `{{> menu}}` | The site menu, current page marked |
+| Form, signup | `{{> form form}}`, `{{> signup list}}` | FormStudio and MailStudio, as in 0.7 |
+| Collection list | `{{> list collection}}` | Items from a collection, as in 0.5 |
+| Icon | `{{> icon name}}` | A small built-in icon set, coloured by the brand |
+
+Elements are rendered by the server, so they always follow the brand and the safety rules. A section's
+HTML only lays them out. This is how a section "includes other elements" without any scripts.
+
+### On disk: a folder per type
+
+```
+sections/
+  hero/
+    type.json                 name, group, icon, the content contract (fields)
+    variations/
+      image-right/
+        variation.json        name, version, author, extra fields, which fields it shows
+        section.html
+        section.css
+        thumbnail.webp
+      centered/
+        …
+      video-background/
+        …
+  call-to-action/
+    type.json
+    variations/
+      banner/
+      split/
+```
+
+A **section pack** is a zip with the same layout. It can hold new variations for existing types, new types,
+or both. Templates carry the sections they use in the same way.
+
+## 3. The library
+
+**Library** in the main menu (beside Pages, Collections, Media, Templates): one row per section type,
+showing its variations as thumbnails in the site's own brand.
+
+- **Sources:** built in, uploaded (packs), made here (the builder), and from templates. Each variation
+  shows where it came from.
+- **Upload:** a pack is checked before anything is installed, as templates are today: the HTML is cleaned,
+  and the CSS is scoped to the section and **checked against the brand rule**. No fixed colours, fonts or
+  font sizes, only brand variables (`var(--ps-accent)`, `var(--ps-step-2)`…). A variation that breaks the
+  rule is shown with the lines at fault and isn't installed. Upgrades keep pages on the version they use
+  until you choose *Update*.
+- **Per site or shared:** variations are installed for the whole install and switched on per site, so a
+  favourite CTA can be used on every site.
+- **On a page:** *Add section* asks for the type, then shows that type's variations as thumbnails. In a
+  section's settings, *Variation* shows the same thumbnails, and switching keeps the content.
+
+## 4. The visual section builder
+
+GrapesJS (from 0.10) moves to where it's most useful: building **one section** at a time.
+
+- **Start from:** an existing variation (*Duplicate and edit*) or a blank section of a chosen type.
+- **The canvas** shows the section in the site's brand, at desktop, tablet and phone widths, in light and
+  dark mode side by side.
+- **Styling uses brand values only**, as in 0.10's style panel: colour, font, size, spacing and radius are
+  chosen from the brand, so whatever is built follows the brand later too.
+- **Content:** each text, image or button is **linked to a field** of the type's contract (click the
+  heading, choose *Heading*). What isn't linked is fixed text. Elements (buttons, image, logo, form) are
+  dragged in from a side panel.
+- **Save to library** stores it as a variation (cleaned HTML and CSS, a thumbnail made from the canvas),
+  ready to use on any page and to export as a pack.
+
+**Whole-page visual design** (0.10) stays for one-off pages, such as a launch page, but sections are the
+main way to build. *To decide: see question 1.*
+
+## Iterations
+
+| Version | Delivers |
+|---|---|
+| 0.11 | **Brand:** Settings → Brand with live preview; logo (main, dark, mark) used through `{{brand.logo}}`; four colours in, the rest worked out; dark set generated with OKLCH and contrast-checked, adjustable; second accent; button style; presets; visitors' light/dark switch |
+| 0.12 | **Types and variations:** the folder format; the 22 components become types, with today's variants becoming variations; variation picker with thumbnails; switching keeps content; extra fields |
+| 0.13 | **Elements:** buttons, image, logo, menu, form, signup, list, icon as `{{> element}}`; core variations rewritten to use them; three or four new variations for Hero, Call to action and Footer |
+| 0.14 | **Library and packs:** Library screen; pack upload with the brand rule check; versions and *Update*; templates carry sections in the same layout; export a type or variation as a pack |
+| 0.15 | **Section builder:** GrapesJS for one section, brand values only, link content to fields, drag in elements, light and dark side by side, save to library with thumbnail |
+| 1.0 | astrologystudio.online live on it; docs (brand, sections, writing a variation, packs); the rename |
+
+Each iteration keeps existing sites working: 0.12 migrates sections to type plus variation without changing
+how any published page looks, and the quality check runs on the sample sites throughout.
+
+## Questions for you
+
+1. **Whole-page visual design (0.10):** keep it for one-off pages beside the section builder, or retire it
+   once the builder is in, so there's one way to design?
+2. **Dark mode on published sites:** follow the visitor's system setting only, or also show a light/dark
+   switch in the menu by default?
+3. **Sharing:** should packs stay files you upload for now, with a shared catalogue (the "market") later,
+   after 1.0?
