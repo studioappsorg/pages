@@ -6,7 +6,7 @@
 // VS Code's pre-launch task waits for "build finished", so the server starts after the first build.
 import { build, context } from 'esbuild';
 import { watch as watchFile } from 'node:fs';
-import { copyFile, mkdir } from 'node:fs/promises';
+import { copyFile, mkdir, rm } from 'node:fs/promises';
 
 const watch = process.argv.includes('--watch');
 
@@ -22,11 +22,14 @@ const announce = {
 };
 
 const options = {
-  entryPoints: ['src/main.tsx'],
+  // The visual editor (GrapesJS, about 1 MB) is its own chunk, loaded only when it's opened.
+  entryPoints: { app: 'src/main.tsx' },
   bundle: true,
   format: 'esm',
+  splitting: true,
   target: 'es2022',
-  outfile: 'dist/app.js',
+  outdir: 'dist',
+  chunkNames: 'chunks/[name]-[hash]',
   jsx: 'automatic',
   jsxImportSource: 'preact',
   sourcemap: true,
@@ -35,8 +38,13 @@ const options = {
   plugins: watch ? [announce] : [],
 };
 
-const STATIC = [['index.html', 'dist/index.html'], ['src/styles.css', 'dist/styles.css']];
+const STATIC = [
+  ['index.html', 'dist/index.html'],
+  ['src/styles.css', 'dist/styles.css'],
+  ['node_modules/grapesjs/dist/css/grapes.min.css', 'dist/grapes.css'],
+];
 
+await rm('dist/chunks', { recursive: true, force: true });
 await mkdir('dist', { recursive: true });
 for (const [from, to] of STATIC) await copyFile(from, to);
 if (watch) {

@@ -78,6 +78,11 @@ def build_sample(data_dir: Path, template_zip: Path | None = None) -> Path:
             "title": "Getting started", "summary": "Everything to begin with.", "category": "Basics", "file": pdf["path"],
         }}).json()  # fmt: skip
         client.patch(f"{api}/items/{guide['id']}", json={"status": "published", "published_at": "2026-11-01"})
+        # The home page designed visually (0.10): its starting design, as the visual editor saves it.
+        home = next(p for p in client.get(f"{api}/pages").json() if p["slug"] == "/")
+        seed = client.get(f"{api}/pages/{home['id']}/design").json()
+        r = client.put(f"{api}/pages/{home['id']}/design", json={"project": {}, "html": seed["html"], "css": ""})
+        assert r.status_code == 200, r.text
         # A newsletter signup on the About page (MailStudio answers as it does today).
         from publishstudio import integrations
 

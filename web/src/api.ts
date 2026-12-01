@@ -87,6 +87,8 @@ export interface PageSummary {
   is_item_template: boolean;
   section_count: number;
   updated_at: string;
+  /** Designed in the visual editor rather than built from sections. */
+  visual: boolean;
 }
 
 export type Values = Record<string, unknown>;
@@ -107,7 +109,11 @@ export interface PageDetail {
   seo: { description?: string; noindex?: boolean };
   updated_at: string;
   sections: Section[];
+  visual: boolean;
+  is_item_template: boolean;
 }
+
+export interface VisualBlock { id: string; label: string; category: string; live: boolean; content: string }
 
 export type FieldType =
   | 'text' | 'richtext' | 'markdown' | 'image' | 'gallery' | 'link' | 'select' | 'toggle'
@@ -476,6 +482,14 @@ export const api = {
     send<DomainInfo>('PUT', `/sites/${enc(site)}/domain`, { domain, redirectOther }),
   removeDomain: (site: string) => send<DomainInfo>('DELETE', `/sites/${enc(site)}/domain`),
   checkDomain: (site: string) => send<DnsCheck>('POST', `/sites/${enc(site)}/domain/check`),
+  design: (site: string, page: string) =>
+    get<{ visual: boolean; project: Record<string, unknown> | null; html: string }>(`/sites/${enc(site)}/pages/${enc(page)}/design`),
+  saveDesign: (site: string, page: string, design: { project: Record<string, unknown>; html: string; css: string }) =>
+    send<{ saved: boolean }>('PUT', `/sites/${enc(site)}/pages/${enc(page)}/design`, design),
+  removeDesign: (site: string, page: string) => send<void>('DELETE', `/sites/${enc(site)}/pages/${enc(page)}/design`),
+  blocks: (site: string) => get<VisualBlock[]>(`/sites/${enc(site)}/blocks`),
+  drawLive: (site: string, body: { component: string; values: Values; variant: string | null; page: string }) =>
+    send<{ html: string }>('POST', `/sites/${enc(site)}/live`, body),
   integrations: (site: string) => get<Record<StudioApp, Integration>>(`/sites/${enc(site)}/integrations`),
   saveIntegration: (site: string, app: StudioApp, value: { url: string; key?: string | null }) =>
     send<Integration>('PUT', `/sites/${enc(site)}/integrations/${app}`, value),

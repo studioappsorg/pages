@@ -111,8 +111,8 @@ def create_from_template_folder(settings: Settings, folder: Path, name: str | No
             store_components(conn, template.get("components") or [])
             for sort, page in enumerate(template.get("pages") or []):
                 conn.execute(
-                    "INSERT INTO pages (id, slug, title, seo, is_item_template, sort, status, updated_at)"
-                    " VALUES (?, ?, ?, ?, ?, ?, 'published', ?)",
+                    "INSERT INTO pages (id, slug, title, seo, is_item_template, sort, status, updated_at, design)"
+                    " VALUES (?, ?, ?, ?, ?, ?, 'published', ?, ?)",
                     (
                         page["id"],
                         page["slug"],
@@ -121,6 +121,7 @@ def create_from_template_folder(settings: Settings, folder: Path, name: str | No
                         1 if page.get("template") else 0,
                         sort,
                         stamp,
+                        json.dumps(page["design"]) if page.get("design") else None,
                     ),
                 )
                 for s_sort, section in enumerate(page.get("sections") or []):
@@ -312,8 +313,16 @@ def page_by_id(site: SiteData, page_id: str) -> PageData:
     raise NotFound(page_id)
 
 
-def load_sections(settings: Settings, site_id: str, page_id: str) -> list[SectionData]:
+def load_sections(settings: Settings, site_id: str, page_id: str, *, own: bool = False) -> list[SectionData]:
+    """What the page draws. A visual page's come from its design (visual.py), unless `own`: then
+    the page's own sections, which it keeps for going back to them."""
     with site_db(settings, site_id) as conn:
+        if not own:
+            row = conn.execute("SELECT design FROM pages WHERE id = ?", (page_id,)).fetchone()
+            if row is not None and row["design"]:
+                from .visual import to_sections
+
+                return to_sections(json.loads(row["design"]))
         rows = conn.execute(
             'SELECT id, component_id, "values", variant FROM sections WHERE page_id = ? ORDER BY sort',
             (page_id,),
@@ -332,8 +341,8 @@ def load_sections(settings: Settings, site_id: str, page_id: str) -> list[Sectio
 def page_summaries(settings: Settings, site_id: str) -> list[dict[str, Any]]:
     with site_db(settings, site_id) as conn:
         rows = conn.execute(
-            "SELECT p.id, p.slug, p.title, p.status, p.is_item_template, p.updated_at,"
+            "SELECT p.id, p.slug, p.title, p.status, p.is_item_template, p.updated_at, p.design IS NOT NULL AS visual,"
             " (SELECT COUNT(*) FROM sections s WHERE s.page_id = p.id) AS section_count"
             " FROM pages p ORDER BY p.sort, p.title"
         ).fetchall()
-    return [dict(r) | {"is_item_template": bool(r["is_item_template"])} for r in rows]
+    return [dict(r) | {"is_item_template": bool(r["is_item_template"]), "visual": bool(r["visual"])} for r in rows]

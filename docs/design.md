@@ -286,6 +286,34 @@ The JSON template format maps almost one-to-one onto these tables, so import and
 - **Extras generated:** `sitemap.xml`, `robots.txt`, RSS for collections, Open Graph tags, and 404 page.
 - **Dynamic bits** (forms, signup, booking availability) are small first-party JS widgets that call the relevant Studio app's API, so pages stay static.
 
+### 8a. Visual pages (0.10)
+
+Any page except a collection's item page can be **designed visually** with [GrapesJS](https://grapesjs.com) core
+(BSD-3-Clause, 0.23.9; not the Studio SDK, which needs a per-domain licence). The section editor stays, and a page
+can go **back to sections** at any time (the design is dropped, the sections it started from are kept).
+
+- **Starting:** *Design this page visually* seeds the canvas from the page's sections: static sections become
+  their rendered HTML, sections that need the server (header, footer, collection lists, StudioHub parts, the
+  article) become **live blocks**.
+- **Live blocks:** `<div data-ps-live="core/nav" data-ps-values="{…}" data-ps-variant="…">`. The canvas draws them
+  with `POST /sites/{id}/live`; selecting one shows the usual section fields on the right. At preview and publish
+  the server renders them like any section.
+- **Storage:** `pages.design` holds `{project, html, css}`. `project` is GrapesJS's own data (for reopening);
+  `html` and `css` are what's rendered. Both are cleaned on every save: HTML with nh3 (the template allow-list plus
+  `button` and `tabindex`), CSS with tinycss2 — only ordinary rules and `@media`, no `html`/`body`/`:root`/`*`
+  selectors, no `@import`, `expression`, `javascript:` or escapes, `url()` only to the site's own media and assets,
+  and every selector scoped under `.ps-design`. Addresses are stored relative and made absolute only for the canvas.
+- **Rendering:** `to_sections(design)` turns the design into `ps/css` and `ps/html` pieces plus the live sections, so
+  preview, publish, domains and the quality check need nothing new. Component CSS is included for any `ps-c-…` class
+  the design uses.
+- **Theme first:** the canvas loads the site's theme and component CSS (`GET /sites/{id}/design.css`), blocks come
+  from the component library (`GET /sites/{id}/blocks`), and the style panel offers the theme's colours, fonts,
+  sizes, spacing and radius as choices rather than free values, so a visual page still follows the theme.
+- **Devices:** desktop, tablet (820px) and phone (390px). Media come from the media library, and uploads go there.
+- **Templates:** a template page may carry `design`; import cleans it the same way, export bundles the media it uses.
+- **Web build:** the editor is a lazily loaded chunk (~1.1 MB), so the rest of the app stays ~75 KB. No third-party
+  requests (GrapesJS's Font Awesome load is turned off).
+
 ---
 
 ## 9. Studio Apps integration
@@ -560,6 +588,7 @@ Each iteration ends with passing tests, a tagged release, a zip and a short chan
 | 0.7 | Studio Apps connections; FormStudio form embed (FormStudio's frame, fits itself) and MailStudio signup (native, in the site's theme), §16 |
 | 0.8 | Installer on the shared Caddy (studio-edge), Docker image on GHCR, sites on their own domains (served by the app), CLI, backup/restore, StudioHub support (base path, gateway sign-in, signed hub calls, per-account folders) |
 | 0.9 | *Product site* 0.3.0 (eleven pages, three collections, site values); Command and Plans sections; templates carry collections and site values; astrologystudio.online built from it and rolled out on a test install; fixes from that. The real server rollout follows as 0.9.x |
+| 0.10 | Visual pages with GrapesJS core (§8a): seeded from sections, live blocks for server parts, theme-locked styles, cleaned and scoped HTML/CSS, rendered through the same pipeline, carried by templates; back to sections any time |
 | 1.0 | astrologystudio.online live; 3 starter templates; docs (template format, component reference, user guide) |
 
 ---

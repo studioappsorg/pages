@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.10.0 — 1 December 2026
+
+A visual editor: any page can be designed on a canvas with GrapesJS core, alongside the section editor.
+
+- **Design this page visually** (in a page's settings) opens the page on a canvas, starting from its sections.
+  Edit text in place, drag blocks in from the component library, move and restyle anything, and check it at
+  desktop, tablet and phone widths. Changes save themselves. **Back to sections** returns to the section editor.
+- **Live blocks:** parts drawn by the server (menu, footer, collection lists, StudioHub parts) stay live on the
+  canvas. Selecting one shows its usual settings, and it's rendered fresh at publish.
+- **Theme first:** the canvas shows the site's theme, and the style panel offers the theme's colours, fonts,
+  sizes, spacing and corner radius, so a visual page still matches the rest of the site.
+- **Safe output:** the HTML and CSS are cleaned on every save (no scripts, no outside addresses, no page-wide
+  selectors) and scoped to the page, then published through the same renderer as section pages.
+- **Templates** carry visually designed pages, with their media, and import cleans them the same way.
+- Media come from the media library, and uploads go there. Collection item pages stay section-based.
+- The editor loads only when it's opened (the app itself stays about 75 KB) and makes no third-party requests.
+- GrapesJS core 0.23.9 (BSD-3-Clause). The quality check now includes a visually designed home page. 186 tests.
+
 ## 0.9.0 — 30 November 2026
 
 The Product site, finished, and astrologystudio.online built from it.

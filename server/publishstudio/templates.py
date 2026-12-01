@@ -287,6 +287,19 @@ def read_template(folder: Path, core: Library, report: Report) -> tuple[dict[str
         page = {"id": pid, "slug": slug, "title": title, "seo": seo, "sections": sections}
         if raw.get("template"):
             page["template"] = True  # a collection's item page
+        elif isinstance(raw.get("design"), dict):
+            from .visual import clean_design
+
+            raw_design = raw["design"]
+            try:
+                page["design"] = clean_design(
+                    raw_design.get("project") or {},
+                    str(raw_design.get("html") or ""),
+                    str(raw_design.get("css") or ""),
+                    "",
+                )
+            except Conflict as exc:
+                report.warnings.append(f"{title}: its visual design was left out ({exc}).")
         pages.append(page)
     if not pages:
         report.errors.append("The template has no pages.")
@@ -327,6 +340,9 @@ def read_template(folder: Path, core: Library, report: Report) -> tuple[dict[str
     }
     return clean, components
 
+
+_MEDIA_REF = re.compile(r"(?<![A-Za-z0-9_/.-])media/[A-Za-z0-9][A-Za-z0-9._/-]{0,200}")
+_COMPONENT_CLASS = re.compile(r"\bps-c-(core|studio)-([a-z0-9-]+)")
 
 COLLECTION_ID = re.compile(r"^[a-z][a-z0-9_-]{0,40}$")
 ITEM_SLUG = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?$")
@@ -756,6 +772,15 @@ def export_site(
             return {k: portable(v) for k, v in value.items()}
         return value
 
+    def portable_text(text: str) -> str:
+        """Library images inside a visual page's HTML, CSS and project, as the template's assets."""
+
+        def move(match: re.Match[str]) -> str:
+            media_files[match.group(0)] = f"assets/{match.group(0)}"
+            return f"assets/{match.group(0)}"
+
+        return _MEDIA_REF.sub(move, text)
+
     used: set[str] = set()
     out_pages = []
     for page in pages:
@@ -773,6 +798,15 @@ def export_site(
         }  # fmt: skip
         if page["is_item_template"]:
             out_page["template"] = True
+        if page["design"] and with_content:
+            from .visual import to_sections
+
+            design = json.loads(page["design"])
+            for piece in to_sections(design):
+                if "/" in piece.component_id and not piece.component_id.startswith("ps/"):
+                    used.add(piece.component_id)
+            used.update(f"{a}/{b}" for a, b in _COMPONENT_CLASS.findall(design.get("html", "")))
+            out_page["design"] = json.loads(portable_text(json.dumps(design)))
         out_pages.append(out_page)
     kept_ids = {p["id"] for p in out_pages}
     out_collections = []

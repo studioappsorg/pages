@@ -53,6 +53,14 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
 
   const [width, setWidth] = usePref<Width>('preview-width', 'desktop', isWidth);
   const [tab, setTab] = usePref<'sections' | 'pages'>('editor-tab', 'sections', isTab);
+  // The visual editor (GrapesJS) is loaded only when a page is designed visually.
+  const [designing, setDesigning] = useState(false);
+  const [visualModule, setVisualModule] = useState<typeof import('../visual/VisualEditor') | null>(null);
+  const visualMode = Boolean(page && !page.is_item_template && (page.visual || designing));
+  useEffect(() => {
+    if (visualMode && !visualModule) void import('../visual/VisualEditor').then(setVisualModule, (e: Error) => setError(e.message));
+  }, [visualMode]);
+  useEffect(() => setDesigning(false), [pageId]);
   const [leftWidth, setLeftWidth] = usePref<number>('editor-left-width', 300, between(220, 520));
   const [rightWidth, setRightWidth] = usePref<number>('editor-right-width', 360, between(280, 600));
 
@@ -284,6 +292,24 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
   const colors = Object.keys(site?.theme.colors?.light ?? {});
   const saveLabel = { saved: 'All changes saved', saving: 'Saving…', unsaved: 'Unsaved changes', error: "Couldn't save" }[save];
 
+  if (visualMode && siteId && page && site) {
+    const Visual = visualModule?.VisualEditor;
+    return Visual ? (
+      <Visual key={page.id} siteId={siteId} page={page} components={byId}
+              ctx={{ siteId: site.id, base: site.preview_base, assets, pages: pages ?? [], colors, collections }}
+              pageSwitcher={(
+                <label class="site-picker">
+                  <span class="panel-title">Page</span>
+                  <select value={page.id} onChange={(e) => navigate(`/pages/${siteId}/${e.currentTarget.value}`)}>
+                    {(pages ?? []).map((p) => <option key={p.id} value={p.id}>{p.title}{p.visual ? '' : ' (sections)'}</option>)}
+                  </select>
+                </label>
+              )}
+              onConverted={() => void refreshPages()}
+              onExit={() => { setDesigning(false); void refreshPages(); api.page(siteId, page.id).then(setPage, () => undefined); }} />
+    ) : <main class="content"><p class="muted">Opening the visual editor…</p></main>;
+  }
+
   return (
     <div class="editor" style={{ '--ed-left': `${leftWidth}px`, '--ed-right': `${rightWidth}px` }}>
       <aside class="editor__left" aria-label="Pages and sections">
@@ -314,7 +340,7 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
                       {p.title}
                       {p.is_item_template ? <span class="badge">Item page</span> : p.status === 'draft' && <span class="badge">Draft</span>}
                     </span>
-                    <span class="page-list__meta">{p.slug} · {p.section_count} sections</span>
+                    <span class="page-list__meta">{p.slug} · {p.visual ? 'designed visually' : `${p.section_count} sections`}</span>
                   </button>
                 </li>
               ))}
@@ -421,6 +447,7 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
           {!current && page && (
             <PageSettings page={page} isOnlyPage={(pages?.length ?? 0) <= 1} error={pageError}
                           onSave={(c) => void savePage(c)} onDuplicate={() => void duplicatePage()}
+                          onDesign={page.is_item_template ? undefined : () => setDesigning(true)}
                           onDelete={() => void deletePage()} />
           )}
         </div>

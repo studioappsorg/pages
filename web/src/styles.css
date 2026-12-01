@@ -548,3 +548,57 @@ button.image-input__thumb:hover { border-color: var(--ui-accent); }
 .dns-check li { display: grid; gap: 2px; padding: 10px 12px; border-radius: 8px; background: var(--ui-success-soft); }
 .dns-check li.is-bad { background: var(--ui-danger-soft); }
 .dns-check code { font-size: 12px; }
+
+/* ---------------------------------------------------------------- visual editor (GrapesJS) */
+.design-visually { display: grid; gap: 6px; padding: 12px; border: 1px dashed var(--ui-border); border-radius: 10px; }
+.visual { display: grid; grid-template-columns: 280px minmax(0, 1fr) 320px; height: calc(100vh - 53px); }
+.visual__left, .visual__right { display: flex; flex-direction: column; min-height: 0; background: var(--ui-surface); }
+.visual__left { border-right: 1px solid var(--ui-border); }
+.visual__right { border-left: 1px solid var(--ui-border); }
+.visual__left > .site-picker { padding: 12px 14px 4px; }
+.visual__scroll { flex: 1; min-height: 0; overflow: auto; padding: 8px 10px 32px; }
+.visual__scroll[hidden] { display: none; }
+.visual__hint { margin: 8px 14px 0; }
+.visual__main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.visual__canvas { flex: 1; min-height: 0; position: relative; }
+
+/* GrapesJS in the app's own colours, light and dark. */
+.visual .gjs-one-bg { background-color: var(--ui-surface); }
+.visual .gjs-two-color { color: var(--ui-text); }
+.visual .gjs-three-bg { background-color: var(--ui-accent); color: var(--ui-accent-text, #fff); }
+.visual .gjs-four-color, .visual .gjs-four-color-h:hover { color: var(--ui-accent); }
+.visual .gjs-editor { font-family: inherit; background: var(--ui-bg); }
+.visual .gjs-cv-canvas { width: 100%; height: 100%; top: 0; background: var(--ui-bg); }
+.visual .gjs-frame-wrapper { box-shadow: 0 1px 0 var(--ui-border), 0 18px 40px -28px rgb(0 0 0 / .35); }
+.visual .gjs-block-categories, .visual .gjs-blocks-cs { background: transparent; }
+.visual .gjs-block-category .gjs-title { background: transparent; border-bottom: 1px solid var(--ui-border); font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--ui-label); padding: 10px 6px; }
+.visual .gjs-blocks-c { gap: 6px; padding: 8px 2px; justify-content: flex-start; }
+.visual .gjs-block {
+  width: calc(50% - 3px); min-height: 0; margin: 0; padding: 12px 8px; border-radius: 10px; box-shadow: none;
+  border: 1px solid var(--ui-border); background: var(--ui-bg); color: var(--ui-text); display: grid; gap: 4px;
+  justify-items: center; text-align: center; font: 500 13px/1.25 inherit;
+}
+.visual .gjs-block:hover { border-color: var(--ui-accent); color: var(--ui-accent); }
+.visual .vb-live { font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ui-accent); }
+.visual .gjs-layer { background: transparent; color: var(--ui-text); font-size: 13px; }
+.visual .gjs-layer.gjs-selected .gjs-layer-item { background: var(--ui-accent-soft); }
+.visual .gjs-layer-item { border-bottom: 1px solid var(--ui-border); }
+.visual .gjs-sm-sector { border-bottom: 1px solid var(--ui-border); }
+.visual .gjs-sm-sector-title { background: transparent; border: 0; font-weight: 600; font-size: 13px; color: var(--ui-text); padding: 12px 4px; }
+.visual .gjs-sm-properties { padding: 0 4px 10px; font-size: 12px; }
+.visual .gjs-sm-property { margin-bottom: 8px; }
+.visual .gjs-sm-label, .visual .gjs-label { color: var(--ui-label); font-size: 12px; }
+.visual .gjs-field { background: var(--ui-bg); border: 1px solid var(--ui-input-border); border-radius: 7px; color: var(--ui-text); }
+.visual .gjs-field select, .visual .gjs-field input { color: var(--ui-text); }
+.visual .gjs-clm-tags { padding: 8px 4px; font-size: 12px; }
+.visual .gjs-clm-tag { background: var(--ui-accent-soft); color: var(--ui-text); border-radius: 6px; }
+.visual .gjs-trt-trait { padding: 6px 4px; }
+.visual .gjs-toolbar { background: var(--ui-accent); border-radius: 6px; }
+.visual .gjs-badge { background: var(--ui-accent); border-radius: 4px; }
+.visual .gjs-selected { outline-color: var(--ui-accent) !important; }
+.visual .gjs-placeholder-int { background: var(--ui-accent); }
+.gjs-mdl-dialog { background: var(--ui-surface); color: var(--ui-text); border-radius: 12px; }
+.gjs-mdl-header { border-bottom: 1px solid var(--ui-border); }
+.gjs-am-assets-cont, .gjs-am-file-uploader > form { background: var(--ui-bg); }
+.visual .gjs-clm-tags, .visual [data-selectors] { display: none; }
+.visual .vb-label, .visual .vb-live { display: block; }

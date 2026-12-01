@@ -23,6 +23,19 @@ from .theme import theme_css
 
 _BASE_CSS = resources.files("publishstudio.render").joinpath("base.css").read_text(encoding="utf-8")
 
+HTML_PIECE = "ps/html"
+CSS_PIECE = "ps/css"
+"""A visual page's pieces (see visual.py): its cleaned HTML between live blocks, and its CSS."""
+
+_STORED_REF = re.compile(r'(\s(?:src|href|poster)=")((?:media|assets)/[^"]*)"')
+_COMPONENT_CLASS = re.compile(r"\bps-c-([a-z0-9-]+)")
+
+
+def resolve_refs(markup: str, resolve: Any) -> str:
+    """Stored addresses (media/…, assets/…) in a visual page's HTML, pointed where the page is."""
+    return _STORED_REF.sub(lambda m: f'{m.group(1)}{html.escape(resolve(html.unescape(m.group(2))))}"', markup)
+
+
 _MISSING = (
     '<div class="ps-missing" role="note" style="padding:1rem;margin:1rem;border:1px dashed currentColor;'
     "border-radius:8px;font:14px system-ui\">This section uses {name}, which isn't installed.</div>"
@@ -346,6 +359,14 @@ def render_page(
     publish: PublishInfo | None = None,
 ) -> str:
     resolve = relative_resolver(publish.path) if publish else url_resolver(base)
+    shared, item_values = page_context(site, page, resolve, item=item, publish=publish)
+    return _assemble(site, page, sections, library, shared, item_values, resolve, theme_resolve, publish)
+
+
+def page_context(
+    site: SiteData, page: PageData, resolve: Any, *, item: ItemData | None = None, publish: PublishInfo | None = None
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """What every section on a page can use (site values, menu, the item on an item page)."""
     custom_values = prepare(site.globals_schema, site.globals, lambda u: u) if site.globals_schema else {}
     nav = _nav(site, page, resolve, published_only=publish is not None, values={**site.globals, **custom_values})
     item_values: dict[str, Any] = {}
@@ -369,11 +390,45 @@ def render_page(
         "_site": site,
     }
     shared["item"] = fill_globals(item_values, {**site.globals, **custom}) if item_values else {}
+    return shared, item_values
+
+
+def render_one(
+    component: Component, section: SectionData, site: SiteData, shared: Mapping[str, Any], resolve: Any
+) -> str:
+    """One section, as it appears on a page (the visual editor draws live blocks with this)."""
+    return _responsive_images(render_section(component, section, shared, resolve), site.media, resolve)
+
+
+def _assemble(
+    site: SiteData,
+    page: PageData,
+    sections: list[SectionData],
+    library: Library,
+    shared: dict[str, Any],
+    item_values: dict[str, Any],
+    resolve: Any,
+    theme_resolve: Any,
+    publish: PublishInfo | None,
+) -> str:
     header: list[str] = []
     main: list[str] = []
     footer: list[str] = []
     used: dict[str, Component] = {}
+    design_css: str | None = None
     for section in sections:
+        if section.component_id == CSS_PIECE:
+            design_css = str(section.values.get("css") or "")
+            continue
+        if section.component_id == HTML_PIECE:
+            piece = resolve_refs(str(section.values.get("html") or ""), resolve)
+            main.append(_responsive_images(piece, site.media, resolve))
+            # Sections first placed as HTML keep their own classes, so bring their styles along.
+            for found in _COMPONENT_CLASS.findall(piece):
+                match = next((c for c in library.all() if c.css_class == f"ps-c-{found}"), None)
+                if match is not None:
+                    used[match.id] = match
+            continue
         component = library.get(section.component_id)
         if component is None:
             main.append(_MISSING.format(name=html.escape(section.component_id)))
@@ -412,13 +467,15 @@ def render_page(
         _favicon(site.name, accent),
         share,
         feeds,
-        f"<style>\n{_BASE_CSS}\n{theme_css(site.theme, theme_resolve or resolve)}\n{component_css}\n</style>",
+        f"<style>\n{_BASE_CSS}\n{theme_css(site.theme, theme_resolve or resolve)}\n{component_css}\n"
+        + (resolve_css_urls(design_css, resolve) + "\n" if design_css else "")
+        + "</style>",
         publish.analytics if publish else "",
     ]
     body = [
         '<a class="ps-skip" href="#main">Skip to content</a>',
         *header,
-        '<main id="main">',
+        '<main id="main" class="ps-design">' if design_css is not None else '<main id="main">',
         *main,
         "</main>",
         *footer,

@@ -4,9 +4,11 @@ import { useEffect, useState } from 'preact/hooks';
 import type { PageDetail } from '../api';
 import { Notice } from '../ui';
 
-export function PageSettings({ page, isOnlyPage, onSave, onDuplicate, onDelete, error }: {
+export function PageSettings({ page, isOnlyPage, onSave, onDuplicate, onDelete, onDesign, error }: {
   page: PageDetail;
   isOnlyPage: boolean;
+  /** Open the page in the visual editor (not for item pages). */
+  onDesign?: () => void;
   onSave: (changes: Partial<Pick<PageDetail, 'title' | 'slug' | 'status' | 'seo'>>) => void;
   onDuplicate: () => void;
   onDelete: () => void;
@@ -47,6 +49,12 @@ export function PageSettings({ page, isOnlyPage, onSave, onDuplicate, onDelete, 
                onChange={(e) => onSave({ status: e.currentTarget.checked ? 'published' : 'draft' })} />
         <span>Include when the site is published<small class="muted">Unticked pages stay drafts.</small></span>
       </label>
+      {onDesign && (
+        <div class="design-visually">
+          <button type="button" class="btn btn--primary" onClick={onDesign}>Design this page visually</button>
+          <small class="hint">Edit it directly on the page: move things, change text in place, and style it with the theme's colours and spacing. You can come back to sections later.</small>
+        </div>
+      )}
       <div class="actions">
         <button type="button" class="btn" onClick={onDuplicate}>Duplicate page</button>
         <button type="button" class="btn btn--danger" disabled={isHome || isOnlyPage} onClick={onDelete}
