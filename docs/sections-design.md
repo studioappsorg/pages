@@ -43,9 +43,9 @@ One screen, with a live preview of a few sample sections beside it.
   Lightness is flipped and the hue is kept (in OKLCH, so the accent stays recognisably the same colour),
   then contrast is checked again. You can open *Dark colours* and adjust any of them. The dark set is never
   something you have to make yourself.
-- **Visitors' choice:** a published site follows the visitor's system setting. An optional switch in the
-  menu lets them choose, and their choice is remembered (this is already in the stylesheet, as
-  `data-theme`).
+- **Visitors' choice:** a published site follows the visitor's system setting, and a light/dark switch in
+  the menu (on by default, as in the other Studio Apps' toolbars) lets them choose. Their choice is
+  remembered. The switch can be turned off in Brand.
 - **Fonts, shape and spacing:** heading and body fonts, corner radius, page width, spacing (compact,
   comfortable, airy), and button style (rounded, pill, square). These stay as in 0.10.
 - **Presets:** a handful of ready-made brands to start from, and a template's brand can be adopted on its own.
@@ -168,11 +168,10 @@ main way to build. *To decide: see question 1.*
 Each iteration keeps existing sites working: 0.12 migrates sections to type plus variation without changing
 how any published page looks, and the quality check runs on the sample sites throughout.
 
-## Questions for you
+## Decided (1 December 2026)
 
-1. **Whole-page visual design (0.10):** keep it for one-off pages beside the section builder, or retire it
-   once the builder is in, so there's one way to design?
-2. **Dark mode on published sites:** follow the visitor's system setting only, or also show a light/dark
-   switch in the menu by default?
-3. **Sharing:** should packs stay files you upload for now, with a shared catalogue (the "market") later,
-   after 1.0?
+1. **Whole-page visual design stays** for now, beside the section builder.
+2. **A light/dark switch is on the published site's menu by default**, like the toolbar in the other Studio
+   Apps. It follows the visitor's system setting until they choose, then remembers their choice. It can be
+   turned off in Brand.
+3. **Packs stay as files** you upload until after 1.0. A shared catalogue comes later.
