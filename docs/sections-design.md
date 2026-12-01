@@ -154,14 +154,46 @@ GrapesJS (from 0.10) moves to where it's most useful: building **one section** a
 **Whole-page visual design** (0.10) stays for one-off pages, such as a launch page, but sections are the
 main way to build. *To decide: see question 1.*
 
+## 5. Scripts: known libraries
+
+Sections can use JavaScript from a **library of known libraries**, so sites can have sliders, accordions,
+lightboxes, tabs and animation without anyone pasting scripts into pages.
+
+- **The libraries** ship with PublishStudio, pinned to a version and served from the site itself (no CDN, so
+  nothing breaks or changes underneath a site, and visitors aren't tracked). A starting set:
+
+  | Library | For |
+  |---|---|
+  | jQuery | Familiar plugins and simple behaviour |
+  | Alpine.js | Small interactions written in the HTML: tabs, accordions, menus, toggles |
+  | Swiper | Sliders and carousels |
+  | GLightbox | Image and video lightboxes |
+  | GSAP (with ScrollTrigger) | Animation and scroll effects |
+
+  More can be added to the list in a later version; each one is reviewed and pinned before it's added.
+- **A variation declares what it needs** in `variation.json`, for example `"requires": ["swiper@11"]`.
+  A page loads a library only if a section on it needs it, once, at the end of the page.
+- **Each variation may include a small `section.js`** that starts its library (for example, creating the
+  slider). It runs once for each copy of the section on the page, and is given that section's element.
+- **Without JavaScript the content is still there** (slides shown one after another, accordion panels open).
+  This is checked for the built-in variations.
+- **Safety:** section HTML still can't contain `<script>` or `on…` attributes; scripts come only from the
+  library list and from `section.js` files. When a pack with scripts is uploaded, the Library says which
+  variations run JavaScript and which libraries they use, and the owner approves them before they're
+  installed. Built-in and builder-made variations are trusted.
+- **The preview** in the editor runs the same scripts, so a slider slides while you edit.
+
+Fits into: **0.13** (libraries, `requires`, `section.js`, and built-in Slider, Accordion, Tabs, Gallery
+lightbox variations) and **0.14** (the approval step for uploaded packs).
+
 ## Iterations
 
 | Version | Delivers |
 |---|---|
 | 0.11 ✓ | **Brand:** Settings → Brand with live preview; logo (main, dark, mark) used through `{{brand.logo}}`; four colours in, the rest worked out; dark set generated with OKLCH and contrast-checked, adjustable; second accent; button style; presets; visitors' light/dark switch |
 | 0.12 | **Types and variations:** the folder format; the 22 components become types, with today's variants becoming variations; variation picker with thumbnails; switching keeps content; extra fields |
-| 0.13 | **Elements:** buttons, image, logo, menu, form, signup, list, icon as `{{> element}}`; core variations rewritten to use them; three or four new variations for Hero, Call to action and Footer |
-| 0.14 | **Library and packs:** Library screen; pack upload with the brand rule check; versions and *Update*; templates carry sections in the same layout; export a type or variation as a pack |
+| 0.13 | **Elements and scripts:** buttons, image, logo, menu, form, signup, list, icon as `{{> element}}`; the known-libraries list (§5) with `requires` and `section.js`; new variations: Slider, Accordion, Tabs, Gallery with lightbox, and more for Hero, Call to action and Footer |
+| 0.14 | **Library and packs:** Library screen; pack upload with the brand rule check and approval of scripts; versions and *Update*; templates carry sections in the same layout; export a type or variation as a pack |
 | 0.15 | **Section builder:** GrapesJS for one section, brand values only, link content to fields, drag in elements, light and dark side by side, save to library with thumbnail |
 | 1.0 | astrologystudio.online live on it; docs (brand, sections, writing a variation, packs); the rename |
 
