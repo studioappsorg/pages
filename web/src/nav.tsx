@@ -37,7 +37,7 @@ export function AppBar() {
   const path = usePath();
   const [theme, setTheme] = useTheme();
   const { user, signOut } = useSession();
-  const current = (href: string) => path === href || path.startsWith(`${href}/`);
+  const current = (href: string) => path === href || path.startsWith(`${href}/`) || (href === '/library' && path === '/builder');
   return (
     <header class="app-bar">
       <Brand />

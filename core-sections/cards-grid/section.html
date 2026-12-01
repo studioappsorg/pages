@@ -4,7 +4,7 @@
     <ul class="cards__grid" role="list">
       {{#each cards}}<li class="card">
         {{#if icon}}<span class="card__icon" aria-hidden="true">{{> icon icon}}</span>{{/if}}
-        {{#if heading}}<h3 class="card__title">{{else}}<h2 class="card__title">{{/if}}{{#if link}}<a href="{{link}}">{{title}}</a>{{else}}{{title}}{{/if}}{{#if heading}}</h3>{{else}}</h2>{{/if}}
+        {{#if heading}}<h3 class="card__title">{{#if link}}<a href="{{link}}">{{title}}</a>{{else}}{{title}}{{/if}}</h3>{{else}}<h2 class="card__title">{{#if link}}<a href="{{link}}">{{title}}</a>{{else}}{{title}}{{/if}}</h2>{{/if}}
         <p class="ps-muted">{{text}}</p>
       </li>{{/each}}
     </ul>

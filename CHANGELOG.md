@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.16.0 — 1 December 2026
+
+The section builder: lay out a section visually in your brand and keep it in your library
+(`docs/section-builder.md`).
+
+- **Section builder** (GrapesJS, for one section at a time). Open it three ways:
+  - Library → **New layout** for a type.
+  - **Duplicate and edit** on any layout.
+  - **New section type**, which asks for a name and fields first.
+
+  The layout picker also has a *Build a layout* link.
+- **Blocks:**
+  - **Fields** come already linked: the type's heading, text, pictures and lists, a list as a grid of
+    cards.
+  - **Elements:** buttons, logo, menu, the light/dark switch, icons.
+  - **Parts:** containers, columns, a card, fixed text.
+- **Content** links any part to a field: the text it shows, a picture and its description, a link, repeat
+  for each item of a list, and show or hide depending on whether a field has content. Linked parts are
+  marked on the canvas.
+- **Brand values only:** the style panel offers the brand's colours (now with the second accent), fonts,
+  sizes, spacing and corners, per width.
+- **Light and dark side by side:** below the canvas, the section as published in both modes, with
+  anything that would stop it saving. The canvas itself switches between light and dark.
+- **Fields:** change your own types' fields; a layout for a built-in type can add settings of its own.
+- **Your sections:** saves go to a pack the app writes itself.
+  - On for every site, and can be turned off for one.
+  - Shown in the Library like any pack, and exports like any pack.
+  - Checked like an upload: linked fields must exist, the brand rule applies, and the HTML is cleaned.
+    Pictures must come from fields.
+  - **Edit** and **Remove** for your own layouts.
+- **Every built-in layout opens in the builder** and converts back unchanged (tested). The Cards and
+  Collection list templates were rewritten so each heading is a whole element; their output is unchanged
+  (no pixel differences).
+- 248 tests.
+
 ## 0.15.0 — 1 December 2026
 
 Calling APIs: sections can show data from other services, with keys kept on the server

@@ -7,7 +7,7 @@
         {{#if cover}}<a class="cl__cover" href="{{url}}" tabindex="-1" aria-hidden="true"><img src="{{cover}}" alt="" loading="lazy"></a>{{/if}}
         <div class="cl__body">
           <p class="cl__meta">{{#if date}}<time datetime="{{dateISO}}">{{date}}</time>{{/if}}{{#if category}}<span class="cl__cat">{{category}}</span>{{/if}}</p>
-          {{#if heading}}<h3 class="cl__title">{{else}}<h2 class="cl__title">{{/if}}<a href="{{url}}">{{title}}</a>{{#if heading}}</h3>{{else}}</h2>{{/if}}
+          {{#if heading}}<h3 class="cl__title"><a href="{{url}}">{{title}}</a></h3>{{else}}<h2 class="cl__title"><a href="{{url}}">{{title}}</a></h2>{{/if}}
           {{#if showSummary}}{{#if summary}}<p class="cl__summary">{{summary}}</p>{{/if}}{{/if}}
           {{#if tags}}<p class="cl__tags">{{#each tags}}<span>{{name}}</span>{{/each}}</p>{{/if}}
         </div>

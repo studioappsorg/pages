@@ -424,6 +424,46 @@ export interface Health {
   version: string;
 }
 
+// --------------------------------------------------------------------------- section builder
+
+export interface BuilderOpened {
+  type: { id: string | null; name: string; own: boolean; fields: Field[]; category: string; cssClass: string };
+  /** id: the layout being changed (one of yours), or null for a new one; from: the layout it started from. */
+  layout: { id: string | null; from: string | null; name: string; own: boolean; fields: Field[] };
+  rootClass: string;
+  html: string;
+  css: string;
+  keptCss: string;
+  /** Sample content, as the canvas shows it. */
+  values: Values;
+}
+
+export interface BuilderNewType { name: string; category?: string; fields: Field[] }
+
+export interface BuilderDraft {
+  type?: string | null;
+  newType?: BuilderNewType | null;
+  layoutId?: string | null;
+  name: string;
+  html: string;
+  css: string;
+  keptCss: string;
+  fields: Field[];
+}
+
+export interface BuilderPreview { light: string; dark: string; problems: string[]; template: string }
+
+/** A request that answers problem JSON with a list of problems (the builder's saves). */
+async function withProblems<T>(path: string, body: unknown): Promise<{ ok: T } | { problems: string[] }> {
+  const response = await fetch(`${BASE}/api/v1${path}`, {
+    method: 'POST', body: JSON.stringify(body), credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': csrf },
+  });
+  const data = (await response.json().catch(() => ({}))) as { problems?: string[]; detail?: string } & T;
+  if (response.ok) return { ok: data };
+  return { problems: data.problems ?? [typeof data.detail === 'string' ? data.detail : `${response.status} ${response.statusText}`] };
+}
+
 // --------------------------------------------------------------------------- calls
 
 export const api = {
@@ -540,6 +580,17 @@ export const api = {
   theme: (site: string) => get<BrandAnswer>(`/sites/${enc(site)}/theme`),
   saveTheme: (site: string, theme: Theme) => send<BrandAnswer>('PUT', `/sites/${enc(site)}/theme`, { value: theme }),
   icons: () => get<Record<string, string>>('/icons'),
+  builderOpen: (site: string, body: { type?: string | null; layout?: string | null; newType?: BuilderNewType | null }) =>
+    withProblems<BuilderOpened>(`/sites/${enc(site)}/builder/open`, body),
+  builderPreview: (site: string, draft: BuilderDraft) => send<BuilderPreview>('POST', `/sites/${enc(site)}/builder/preview`, draft),
+  builderSave: (site: string, draft: BuilderDraft) =>
+    withProblems<{ type: string; layout: string }>(`/sites/${enc(site)}/builder/save`, draft),
+  builderFields: (site: string, type: string, fields: Field[]) =>
+    send<{ saved: boolean }>('PUT', `/sites/${enc(site)}/builder/fields`, { type, fields }),
+  builderRemove: (site: string, type: string, layout: string) =>
+    send<void>('DELETE', `/sites/${enc(site)}/builder/layout?type=${enc(type)}&layout=${enc(layout)}`),
+  builderElement: (site: string, body: { name: string; value?: string | null; literal?: string | null; values: Values }) =>
+    send<{ html: string }>('POST', `/sites/${enc(site)}/builder/element`, body),
   layouts: (site: string, body: { component: string; page: string; values?: Values | null }) =>
     send<{ component: string; variations: (Variation & { html: string })[] }>('POST', `/sites/${enc(site)}/layouts`, body),
   checkTheme: (site: string, theme: Theme) => send<BrandAnswer>('POST', `/sites/${enc(site)}/theme/check`, { value: theme }),

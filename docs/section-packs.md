@@ -181,3 +181,11 @@ copies, never a CDN.
   first layout.
 - Removing a pack does the same; sections of its own types stop showing until it's installed again
   (their content is kept). The Packs list says how many sections in each site use it.
+
+## Your sections
+
+What the section builder saves ([section-builder.md](section-builder.md)) is kept as a pack too,
+`local.your-sections`, which the app writes itself. It's listed with the other packs and can be turned off
+for a site, but it isn't uploaded: the id is reserved. To share what you've built, export the type or
+layout from the Library. A new type you built keeps its id (`own/…`) in the export.
+

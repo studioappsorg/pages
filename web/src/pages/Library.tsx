@@ -8,13 +8,16 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { api, type Component, type PackReview, type PackSummary, type PageSummary, type Variation } from '../api';
 import { Thumb } from '../editor/Layouts';
 import { oneOf, usePref } from '../prefs';
+import { navigate } from '../router';
 import { useSession } from '../session';
 import { useCurrentSite } from '../site';
 import { describe, Notice } from '../ui';
 
 type Tab = 'sections' | 'packs';
 const isTab = oneOf<Tab>('sections', 'packs');
-const ORDER = ['Headers', 'Content', 'Layout', 'Actions', 'Collections', 'Footers'];
+const ORDER = ['Headers', 'Content', 'Layout', 'Actions', 'Collections', 'Your sections', 'Footers'];
+/** The pack the section builder saves to. */
+const OWN = 'pack:local.your-sections';
 
 function sourceName(source: string, packs: PackSummary[]): string {
   if (!source || source === 'core') return 'Built in';
@@ -48,6 +51,7 @@ export function LibraryScreen() {
           <h1>Library</h1>
           <p class="muted">The sections this site can use, and their layouts, in your brand.</p>
         </div>
+        <button type="button" class="btn btn--primary" onClick={() => navigate('/builder?new=1')}>New section type</button>
       </header>
       {(error || loadError) && <Notice tone="error">{error ?? loadError}</Notice>}
       <div class="tabs tabs--page" role="tablist">
@@ -118,7 +122,12 @@ function TypeDetail({ siteId, pageId, component, packs }: {
           <h2 id="type-name">{component.name}</h2>
           <p class="muted small"><code>{component.id}</code> · {sourceName(typeSource, packs)} · version {component.version}</p>
         </div>
-        <a class="btn" href={api.exportUrl(siteId, component.id)} download>Export as a pack</a>
+        <div class="actions">
+          {component.source !== 'template' && (
+            <button type="button" class="btn" onClick={() => navigate(`/builder?type=${encodeURIComponent(component.id)}`)}>New layout</button>
+          )}
+          <a class="btn" href={api.exportUrl(siteId, component.id)} download>Export as a pack</a>
+        </div>
       </div>
       {error && <Notice tone="error">{error}</Notice>}
       {!drawn ? <p class="muted">Drawing the layouts…</p> : (
@@ -134,7 +143,15 @@ function TypeDetail({ siteId, pageId, component, packs }: {
                   {v.script && ' · runs a script'}
                   {v.fields.length > 0 && ` · ${v.fields.length} setting${v.fields.length > 1 ? 's' : ''} of its own`}
                 </p>
-                <a class="link-btn small" href={api.exportUrl(siteId, component.id, v.id)} download>Export this layout</a>
+                <div class="layout-card__actions">
+                  {component.source !== 'template' && (
+                    <button type="button" class="link-btn small"
+                            onClick={() => navigate(`/builder?type=${encodeURIComponent(component.id)}&layout=${encodeURIComponent(v.id)}`)}>
+                      {(v.source || typeSource) === OWN ? 'Edit' : 'Duplicate and edit'}
+                    </button>
+                  )}
+                  <a class="link-btn small" href={api.exportUrl(siteId, component.id, v.id)} download>Export this layout</a>
+                </div>
               </div>
             </article>
           ))}

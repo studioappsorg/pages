@@ -50,6 +50,8 @@ from .templates import TEMPLATE_ID, Report, extract_zip
 FORMAT = "studiopack/1"
 _VERSION = re.compile(r"^\d+\.\d+\.\d+$")
 _RESERVED = ("core/", "studio/")
+OWN_PACK = "local.your-sections"
+"""The pack the section builder writes (own_sections.py): read last, never uploaded."""
 PACK_EXTENSIONS = frozenset({".json", ".html", ".css", ".js", ".md", ".txt"})
 
 
@@ -478,6 +480,10 @@ def review_upload(settings: Settings, data: bytes, core: Library) -> dict[str, A
     if pack is None or with_scripts is None:
         shutil.rmtree(folder, ignore_errors=True)
         raise PackProblem(report)
+    if pack.id == OWN_PACK:
+        shutil.rmtree(folder, ignore_errors=True)
+        report.errors.append("That id belongs to the sections made with the builder; give the pack its own id.")
+        raise PackProblem(report)
     current = core.packs.get(pack.id)
     return {
         "token": token,
@@ -520,7 +526,7 @@ def load_packs(settings: Settings, core: Library) -> dict[str, Pack]:
     out: dict[str, Pack] = {}
     root = packs_dir(settings)
     for folder in sorted(root.iterdir()) if root.is_dir() else []:
-        if folder.name.startswith(".") or not (folder / "pack.json").is_file():
+        if folder.name.startswith(".") or folder.name == OWN_PACK or not (folder / "pack.json").is_file():
             continue
         try:
             approved = bool(json.loads((folder / ".installed.json").read_text()).get("scripts"))

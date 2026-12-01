@@ -5,6 +5,7 @@
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api, type Component, type Values, type Variation } from '../api';
+import { navigate } from '../router';
 import { describe } from '../ui';
 
 type Drawn = Variation & { html: string };
@@ -76,7 +77,9 @@ export function LayoutDialog({ siteId, pageId, component, onPick, onClose }: {
         <button type="button" class="icon-btn" aria-label="Close" onClick={() => ref.current?.close()}>✕</button>
       </div>
       <div class="modal__body">
-        <p class="muted small">You can switch layouts later. Your content stays.</p>
+        <p class="muted small">You can switch layouts later. Your content stays.
+          {component.source !== 'template' && <> None quite right? <button type="button" class="link-btn"
+            onClick={() => { ref.current?.close(); navigate(`/builder?type=${encodeURIComponent(component.id)}`); }}>Build a layout</button>.</>}</p>
         <LayoutGrid siteId={siteId} pageId={pageId} component={component} values={null} current={null} wide
                     onPick={(v) => { onPick(v); ref.current?.close(); }} />
       </div>

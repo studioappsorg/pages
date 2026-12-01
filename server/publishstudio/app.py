@@ -10,9 +10,10 @@ from contextlib import asynccontextmanager
 import anyio
 from fastapi import APIRouter, FastAPI
 
-from . import __version__, devsite, errors, refresh, web
+from . import __version__, devsite, errors, own_sections, refresh, web
 from .api import auth as auth_api
 from .api import (
+    builder,
     collections,
     components,
     connections,
@@ -80,6 +81,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.library = core_library(settings.components_dir, settings.libraries_dir)
     app.state.library.packs = load_packs(settings, app.state.library)
+    own_sections.reload(settings, app.state.library)
     app.state.login_throttle = LoginThrottle()
     errors.install(app)
 
@@ -98,6 +100,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         visual,
         packs,
         connections,
+        builder,
     ):
         v1.include_router(module.router)
     app.include_router(v1)

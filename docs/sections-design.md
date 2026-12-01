@@ -265,6 +265,18 @@ Live calls go through the app, which already serves each site on its own domain 
 plain files and hosted elsewhere keeps its browser calls and its at-publish data, but not live connection
 calls.
 
+### As built (0.16)
+
+- Guide: [section-builder.md](section-builder.md). Opened from the Library (*New layout*, *Duplicate and
+  edit*, *New section type*) and from the layout picker.
+- The builder edits plain HTML with the links as `data-psb-…` attributes; saving turns them into the
+  template language (`builder.py`). All 41 built-in layouts make the round trip unchanged.
+- Saves go to **Your sections**, a pack the app writes (`own_sections.py`). New types are `own/<name>`;
+  layouts for other types are added with `extends`, including types from other packs.
+- Thumbnails aren't stored: the Library and the layout picker draw every layout live in the site's brand,
+  as they do for the others.
+- Not yet: dragging in a form element, and opening a template's own sections (export them as a pack).
+
 ### As built (0.15)
 
 - Connections live in Settings → Connections, one list per site; keys are encrypted with a key file in the
@@ -287,7 +299,7 @@ calls.
 | 0.13 ✓ | **Elements and scripts:** buttons, image, logo, menu, form, signup, list, icon as `{{> element}}`; the known-libraries list (§5) with `requires` and `section.js`; new variations: Slider, Accordion, Tabs, Gallery with lightbox, and more for Hero, Call to action and Footer |
 | 0.14 ✓ | **Library and packs:** Library screen; pack upload with the brand rule check and approval of scripts; versions and *Update*; templates carry sections in the same layout; export a type or variation as a pack |
 | 0.15 ✓ | **APIs (§6):** Settings → Connections (address, encrypted key, allowed paths and methods, cache, limits); `/_ps/api/…` on each site; `ps.api` and `ps.fetch` in `section.js`; sections and collections filled from a connection at publish, with a schedule; a worked example with ephemeralREST |
-| 0.16 | **Section builder:** GrapesJS for one section, brand values only, link content to fields, drag in elements, light and dark side by side, save to library with thumbnail |
+| 0.16 ✓ | **Section builder:** GrapesJS for one section, brand values only, link content to fields, drag in elements, light and dark side by side, save to library with thumbnail |
 | 1.0 | astrologystudio.online live on it; docs (brand, sections, writing a variation, packs); the rename |
 
 Each iteration keeps existing sites working: 0.12 migrates sections to type plus variation without changing

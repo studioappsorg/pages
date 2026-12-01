@@ -1,3 +1,3 @@
 """PublishStudio: simple, elegant websites built from templates and sections."""
 
-__version__ = "0.15.0"
+__version__ = "0.16.0"
