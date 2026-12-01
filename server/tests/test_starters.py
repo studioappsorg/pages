@@ -67,7 +67,7 @@ def test_the_product_site_starter(real: TestClient) -> None:
     pages = real.get(f"/api/v1/sites/{site}/pages").json()
     page_id = next(p["id"] for p in pages if p["slug"] == "/self-host")
     csp = real.get(f"/api/v1/sites/{site}/preview/{page_id}").headers["content-security-policy"]
-    assert "default-src 'none'" in csp and "script-src" not in csp
+    assert "default-src 'none'" in csp and "script-src 'self';" in csp
 
 
 def test_publishing_the_product_site(real: TestClient, tmp_path: Path) -> None:

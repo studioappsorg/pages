@@ -1,0 +1,235 @@
+"""Scripts on pages: known libraries, and the small scripts sections bring.
+
+Only two kinds of JavaScript ever reach a page:
+
+- **Known libraries** (`core-libraries/<id>/`): jQuery, Alpine.js, Swiper, GLightbox and Motion,
+  pinned to a version, served from the site itself (`_ps/lib/<id>-<version>/…`), never a CDN.
+- **Section scripts**: a variation's `section.js`, run once for each section in that variation.
+  It's the body of a function given `el` (the section) and `ps` (helpers below).
+
+Both are files (`_ps/…`): a page has no inline script of its own here, so the preview can allow
+scripts from the app itself only. A section that has a script is marked
+`data-ps-script="core/slider#slides"`; the runner (`_ps/ps.js`) finds those and runs each script,
+after the libraries it needs have loaded. Without JavaScript, sections still show their content.
+
+Templates can't bring scripts until packs can be approved (0.14): their variations' scripts and
+library requirements are left out when they're installed.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from .components import Library
+
+LIBRARY_ID = re.compile(r"^[a-z][a-z0-9-]{0,30}$")
+_MARK = re.compile(r'data-ps-script="([a-z0-9/#-]{3,120})"')
+
+
+@dataclass(frozen=True, slots=True)
+class ScriptLibrary:
+    id: str
+    name: str
+    version: str
+    license: str
+    homepage: str
+    purpose: str
+    js: tuple[str, ...]
+    css: tuple[str, ...]
+    folder: Path
+
+    @property
+    def path(self) -> str:
+        """Where its files are served, under the site: `_ps/lib/swiper-14.5.0/`."""
+        return f"_ps/lib/{self.id}-{self.version}/"
+
+    def summary(self) -> dict[str, Any]:
+        return {"id": self.id, "name": self.name, "version": self.version, "license": self.license,
+                "homepage": self.homepage, "for": self.purpose}  # fmt: skip
+
+
+def load_libraries(folder: Path) -> dict[str, ScriptLibrary]:
+    out: dict[str, ScriptLibrary] = {}
+    if not folder.is_dir():
+        return out
+    for meta in sorted(folder.glob("*/library.json")):
+        data = json.loads(meta.read_text(encoding="utf-8"))
+        lid = str(data["id"])
+        if not LIBRARY_ID.match(lid) or lid != meta.parent.name:
+            raise ValueError(f"{meta}: id must match its folder")
+        files = [*data.get("js", []), *data.get("css", [])]
+        if not all((meta.parent / f).is_file() and "/" not in f for f in files):
+            raise ValueError(f"{meta}: a listed file is missing")
+        out[lid] = ScriptLibrary(
+            id=lid, name=str(data["name"]), version=str(data["version"]), license=str(data["license"]),
+            homepage=str(data.get("homepage", "")), purpose=str(data.get("for", "")),
+            js=tuple(data.get("js", [])), css=tuple(data.get("css", [])), folder=meta.parent,
+        )  # fmt: skip
+    return out
+
+
+# --------------------------------------------------------------------------- the runner
+
+RUNNER = """/* PublishStudio: runs each section's script once its libraries have loaded. */
+(function () {
+  var scripts = {};
+  var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var ps = {
+    reducedMotion: reduced,
+    dark: function () {
+      var t = document.documentElement.dataset.theme;
+      return t ? t === 'dark' : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    }
+  };
+  window.PS = {
+    section: function (key, run) { scripts[key] = run; },
+    start: function () {
+      document.querySelectorAll('[data-ps-script]').forEach(function (el) {
+        var run = scripts[el.getAttribute('data-ps-script')];
+        if (!run || el.psStarted) return;
+        el.psStarted = true;
+        try { run(el, ps); } catch (e) { if (window.console) console.error('Section script:', e); }
+      });
+    }
+  };
+})();
+"""
+
+START = "PS.start();\n"
+
+# Sections gently appear as they scroll into view (Brand → Visitors), with Motion. Content already
+# on screen is left alone; nothing is hidden without JavaScript or with reduced motion.
+REVEAL = """/* PublishStudio: sections appear as they scroll into view (Motion). */
+(function () {
+  if (!window.Motion || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  var below = [].filter.call(document.querySelectorAll('main .ps-section'), function (el) {
+    return el.getBoundingClientRect().top > window.innerHeight;
+  });
+  below.forEach(function (el) { el.style.opacity = '0'; });
+  below.forEach(function (el) {
+    Motion.inView(el, function () {
+      Motion.animate(el, { opacity: [0, 1], transform: ['translateY(24px)', 'none'] }, { duration: 0.6, ease: 'easeOut' });
+    }, { amount: 0.15 });
+  });
+})();
+"""
+
+
+def script_key(component_id: str, variation_id: str) -> str:
+    return f"{component_id}#{variation_id}"
+
+
+def _script_file(key: str) -> str:
+    return "_ps/sections/" + key.replace("/", "--").replace("#", "--") + ".js"
+
+
+def section_script(key: str, body: str) -> str:
+    return f"PS.section({json.dumps(key)}, function (el, ps) {{\n{body.rstrip()}\n}});\n"
+
+
+# --------------------------------------------------------------------------- what a page needs
+
+
+@dataclass(frozen=True, slots=True)
+class PageScripts:
+    libraries: tuple[ScriptLibrary, ...]
+    sections: tuple[str, ...]  # script keys
+    reveal: bool
+
+    @property
+    def empty(self) -> bool:
+        return not self.libraries and not self.sections and not self.reveal
+
+    def head(self, resolve: Any) -> list[str]:
+        return [
+            f'<link rel="stylesheet" href="{resolve("/" + lib.path + css)}">'
+            for lib in self.libraries
+            for css in lib.css
+        ]
+
+    def body(self, resolve: Any) -> list[str]:
+        if self.empty:
+            return []
+        tags = [f'<script src="{resolve("/" + lib.path + js)}"></script>' for lib in self.libraries for js in lib.js]
+        tags.append(f'<script src="{resolve("/_ps/ps.js")}"></script>')
+        tags += [f'<script src="{resolve("/" + _script_file(key))}"></script>' for key in self.sections]
+        tags.append(f'<script src="{resolve("/_ps/start.js")}"></script>')
+        if self.reveal:
+            tags.append(f'<script src="{resolve("/_ps/reveal.js")}"></script>')
+        return tags
+
+
+def page_scripts(markup: Iterable[str], library: Library, *, reveal: bool = False) -> PageScripts:
+    """The libraries and section scripts a page's HTML needs (found by its `data-ps-script` marks)."""
+    keys: list[str] = []
+    for part in markup:
+        for key in _MARK.findall(part):
+            if key not in keys:
+                keys.append(key)
+    wanted: list[str] = []
+    sections: list[str] = []
+    for key in keys:
+        variation = _variation(library, key)
+        if variation is None:
+            continue
+        if variation.script:
+            sections.append(key)
+        wanted += [r for r in variation.requires if r not in wanted]
+    if reveal and "motion" not in wanted:
+        wanted.append("motion")
+    libs = tuple(library.libraries[r] for r in wanted if r in library.libraries)
+    return PageScripts(libs, tuple(sections), reveal)
+
+
+def _variation(library: Library, key: str) -> Any:
+    cid, _, vid = key.partition("#")
+    component = library.get(cid)
+    if component is None:
+        return None
+    return next((v for v in component.variations if v.id == vid), None)
+
+
+def ps_file(path: str, library: Library) -> tuple[bytes, str] | None:
+    """A file under `_ps/` (`path` without that prefix): the runner, a section's script, or a
+    library file. None for anything else."""
+    if path == "ps.js":
+        return RUNNER.encode(), "text/javascript"
+    if path == "start.js":
+        return START.encode(), "text/javascript"
+    if path == "reveal.js":
+        return REVEAL.encode(), "text/javascript"
+    if path.startswith("sections/") and path.endswith(".js"):
+        for component in library.all():
+            for v in component.variations:
+                key = script_key(component.id, v.id)
+                if v.script and _script_file(key) == "_ps/" + path:
+                    return section_script(key, v.script).encode(), "text/javascript"
+        return None
+    m = re.fullmatch(r"lib/([a-z0-9-]+)-([0-9][0-9a-z.\-]*)/([A-Za-z0-9._-]+)", path)
+    if m:
+        lib = library.libraries.get(m.group(1))
+        if lib and lib.version == m.group(2) and m.group(3) in (*lib.js, *lib.css, "LICENSE.txt"):
+            mime = (
+                "text/css"
+                if m.group(3).endswith(".css")
+                else "text/plain"
+                if m.group(3).endswith(".txt")
+                else "text/javascript"
+            )
+            return (lib.folder / m.group(3)).read_bytes(), mime
+    return None
+
+
+def ps_files(html: str) -> list[str]:
+    """The `_ps/…` files a rendered page refers to (for publishing them next to it)."""
+    return sorted(set(re.findall(r'_ps/((?:lib|sections)/[A-Za-z0-9._/\-]+|ps\.js|start\.js|reveal\.js)"', html)))
+
+
+def library_summaries(libraries: Mapping[str, ScriptLibrary]) -> list[dict[str, Any]]:
+    return [lib.summary() for lib in libraries.values()]

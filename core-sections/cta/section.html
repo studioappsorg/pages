@@ -3,7 +3,7 @@
     <div class="cta__band">
       <h2>{{heading}}</h2>
       {{#if text}}<p class="ps-lead">{{text}}</p>{{/if}}
-      {{#if buttons}}<div class="ps-buttons">{{#each buttons}}<a class="ps-btn ps-btn--{{style}}" href="{{link}}">{{label}}</a>{{/each}}</div>{{/if}}
+      {{> buttons buttons}}
     </div>
   </div>
 </section>

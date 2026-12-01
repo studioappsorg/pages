@@ -1,0 +1,36 @@
+{
+  "id": "core/tabs",
+  "version": "1.0.0",
+  "name": "Tabs",
+  "category": "Content",
+  "icon": "panels-top-left",
+  "fields": [
+    {
+      "key": "heading",
+      "type": "text",
+      "label": "Heading"
+    },
+    {
+      "key": "items",
+      "type": "list",
+      "label": "Tabs",
+      "max": 10,
+      "fields": [
+        {
+          "key": "title",
+          "type": "text",
+          "label": "Tab name"
+        },
+        {
+          "key": "body",
+          "type": "markdown",
+          "label": "Content"
+        }
+      ]
+    }
+  ],
+  "variations": [
+    "tabs",
+    "stacked"
+  ]
+}

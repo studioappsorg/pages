@@ -377,6 +377,10 @@ function BrandTab({ siteId, pages }: { siteId: string; pages: PageSummary[] }) {
           <input type="checkbox" checked={theme.modeSwitch ?? true} onChange={(e) => update({ modeSwitch: e.currentTarget.checked })} />
           <span>Show a light and dark switch in the menu. Without it, the site follows each visitor's own setting.</span>
         </label>
+        <label class="check">
+          <input type="checkbox" checked={theme.reveal ?? false} onChange={(e) => update({ reveal: e.currentTarget.checked })} />
+          <span>Sections gently appear as visitors scroll to them. Not for visitors who've asked their computer for less motion.</span>
+        </label>
 
         <div class="save-bar">
           <button type="button" class="btn btn--primary" disabled={save.busy || !dirty}
@@ -454,7 +458,7 @@ function ThemePreview({ siteId, pageId, theme, mode }: { siteId: string; pageId:
   useEffect(apply, [mode]);
   return (
     <div class="theme-preview">
-      <iframe ref={frame} class="preview-frame" title="Brand preview" sandbox="allow-same-origin"
+      <iframe ref={frame} class="preview-frame" title="Brand preview" sandbox="allow-same-origin allow-scripts"
               onLoad={() => { apply(); frame.current?.contentWindow?.scrollTo(0, scroll.current); }} />
     </div>
   );

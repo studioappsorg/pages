@@ -99,6 +99,11 @@ re-invent them.
 Elements are rendered by the server, so they always follow the brand and the safety rules. A section's
 HTML only lays them out. This is how a section "includes other elements" without any scripts.
 
+*As built (0.13):* the elements are `buttons`, `logo`, `menu`, `mode` (the light/dark switch) and `icon`
+(`{{> icon field}}` or `{{> icon 'check'}}`). Images didn't need an element: every library image already
+gets its smaller copies, size and description from the renderer. Forms, signups and collection lists stay
+sections for now.
+
 ### On disk: a folder per type
 
 ```
@@ -171,17 +176,24 @@ lightboxes, tabs and animation without anyone pasting scripts into pages.
 
   | Library | For |
   |---|---|
-  | jQuery | Familiar plugins and simple behaviour |
-  | Alpine.js | Small interactions written in the HTML: tabs, accordions, menus, toggles |
-  | Swiper | Sliders and carousels |
-  | GLightbox | Image and video lightboxes |
-  | GSAP (with ScrollTrigger) | Animation and scroll effects |
+  | jQuery 4.1.0 | Familiar plugins and simple behaviour |
+  | Alpine.js 3.17.5 | Small interactions written in the HTML: tabs, accordions, menus, toggles |
+  | Swiper 14.5.0 | Sliders and carousels |
+  | GLightbox 3.3.1 | Image and video lightboxes |
+  | Motion 14.14.0 | Animation and scroll effects |
+
+  *As built (0.13):* GSAP was replaced by Motion (MIT): GSAP's licence doesn't allow it in tools that let
+  people build animations visually without code, which a website builder is.
 
   More can be added to the list in a later version; each one is reviewed and pinned before it's added.
 - **A variation declares what it needs** in `variation.json`, for example `"requires": ["swiper@11"]`.
   A page loads a library only if a section on it needs it, once, at the end of the page.
 - **Each variation may include a small `section.js`** that starts its library (for example, creating the
-  slider). It runs once for each copy of the section on the page, and is given that section's element.
+  slider). It runs once for each copy of the section on the page, and is given that section's element
+  (`el`) and a few helpers (`ps.reducedMotion`, `ps.dark()`). It's written as the body of that function.
+- *As built (0.13):* every script is a file served from the site (`_ps/ps.js`, `_ps/sections/…`,
+  `_ps/lib/…`), so pages carry no inline script of their own and the preview allows scripts from the app
+  only. A section that needs scripts is marked `data-ps-script="core/slider#one"`.
 - **Without JavaScript the content is still there** (slides shown one after another, accordion panels open).
   This is checked for the built-in variations.
 - **Safety:** section HTML still can't contain `<script>` or `on…` attributes; scripts come only from the
@@ -254,7 +266,7 @@ calls.
 |---|---|
 | 0.11 ✓ | **Brand:** Settings → Brand with live preview; logo (main, dark, mark) used through `{{brand.logo}}`; four colours in, the rest worked out; dark set generated with OKLCH and contrast-checked, adjustable; second accent; button style; presets; visitors' light/dark switch |
 | 0.12 ✓ | **Types and variations:** the folder format; the 22 components become types, with today's variants becoming variations; variation picker with thumbnails; switching keeps content; extra fields |
-| 0.13 | **Elements and scripts:** buttons, image, logo, menu, form, signup, list, icon as `{{> element}}`; the known-libraries list (§5) with `requires` and `section.js`; new variations: Slider, Accordion, Tabs, Gallery with lightbox, and more for Hero, Call to action and Footer |
+| 0.13 ✓ | **Elements and scripts:** buttons, image, logo, menu, form, signup, list, icon as `{{> element}}`; the known-libraries list (§5) with `requires` and `section.js`; new variations: Slider, Accordion, Tabs, Gallery with lightbox, and more for Hero, Call to action and Footer |
 | 0.14 | **Library and packs:** Library screen; pack upload with the brand rule check and approval of scripts; versions and *Update*; templates carry sections in the same layout; export a type or variation as a pack |
 | 0.15 | **APIs (§6):** Settings → Connections (address, encrypted key, allowed paths and methods, cache, limits); `/_ps/api/…` on each site; `ps.api` and `ps.fetch` in `section.js`; sections and collections filled from a connection at publish, with a schedule; a worked example with ephemeralREST |
 | 0.16 | **Section builder:** GrapesJS for one section, brand values only, link content to fields, drag in elements, light and dark side by side, save to library with thumbnail |

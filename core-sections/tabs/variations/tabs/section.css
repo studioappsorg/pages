@@ -1,0 +1,7 @@
+/* Without JavaScript the tab buttons stay hidden and every panel shows, with its title. */
+& [x-cloak] { display: none !important; }
+& .tabs__list { display: flex; flex-wrap: wrap; gap: .25rem; border-bottom: 1px solid var(--ps-border); margin-bottom: var(--ps-space-m); }
+& .tabs__tab { font: inherit; font-weight: 600; padding: .6em 1em; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; color: var(--ps-muted); cursor: pointer; }
+& .tabs__tab:hover { color: var(--ps-text); }
+& .tabs__tab[aria-selected="true"] { color: var(--ps-accent-text); border-bottom-color: var(--ps-accent); }
+& .tabs__list:not([x-cloak]) ~ .tabs__panel + .tabs__panel { margin-top: 0; }

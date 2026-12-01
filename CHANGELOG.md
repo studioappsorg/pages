@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.13.0 — 1 December 2026
+
+Elements inside sections, and JavaScript from known libraries.
+
+- **Elements:** small parts that are the same in every section, rendered by the app so they always
+  follow the brand: `{{> buttons buttons}}`, `{{> logo}}`, `{{> menu}}`, `{{> mode}}` (the light/dark
+  switch) and `{{> icon …}}`. The Hero, Call to action and Menu sections use them (their output is
+  unchanged).
+- **Icons:** 104 built-in icons (Lucide, ISC licence), drawn in the text colour. Feature list and Cards
+  have an icon field with a picker; a short symbol of your own (◎, 3) still works.
+- **Known libraries:** jQuery 4.1.0, Alpine.js 3.17.5, Swiper 14.5.0, GLightbox 3.3.1 and Motion 14.14.0,
+  pinned, with their licences, served from the site itself (no CDN). A page loads only what its
+  sections need. GSAP was left out because its licence excludes visual website builders; Motion (MIT)
+  does the animation.
+- **Section scripts:** a layout can bring a small `section.js`, run once for each section in that layout.
+  Every script is a file from the app (`_ps/…`); pages have no inline scripts of their own, the preview
+  allows scripts from the app only, and section HTML still can't contain any.
+- **New sections:**
+  - **Gallery:** a grid; a grid that opens images large (lightbox, with the media library's
+    descriptions); a slider.
+  - **Slider:** slides with an image, title, text and link, one at a time or several in view, with
+    arrows, dots and the keyboard.
+  - **Tabs:** real tabs (roles, arrow keys) or everything shown one after another.
+  - **Questions and answers:** *One open at a time*.
+- **Without JavaScript nothing is lost:** tabs show every panel with its title, slides become a row to
+  scroll, lightbox links open the image.
+- **Brand → Visitors:** sections can gently appear as they scroll into view (Motion). Off by default,
+  and never for visitors who've asked for less motion.
+- **The editor's preview runs the scripts**, so sliders slide and tabs switch while you edit. Layout
+  pictures and the visual editor's canvas stay script-free.
+- Templates can't bring scripts or ask for libraries yet (that comes with approved packs in 0.14):
+  they're left out on install and listed in the report.
+- 218 tests. Every existing page is unchanged, pixel for pixel. Quality check: every page 99–100, no
+  accessibility issues; the new sections checked in light and dark, wide and narrow.
+
 ## 0.12.0 — 1 December 2026
 
 Section types and layouts: the second level of designing top-down (Brand → Sections → Pages).

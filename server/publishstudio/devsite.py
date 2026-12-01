@@ -21,6 +21,7 @@ from .config import Settings
 from .render.components import Library
 from .render.items import rss
 from .render.page import render_page, url_resolver
+from .render.scripts import ps_file
 
 # Sites may hold drafts, so in development they need a signed-in person too.
 router = APIRouter(include_in_schema=False, dependencies=[Depends(current_user)])
@@ -52,6 +53,22 @@ def _file(cfg: Settings, site_id: str, folder: str, path: str) -> Response:
     if folder == "media" and path.startswith("files/"):
         headers["Content-Security-Policy"] = "sandbox"  # a PDF can't run scripts with the site's address
     return FileResponse(candidate, headers=headers)
+
+
+@router.get("/site/{site_id}/_ps/{path:path}")
+def ps_asset(site_id: str, path: str, cfg: Cfg, lib: Lib) -> Response:
+    """The page runner, a section's script or a known library's file (published sites get copies)."""
+    try:
+        with sites.site_db(cfg, site_id) as conn:
+            site_lib = templates.site_library(conn, lib)
+    except (sites.NotFound, ValueError) as exc:
+        raise HTTPException(404) from exc
+    found = ps_file(path, site_lib)
+    if found is None:
+        raise HTTPException(404)
+    return Response(
+        found[0], media_type=found[1], headers={"Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff"}
+    )
 
 
 @router.get("/site/{site_id}/dl/{item_id}")

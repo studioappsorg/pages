@@ -1,8 +1,10 @@
 /**
  * The live preview. The editor's current sections (saved or not) are sent to the server, which
  * renders the page with the same renderer as publishing, and the result is shown in a sandboxed
- * frame with scripts switched off. Scroll position is kept between updates, and clicking a
- * section in the preview selects it.
+ * frame. The only scripts a page can have are the app's own files (the known libraries and the
+ * built-in sections' scripts, see server/publishstudio/render/scripts.py), so sliders and tabs
+ * work while you edit. Scroll position is kept between updates, and clicking a section in the
+ * preview selects it.
  */
 
 import { useEffect, useRef } from 'preact/hooks';
@@ -85,6 +87,6 @@ export function Preview({ siteId, pageId, sections, selected, onSelect, width, r
 
   return (
     <iframe ref={frame} class="preview-frame" style={{ width }} title="Page preview"
-            sandbox="allow-same-origin" onLoad={onLoad} />
+            sandbox="allow-same-origin allow-scripts" onLoad={onLoad} />
   );
 }

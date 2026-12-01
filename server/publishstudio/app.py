@@ -15,7 +15,7 @@ from .api import settings as settings_api
 from .auth import LoginThrottle
 from .config import Settings
 from .db import migrate
-from .render.components import load_core
+from .render.components import core_library
 from .sitehost import PublishedSites
 from .sites import seed_sample
 from .templates import register_starters
@@ -49,7 +49,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         redoc_url=None,
     )
     app.state.settings = settings
-    app.state.library = load_core(settings.components_dir)
+    app.state.library = core_library(settings.components_dir, settings.libraries_dir)
     app.state.login_throttle = LoginThrottle()
     errors.install(app)
 

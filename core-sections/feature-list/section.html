@@ -2,7 +2,7 @@
   <div class="ps-container fl__inner">
     {{#if heading}}<header class="fl__head">{{#if eyebrow}}<p class="ps-eyebrow">{{eyebrow}}</p>{{/if}}<h2>{{heading}}</h2>{{#if intro}}<p class="ps-lead">{{intro}}</p>{{/if}}</header>{{/if}}
     <ul class="fl__list" role="list">
-      {{#each items}}<li class="fl__item"><span class="fl__icon" aria-hidden="true">{{#if icon}}{{icon}}{{else}}✓{{/if}}</span><div><h3 class="fl__title">{{title}}</h3><p class="ps-muted">{{text}}</p></div></li>{{/each}}
+      {{#each items}}<li class="fl__item"><span class="fl__icon" aria-hidden="true">{{#if icon}}{{> icon icon}}{{else}}✓{{/if}}</span><div><h3 class="fl__title">{{title}}</h3><p class="ps-muted">{{text}}</p></div></li>{{/each}}
     </ul>
   </div>
 </section>

@@ -6,7 +6,7 @@
       {{#if eyebrow}}<p class="ps-eyebrow">{{eyebrow}}</p>{{/if}}
       <h1 class="hero__heading">{{heading}}</h1>
       {{#if text}}<p class="ps-lead">{{text}}</p>{{/if}}
-      {{#if buttons}}<div class="ps-buttons">{{#each buttons}}<a class="ps-btn ps-btn--{{style}}" href="{{link}}">{{label}}</a>{{/each}}</div>{{/if}}
+      {{> buttons buttons}}
       {{#if note}}<p class="hero__note">{{note}}</p>{{/if}}
     </div>
   </div>

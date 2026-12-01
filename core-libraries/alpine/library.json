@@ -1,0 +1,12 @@
+{
+  "id": "alpine",
+  "name": "Alpine.js",
+  "version": "3.17.5",
+  "license": "MIT",
+  "homepage": "https://alpinejs.dev",
+  "for": "Small interactions written in the HTML: tabs, accordions, toggles",
+  "js": [
+    "cdn.min.js"
+  ],
+  "css": []
+}

@@ -39,6 +39,7 @@ DEFAULT_THEME: dict[str, Any] = {
     "spacing": "comfortable",
     "logo": {},
     "modeSwitch": True,
+    "reveal": False,
 }
 
 # Fallbacks so a site looks composed before (or without) any web font loading.
@@ -110,6 +111,11 @@ def logo(theme: Mapping[str, Any] | None) -> dict[str, str]:
             if isinstance(path, str) and _LOGO.match(path) and ".." not in path:
                 out[role] = path
     return out
+
+
+def reveal(theme: Mapping[str, Any] | None) -> bool:
+    """Whether sections gently appear as they scroll into view (off unless chosen)."""
+    return (theme or {}).get("reveal") is True
 
 
 def mode_switch(theme: Mapping[str, Any] | None) -> bool:
@@ -203,6 +209,7 @@ def normalise_theme(theme: Any) -> dict[str, Any]:
         "fontFiles": font_files(theme.get("fontFiles")),
         "logo": logo(theme),
         "modeSwitch": mode_switch(theme),
+        "reveal": reveal(theme),
     }
 
 

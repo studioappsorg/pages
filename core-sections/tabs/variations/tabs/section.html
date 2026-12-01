@@ -1,0 +1,9 @@
+<section class="tabs" x-data="{ tab: 0 }" x-id="['tab', 'panel']">
+  <div class="ps-narrow">
+    {{#if heading}}<h2 class="tabs__heading">{{heading}}</h2>{{/if}}
+    <div class="tabs__list" role="tablist" x-cloak>
+      {{#each items}}<button type="button" role="tab" class="tabs__tab" :id="$id('tab', {{@index}})" :aria-controls="$id('panel', {{@index}})" :aria-selected="(tab === {{@index}}).toString()" :tabindex="tab === {{@index}} ? 0 : -1" @click="tab = {{@index}}" @keydown.arrow-right.prevent="tab = (tab + 1) % $el.parentElement.children.length; $nextTick(() => $el.parentElement.children[tab].focus())" @keydown.arrow-left.prevent="tab = (tab - 1 + $el.parentElement.children.length) % $el.parentElement.children.length; $nextTick(() => $el.parentElement.children[tab].focus())">{{title}}</button>{{/each}}
+    </div>
+    {{#each items}}<div class="tabs__panel" role="tabpanel" :id="$id('panel', {{@index}})" :aria-labelledby="$id('tab', {{@index}})" x-show="tab === {{@index}}" tabindex="0"><h3 class="tabs__title" x-show="false">{{title}}</h3><div class="ps-prose">{{body}}</div></div>{{/each}}
+  </div>
+</section>

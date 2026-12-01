@@ -95,6 +95,8 @@ function FieldInput({ field, value, onValue, ctx }: {
   switch (field.type) {
     case 'list':
       return <ListInput field={field} value={Array.isArray(value) ? (value as Values[]) : []} onValue={onValue} ctx={ctx} />;
+    case 'icon':
+      return <IconInput id={id} label={label} value={text} onValue={onValue} help={field.help} />;
     case 'gallery':
       return <GalleryInput label={label} value={Array.isArray(value) ? value.map(asString) : []} onValue={onValue} ctx={ctx} />;
     case 'toggle':
@@ -263,6 +265,46 @@ function StudioRefInput({ id, field, label, value, onValue, ctx }: {
           ? 'Switch on this list\'s signup form in MailStudio, or signups will be turned away.'
           : field.help ?? '')}
       </small>
+    </div>
+  );
+}
+
+let iconCache: Promise<Record<string, string>> | null = null;
+
+/** A built-in icon (picked from the set) or a short symbol of your own. */
+function IconInput({ id, label, value, onValue, help }: {
+  id: string; label: string; value: string; onValue: (v: unknown) => void; help?: string;
+}) {
+  const [icons, setIcons] = useState<Record<string, string> | null>(null);
+  const [open, setOpen] = useState(false);
+  const [filter, setFilter] = useState('');
+  useEffect(() => {
+    iconCache ??= api.icons();
+    iconCache.then(setIcons, () => undefined);
+  }, []);
+  const svg = icons?.[value];
+  const names = Object.keys(icons ?? {}).filter((n) => n.includes(filter.trim().toLowerCase()));
+  return (
+    <div class="field">
+      <label for={id}>{label}</label>
+      <div class="icon-input">
+        <span class="icon-input__now" aria-hidden="true" dangerouslySetInnerHTML={svg ? { __html: svg } : undefined}>{svg ? null : value}</span>
+        <input id={id} value={value} maxLength={40} placeholder="An icon's name, or a symbol like ◎"
+               onInput={(e) => onValue(e.currentTarget.value)} />
+        <button type="button" class="btn btn--small" aria-expanded={open} onClick={() => setOpen(!open)}>Icons…</button>
+      </div>
+      {help && <small class="hint">{help}</small>}
+      {open && icons && (
+        <div class="icon-picker">
+          <input type="search" aria-label="Find an icon" placeholder="Find an icon" value={filter} onInput={(e) => setFilter(e.currentTarget.value)} />
+          <div class="icon-picker__grid" role="group" aria-label="Icons">
+            {names.map((n) => (
+              <button key={n} type="button" class="icon-picker__item" title={n} aria-label={n} aria-pressed={n === value}
+                      onClick={() => { onValue(n); setOpen(false); }} dangerouslySetInnerHTML={{ __html: icons[n]! }} />
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

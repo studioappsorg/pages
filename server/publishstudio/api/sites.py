@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import mimetypes
+import re
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -25,17 +26,20 @@ Lib = Annotated[Library, Depends(library)]
 
 # Published pages carry no scripts, so the preview forbids them outright.
 PAGE_CSP = (
-    "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' https: data:; font-src 'self' https:; "
+    "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; "
+    "font-src 'self' https:; "
     "media-src 'self' https:; frame-ancestors 'self'; base-uri 'none'; form-action 'self' https:"
 )
 
 
 def page_csp(site: SiteData | None = None) -> str:
-    """The preview's policy: no scripts at all, and frames only from a connected FormStudio."""
+    """The preview's policy: scripts only from the app itself (the runner, section scripts and known
+    libraries, never inline), and frames only from a connected FormStudio."""
     frames = " ".join(frame_origins(site.apps)) if site else ""
     return PAGE_CSP + (f"; frame-src {frames}" if frames else "")
 
 
+_SCRIPT_TAG = re.compile(r"<script\b[^>]*>.*?</script>", re.S)
 _IMAGE_TYPES = {"image/webp", "image/png", "image/jpeg", "image/gif", "image/avif", "image/svg+xml"}
 
 
@@ -317,7 +321,8 @@ def layouts(site_id: str, body: LayoutsBody, cfg: Cfg, lib: Lib) -> dict[str, An
     for i, v in enumerate(component.variations):
         variant = None if i == 0 else v.id
         section = SectionData("layout", component.id, variation_defaults(component, variant, values), variant)
-        out.append({**v.summary(i == 0), "html": render_page(data, page, [section], library, base=base)})
+        drawn = _SCRIPT_TAG.sub("", render_page(data, page, [section], library, base=base))  # pictures: no scripts
+        out.append({**v.summary(i == 0), "html": drawn})
     return {"component": component.id, "variations": out}
 
 

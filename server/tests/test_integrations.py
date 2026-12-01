@@ -206,7 +206,7 @@ def test_form_and_signup_on_the_published_site(
     about = client.get(f"/api/v1/sites/{site_id}/pages/about").json()
     preview = client.get(f"/api/v1/sites/{site_id}/preview/{about['id']}")
     csp = preview.headers["Content-Security-Policy"]
-    assert csp.endswith("; frame-src https://forms.example.com") and "script-src" not in csp
+    assert csp.endswith("; frame-src https://forms.example.com") and "script-src 'self';" in csp
 
     # Disconnected: the published sections show nothing; the editor's preview says what's missing.
     _connect(client, site_id, "formstudio", "")

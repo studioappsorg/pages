@@ -1,0 +1,14 @@
+{
+  "id": "swiper",
+  "name": "Swiper",
+  "version": "14.5.0",
+  "license": "MIT",
+  "homepage": "https://swiperjs.com",
+  "for": "Sliders and carousels",
+  "js": [
+    "swiper-bundle.min.js"
+  ],
+  "css": [
+    "swiper-bundle.min.css"
+  ]
+}

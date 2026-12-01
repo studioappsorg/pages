@@ -116,11 +116,11 @@ def _sites(args: argparse.Namespace) -> int:
 
 def _publish(args: argparse.Namespace) -> int:
     from .publish import publish
-    from .render.components import load_core
+    from .render.components import core_library
     from .sites import main_db
 
     settings = _settings(args)
-    library = load_core(settings.components_dir)
+    library = core_library(settings.components_dir, settings.libraries_dir)
     with main_db(settings) as conn:
         ids = [r["id"] for r in conn.execute("SELECT id FROM sites ORDER BY created_at")]
     chosen = ids if args.all else [args.site]
@@ -154,13 +154,13 @@ def _reset_password(args: argparse.Namespace) -> int:
 
 
 def _template_install(args: argparse.Namespace) -> int:
-    from .render.components import load_core
+    from .render.components import core_library
     from .templates import install_zip
 
     settings = _settings(args)
     try:
         data = Path(args.zip).read_bytes()
-        template, report = install_zip(settings, data, load_core(settings.components_dir))
+        template, report = install_zip(settings, data, core_library(settings.components_dir, settings.libraries_dir))
     except Exception as exc:  # the checks explain themselves
         print(f"Not installed: {exc}", file=sys.stderr)
         return 1

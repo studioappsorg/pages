@@ -1,0 +1,14 @@
+{
+  "id": "glightbox",
+  "name": "GLightbox",
+  "version": "3.3.1",
+  "license": "MIT",
+  "homepage": "https://biati-digital.github.io/glightbox/",
+  "for": "Image and video lightboxes",
+  "js": [
+    "glightbox.min.js"
+  ],
+  "css": [
+    "glightbox.min.css"
+  ]
+}

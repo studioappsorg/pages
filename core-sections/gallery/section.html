@@ -1,0 +1,8 @@
+<section class="gallery">
+  <div class="ps-container">
+    {{#if heading}}<header class="gallery__head"><h2>{{heading}}</h2>{{#if intro}}<p class="ps-lead">{{intro}}</p>{{/if}}</header>{{/if}}
+    <ul class="gallery__grid" role="list">
+      {{#each images}}<li class="gallery__item"><img src="{{this}}" alt="" loading="lazy"></li>{{/each}}
+    </ul>
+  </div>
+</section>

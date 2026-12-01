@@ -117,7 +117,7 @@ export interface VisualBlock { id: string; label: string; category: string; live
 
 export type FieldType =
   | 'text' | 'richtext' | 'markdown' | 'image' | 'gallery' | 'link' | 'select' | 'toggle'
-  | 'number' | 'date' | 'color' | 'list' | 'collection' | 'studioRef' | 'file' | 'video' | 'tags';
+  | 'number' | 'date' | 'color' | 'list' | 'collection' | 'studioRef' | 'file' | 'video' | 'tags' | 'icon';
 
 export interface Field {
   key: string;
@@ -189,6 +189,10 @@ export interface Variation {
   /** The type's fields it uses (null: all). */
   shows: string[] | null;
   ownLayout: boolean;
+  /** It runs a script of its own. */
+  script: boolean;
+  /** Known libraries it uses. */
+  requires: string[];
 }
 
 export interface Asset {
@@ -211,6 +215,8 @@ export interface Theme {
   fontFiles?: { family: string; file: string; weight: string; style: string }[];
   logo?: { main?: string; dark?: string; mark?: string };
   modeSwitch?: boolean;
+  /** Sections gently appear as they scroll into view. */
+  reveal?: boolean;
 }
 
 export interface BrandPreset {
@@ -468,6 +474,7 @@ export const api = {
 
   theme: (site: string) => get<BrandAnswer>(`/sites/${enc(site)}/theme`),
   saveTheme: (site: string, theme: Theme) => send<BrandAnswer>('PUT', `/sites/${enc(site)}/theme`, { value: theme }),
+  icons: () => get<Record<string, string>>('/icons'),
   layouts: (site: string, body: { component: string; page: string; values?: Values | null }) =>
     send<{ component: string; variations: (Variation & { html: string })[] }>('POST', `/sites/${enc(site)}/layouts`, body),
   checkTheme: (site: string, theme: Theme) => send<BrandAnswer>('POST', `/sites/${enc(site)}/theme/check`, { value: theme }),

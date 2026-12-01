@@ -19,7 +19,8 @@ from .fields import prepare, safe_url
 from .items import CollectionData, ItemData, groups, list_values, prepare_item, sample_item
 from .placeholders import Markup, render
 from .safety import clean_output, resolve_css_urls
-from .theme import logo, mode_switch, theme_css
+from .scripts import page_scripts, script_key
+from .theme import logo, mode_switch, reveal, theme_css
 
 _BASE_CSS = resources.files("publishstudio.render").joinpath("base.css").read_text(encoding="utf-8")
 
@@ -204,16 +205,20 @@ def render_section(component: Component, section: SectionData, shared: Mapping[s
     context = {k: v for k, v in shared.items() if not k.startswith("_")}
     inner = render(variation.html, {**context, **values})
     if component.source != "core":
-        inner = clean_output(inner)
+        # Only the app marks sections to run scripts; a template's HTML can't ask for one.
+        inner = _SCRIPT_MARK.sub("", clean_output(inner))
     # The default variation gets its class only when it has styles of its own, so sections from
     # before 0.12 keep exactly the markup they had.
     named = variation is not component.default or bool(variation.css.strip())
     classes = f"ps-section {component.css_class}" + (f" ps-v-{variation.id}" if named else "")
     sid = html.escape(section.id)
-    return f'<div class="{classes}" id="s-{sid}" data-ps-section="{sid}">{inner}</div>'
+    needs = variation.script or variation.requires
+    run = f' data-ps-script="{html.escape(script_key(component.id, variation.id))}"' if needs else ""
+    return f'<div class="{classes}" id="s-{sid}" data-ps-section="{sid}"{run}>{inner}</div>'
 
 
 _REF = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
+_SCRIPT_MARK = re.compile(r'\sdata-ps-script="[^"]*"')
 
 
 def studio_ref(app: str, picked: Mapping[str, str], apps: Mapping[str, Mapping[str, str]]) -> dict[str, str] | str:
@@ -492,6 +497,7 @@ def _assemble(
     accent = str((site.theme.get("colors") or {}).get("light", {}).get("accent", "#A34D26"))
     mark = logo(site.theme).get("mark", "")
     share = _share_tags(site, page, item_values, publish, page_title, description)
+    scripts = page_scripts([*header, *main, *footer], library, reveal=reveal(site.theme))
     head = [
         '<meta charset="utf-8">',
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
@@ -506,6 +512,7 @@ def _assemble(
         f"<style>\n{_BASE_CSS}\n{theme_css(site.theme, theme_resolve or resolve)}\n{component_css}\n"
         + (resolve_css_urls(design_css, resolve) + "\n" if design_css else "")
         + "</style>",
+        *scripts.head(resolve),
         publish.analytics if publish else "",
     ]
     body = [
@@ -518,6 +525,7 @@ def _assemble(
     ]
     if any("data-ps-frame=" in part for part in main):
         body.append(_FRAME_SCRIPT)
+    body += scripts.body(resolve)
     if publish and any("data-ps-mode" in part for part in (*header, *main, *footer)):
         body.append(_MODE_SCRIPT)
     if any("data-ps-copy=" in part for part in main):

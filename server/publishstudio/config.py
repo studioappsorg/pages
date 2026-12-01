@@ -39,7 +39,10 @@ class Settings:
     """The built web app (`web/dist`)."""
 
     components_dir: Path = field(default=_REPO / "core-sections")
-    """The built-in component library: one JSON file per component."""
+    """The built-in section types: a folder each, with its variations."""
+
+    libraries_dir: Path = field(default=_REPO / "core-libraries")
+    """The known script libraries sections may use: a folder each, pinned."""
 
     starters_dir: Path = field(default=_REPO / "starter-templates")
     """Starter templates, one folder each (zipped at release time)."""
@@ -135,6 +138,7 @@ class Settings:
             base_url=os.environ.get("PUBLISHSTUDIO_BASE_URL", "http://localhost:8040").rstrip("/"),
             web_dir=_path("PUBLISHSTUDIO_WEB_DIR", _REPO / "web" / "dist"),
             components_dir=_path("PUBLISHSTUDIO_COMPONENTS_DIR", _REPO / "core-sections"),
+            libraries_dir=_path("PUBLISHSTUDIO_LIBRARIES_DIR", _REPO / "core-libraries"),
             starters_dir=_path("PUBLISHSTUDIO_STARTERS_DIR", _REPO / "starter-templates"),
             seed_sample=os.environ.get("PUBLISHSTUDIO_SEED_SAMPLE", "1") != "0",
         )

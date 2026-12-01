@@ -36,7 +36,7 @@ def test_page_detail(client: TestClient, site_id: str) -> None:
 def test_preview_renders_the_page(client: TestClient, site_id: str) -> None:
     r = client.get(f"/api/v1/sites/{site_id}/preview/home")
     assert r.status_code == 200
-    assert "script-src" not in r.headers["content-security-policy"]  # default-src 'none' covers scripts
+    assert "script-src 'self';" in r.headers["content-security-policy"]  # files from the app only, never inline
     html = r.text
     assert '<h1 class="hero__heading">Do the work. Skip the clutter.</h1>' in html
     assert f'src="/site/{site_id}/assets/hero.webp"' in html

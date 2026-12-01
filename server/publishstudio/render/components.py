@@ -33,6 +33,7 @@ from typing import Any
 
 from .fields import FieldError, check_fields
 from .placeholders import TemplateError, validate
+from .scripts import LIBRARY_ID, ScriptLibrary
 
 COMPONENT_ID = re.compile(r"^[a-z][a-z0-9-]{0,30}/[a-z][a-z0-9-]{0,40}$")
 VERSION = re.compile(r"^\d+\.\d+\.\d+$")
@@ -52,6 +53,8 @@ class Variation:
     fields: list[dict[str, Any]] = field(default_factory=list)  # extra fields of its own
     shows: list[str] | None = None  # the type's fields it uses (None: all of them)
     own_html: bool = False
+    script: str = ""  # its section.js (the body of a function given `el` and `ps`)
+    requires: tuple[str, ...] = ()  # known libraries it needs (see scripts.py)
 
     def summary(self, default: bool) -> dict[str, Any]:
         return {
@@ -61,6 +64,8 @@ class Variation:
             "fields": self.fields,
             "shows": self.shows,
             "ownLayout": self.own_html,
+            "script": bool(self.script),
+            "requires": list(self.requires),
         }
 
 
@@ -168,6 +173,12 @@ def _variations(cid: str, data: Mapping[str, Any], fields: list[dict[str, Any]],
         if shows is not None and (not isinstance(shows, list) or not set(shows) <= keys):
             raise ComponentError(f"{cid}.{vid}: shows must list fields of the section type")
         own = item.get("html")
+        requires = item.get("requires", [])
+        if not isinstance(requires, list) or not all(isinstance(r, str) and LIBRARY_ID.match(r) for r in requires):
+            raise ComponentError(f"{cid}.{vid}: requires must list libraries by name, like ['swiper']")
+        script = item.get("script", "")
+        if not isinstance(script, str) or "</script" in script.lower():
+            raise ComponentError(f"{cid}.{vid}: script must be text")
         out.append(
             Variation(
                 id=vid,
@@ -177,6 +188,8 @@ def _variations(cid: str, data: Mapping[str, Any], fields: list[dict[str, Any]],
                 fields=list(extra),
                 shows=list(shows) if shows is not None else None,
                 own_html=own is not None,
+                script=script,
+                requires=tuple(requires),
             )
         )
     return out
@@ -236,6 +249,10 @@ def component_json(c: Component) -> dict[str, Any]:
             item["fields"] = v.fields
         if v.shows is not None:
             item["shows"] = v.shows
+        if v.script:
+            item["script"] = v.script
+        if v.requires:
+            item["requires"] = list(v.requires)
         out["variations"].append(item)
     return out
 
@@ -267,16 +284,22 @@ def read_type_folder(folder: Path) -> dict[str, Any]:
             item["html"] = own
         if (own_css := text(vf / "section.css")) is not None:
             item["css"] = own_css
+        if (own_js := text(vf / "section.js")) is not None:
+            item["script"] = own_js
         variations.append(item)
     data["variations"] = variations
     return data
 
 
 class Library:
-    """The components a site can use: the core library plus any of the site's own."""
+    """The components a site can use: the core library plus any of the site's own, and the known
+    script libraries their variations may require."""
 
-    def __init__(self, components: Iterable[Component] = ()) -> None:
+    def __init__(
+        self, components: Iterable[Component] = (), libraries: Mapping[str, ScriptLibrary] | None = None
+    ) -> None:
         self._by_id: dict[str, Component] = {}
+        self.libraries: dict[str, ScriptLibrary] = dict(libraries or {})
         for c in components:
             self.add(c)
 
@@ -290,22 +313,27 @@ class Library:
         return sorted(self._by_id.values(), key=lambda c: (c.category, c.name))
 
     def with_extra(self, extra: Iterable[Component]) -> Library:
-        lib = Library(self._by_id.values())
+        lib = Library(self._by_id.values(), self.libraries)
         for c in extra:
             lib.add(c)
         return lib
 
 
-def load_core(folder: Path) -> Library:
+def load_core(folder: Path, libraries: Mapping[str, ScriptLibrary] | None = None) -> Library:
     """Read the built-in library: a folder per section type. A broken one stops start-up with a
     clear message, since the library ships with the app and should never be wrong."""
+    known = dict(libraries or {})
     components = []
     for path in sorted(p for p in folder.iterdir() if (p / "type.json").is_file()):
         try:
-            components.append(parse_component(read_type_folder(path), "core"))
+            component = parse_component(read_type_folder(path), "core")
         except (ComponentError, json.JSONDecodeError, OSError) as exc:
             raise ComponentError(f"{path.name}: {exc}") from exc
-    return Library(components)
+        for v in component.variations:
+            if known and (missing := [r for r in v.requires if r not in known]):
+                raise ComponentError(f"{path.name}: {v.id} requires unknown libraries: {', '.join(missing)}")
+        components.append(component)
+    return Library(components, known)
 
 
 # --------------------------------------------------------------------------- sample content
@@ -357,3 +385,10 @@ def variation_defaults(component: Component, variant: str | None, values: Mappin
     """`values` with the defaults of the variation's own fields added where they're missing (when a
     section switches to a variation with extra fields)."""
     return {**{f["key"]: f["default"] for f in component.variation(variant).fields if "default" in f}, **values}
+
+
+def core_library(components_dir: Path, libraries_dir: Path) -> Library:
+    """The built-in section types with the known script libraries."""
+    from .scripts import load_libraries
+
+    return load_core(components_dir, load_libraries(libraries_dir))

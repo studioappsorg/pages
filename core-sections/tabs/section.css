@@ -1,0 +1,4 @@
+& .tabs { padding-block: var(--ps-space-l); }
+& .tabs__heading { margin-bottom: var(--ps-space-m); }
+& .tabs__panel + .tabs__panel { margin-top: var(--ps-space-m); }
+& .tabs__title { font-size: var(--ps-step-1); margin-bottom: .5em; }

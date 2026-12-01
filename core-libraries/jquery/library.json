@@ -1,0 +1,12 @@
+{
+  "id": "jquery",
+  "name": "jQuery",
+  "version": "4.1.0",
+  "license": "MIT",
+  "homepage": "https://jquery.com",
+  "for": "Familiar plugins and simple behaviour",
+  "js": [
+    "jquery.min.js"
+  ],
+  "css": []
+}

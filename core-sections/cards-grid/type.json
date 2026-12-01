@@ -1,6 +1,6 @@
 {
   "id": "core/cards-grid",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": "Cards",
   "category": "Layout",
   "icon": "grid",
@@ -29,8 +29,9 @@
       "fields": [
         {
           "key": "icon",
-          "type": "text",
-          "label": "Symbol (optional)"
+          "type": "icon",
+          "label": "Icon (optional)",
+          "help": "A built-in icon, or a short symbol of your own"
         },
         {
           "key": "title",

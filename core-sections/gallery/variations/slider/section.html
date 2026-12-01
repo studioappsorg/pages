@@ -1,0 +1,17 @@
+<section class="gallery">
+  <div class="ps-container">
+    {{#if heading}}<header class="gallery__head"><h2>{{heading}}</h2>{{#if intro}}<p class="ps-lead">{{intro}}</p>{{/if}}</header>{{/if}}
+    <div class="slider">
+      <div class="swiper">
+        <div class="swiper-wrapper">
+          {{#each images}}<div class="swiper-slide"><img src="{{this}}" alt="" loading="lazy"></div>{{/each}}
+        </div>
+      </div>
+      <div class="slider__controls" hidden>
+        <button type="button" class="slider__arrow slider__prev" aria-label="Previous">{{> icon 'arrow-left'}}</button>
+        <div class="slider__dots"></div>
+        <button type="button" class="slider__arrow slider__next" aria-label="Next">{{> icon 'arrow-right'}}</button>
+      </div>
+    </div>
+  </div>
+</section>

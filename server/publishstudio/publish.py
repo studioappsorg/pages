@@ -35,6 +35,7 @@ from .render.components import Library
 from .render.fields import safe_url
 from .render.items import CollectionData, rss, visible
 from .render.page import PageData, PublishInfo, SectionData, SiteData, render_page
+from .render.scripts import ps_file, ps_files
 from .sites import assets_dir, load_sections, load_site, media_dir, site_db
 from .templates import site_library
 
@@ -141,8 +142,11 @@ class _Writer:
         self.root = root
         self.report = report
         self.produced: set[str] = set()
+        self.scripts: set[str] = set()  # _ps/ files the pages refer to (libraries, section scripts)
 
     def text(self, rel: str, content: str) -> None:
+        if rel.endswith(".html"):
+            self.scripts.update(ps_files(content))
         self.bytes(rel, content.encode())
 
     def bytes(self, rel: str, data: bytes) -> None:
@@ -290,6 +294,12 @@ def build(settings: Settings, site_id: str, core: Library) -> Report:
         )
         sitemap_line = f"\nSitemap: {origin}/sitemap.xml"
     writer.text("robots.txt", f"User-agent: *\nAllow: /{sitemap_line}\n")
+
+    # The known libraries and section scripts the pages use, served from the site itself.
+    for rel in sorted(writer.scripts):
+        found = ps_file(rel, library)
+        if found is not None:
+            writer.bytes(f"_ps/{rel}", found[0])
 
     writer.remove_stale()
     (out / MANIFEST).write_text(json.dumps(sorted(writer.produced)), encoding="utf-8")

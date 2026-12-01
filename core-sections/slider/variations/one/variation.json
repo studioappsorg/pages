@@ -1,0 +1,6 @@
+{
+  "name": "One at a time",
+  "requires": [
+    "swiper"
+  ]
+}

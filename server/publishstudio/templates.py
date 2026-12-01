@@ -191,6 +191,11 @@ def _components(folder: Path, data: dict[str, Any], core: Library, report: Repor
                     continue
                 v = dict(v)
                 vid = f"{cid}.{v.get('id', '?')}"
+                # Scripts and libraries from templates wait for packs that can be approved (0.14).
+                if v.pop("script", None):
+                    report.removed.append(f"{vid}: its script (templates can't bring scripts yet)")
+                if v.pop("requires", None):
+                    report.removed.append(f"{vid}: the libraries it asked for (templates can't bring scripts yet)")
                 if "html" in v:
                     v["html"], removed = clean_component_html(str(v["html"]))
                     report.removed += [f"{vid}: {r}" for r in removed]

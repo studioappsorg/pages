@@ -1,0 +1,4 @@
+& .gallery__link { display: block; border-radius: var(--ps-radius); }
+& .gallery__link img { transition: transform .3s ease; }
+& .gallery__link:hover img { transform: scale(1.02); }
+@media (prefers-reduced-motion: reduce) { & .gallery__link img { transition: none; } }

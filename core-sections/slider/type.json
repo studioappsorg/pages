@@ -1,0 +1,58 @@
+{
+  "id": "core/slider",
+  "version": "1.0.0",
+  "name": "Slider",
+  "category": "Content",
+  "icon": "gallery-horizontal",
+  "fields": [
+    {
+      "key": "heading",
+      "type": "text",
+      "label": "Heading"
+    },
+    {
+      "key": "slides",
+      "type": "list",
+      "label": "Slides",
+      "max": 20,
+      "fields": [
+        {
+          "key": "image",
+          "type": "image",
+          "label": "Image"
+        },
+        {
+          "key": "imageAlt",
+          "type": "text",
+          "label": "Image description"
+        },
+        {
+          "key": "title",
+          "type": "text",
+          "label": "Title"
+        },
+        {
+          "key": "text",
+          "type": "text",
+          "label": "Text",
+          "multiline": true
+        },
+        {
+          "key": "link",
+          "type": "link",
+          "label": "Link (optional)"
+        },
+        {
+          "key": "linkLabel",
+          "type": "text",
+          "label": "Link text",
+          "default": "Read more"
+        }
+      ]
+    }
+  ],
+  "variations": [
+    "one",
+    "several"
+  ]
+}

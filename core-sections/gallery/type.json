@@ -1,0 +1,31 @@
+{
+  "id": "core/gallery",
+  "version": "1.0.0",
+  "name": "Gallery",
+  "category": "Content",
+  "icon": "images",
+  "fields": [
+    {
+      "key": "heading",
+      "type": "text",
+      "label": "Heading"
+    },
+    {
+      "key": "intro",
+      "type": "text",
+      "label": "Intro",
+      "multiline": true
+    },
+    {
+      "key": "images",
+      "type": "gallery",
+      "label": "Images",
+      "help": "Their descriptions come from the media library."
+    }
+  ],
+  "variations": [
+    "grid",
+    "lightbox",
+    "slider"
+  ]
+}

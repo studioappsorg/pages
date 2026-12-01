@@ -20,7 +20,7 @@ from .placeholders import Markup
 FIELD_TYPES = frozenset(
     {
         "text", "richtext", "markdown", "image", "gallery", "link", "select", "toggle",
-        "number", "date", "color", "list", "collection", "studioRef", "file", "video", "tags",
+        "number", "date", "color", "list", "collection", "studioRef", "file", "video", "tags", "icon",
     }
 )  # fmt: skip
 
@@ -119,6 +119,8 @@ def _one(field: Mapping[str, Any], raw: Any, url: Callable[[str], str]) -> Any:
         raw = field.get("default")
     if kind in ("text", "date", "collection"):
         return "" if raw is None else str(raw)
+    if kind == "icon":  # a built-in icon's name, or a short symbol (the icon element decides)
+        return "" if raw is None else str(raw).strip()[:40]
     if kind == "studioRef":
         # What was picked in the other app: {"id", "slug", "title"} for a form, {"id", "name"} for a
         # list. Turned into addresses when the page is rendered (render_section).

@@ -5,6 +5,7 @@
     {{#unless field}} … {{/unless}}
     {{#each list}} … {{else}} … {{/each}}
     {{! a comment }}
+    {{> buttons buttons}}  {{> logo}}  {{> icon 'check'}}   (elements, below)
 
 Every value is HTML-escaped when it's written out, except `Markup` values, which the renderer
 only makes from rich text and markdown it has already sanitised. There is no way for a template
@@ -20,7 +21,7 @@ from __future__ import annotations
 
 import html
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Any
@@ -46,6 +47,21 @@ _NAME = r"[A-Za-z_][A-Za-z0-9_]*"
 _PATH = re.compile(rf"^(?:@(?:index|number|first|last)|this|{_NAME}(?:\.{_NAME})*)$")
 _BLOCKS = ("if", "unless", "each")
 
+# Elements: small parts that are the same in every section, rendered by the app so they always
+# follow the brand. `{{> name}}` renders one with the current values; `{{> name field}}` gives it a
+# value (as `this`); `{{> icon 'check'}}` gives it a fixed word. The set is fixed: an element is
+# either placeholder HTML (rendered like a section's) or a function the app provides.
+ELEMENTS = ("buttons", "logo", "menu", "mode", "icon")
+_ELEMENT = re.compile(r"^>\s*([a-z]+)(?:\s+(?:'([a-z0-9-]{1,40})'|([^\s']+)))?$")
+_registry: dict[str, str | Callable[[Any], str]] = {}
+
+
+def register_element(name: str, element: str | Callable[[Any], str]) -> None:
+    """Give an element its HTML (placeholder source) or its function (value → safe HTML)."""
+    if name not in ELEMENTS:
+        raise ValueError(f"Unknown element {name}")
+    _registry[name] = element
+
 
 # --------------------------------------------------------------------------- tree
 
@@ -68,7 +84,14 @@ class _Block:
     otherwise: list[_Node] = field(default_factory=list)
 
 
-_Node = _Text | _Value | _Block
+@dataclass(slots=True)
+class _Element:
+    name: str
+    path: str | None
+    literal: str | None
+
+
+_Node = _Text | _Value | _Block | _Element
 
 
 def _check_path(path: str, source: str, offset: int) -> str:
@@ -107,6 +130,13 @@ def parse(source: str) -> tuple[_Node, ...]:
         if raw.startswith("{") or tag.startswith("{"):
             raise TemplateError("Raw HTML ({{{…}}}) isn't allowed; use a rich text field", source, at)
         if tag.startswith("!"):
+            continue
+        if tag.startswith(">"):
+            m = _ELEMENT.match(tag)
+            if not m or m.group(1) not in ELEMENTS:
+                raise TemplateError(f"{{{{{tag}}}}} isn't an element ({', '.join(ELEMENTS)})", source, at)
+            path = _check_path(m.group(3), source, at) if m.group(3) else None
+            target().append(_Element(m.group(1), path, m.group(2)))
             continue
         if tag.startswith("#"):
             kind, _, rest = tag[1:].partition(" ")
@@ -200,6 +230,8 @@ def _render(nodes: Sequence[_Node], frames: list[_Frame], out: list[str]) -> Non
             out.append(node.text)
         elif isinstance(node, _Value):
             out.append(_text(_lookup(node.path, frames)))
+        elif isinstance(node, _Element):
+            _element(node, frames, out)
         elif node.kind == "each":
             items = _lookup(node.path, frames)
             if isinstance(items, list | tuple) and items:
@@ -214,6 +246,22 @@ def _render(nodes: Sequence[_Node], frames: list[_Frame], out: list[str]) -> Non
             if node.kind == "unless":
                 yes = not yes
             _render(node.body if yes else node.otherwise, frames, out)
+
+
+def _element(node: _Element, frames: list[_Frame], out: list[str]) -> None:
+    element = _registry.get(node.name)
+    if element is None or len(frames) > 40:  # not provided, or elements inside elements gone too deep
+        return
+    value = node.literal if node.literal is not None else _lookup(node.path, frames) if node.path else None
+    if callable(element):
+        out.append(element(value))
+        return
+    if node.path is not None or node.literal is not None:
+        frames.append(_Frame(value))
+        _render(parse(element), frames, out)
+        frames.pop()
+    else:
+        _render(parse(element), frames, out)
 
 
 def render(source: str, values: Mapping[str, Any]) -> str:

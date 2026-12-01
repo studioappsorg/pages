@@ -1,0 +1,20 @@
+<section class="slides">
+  <div class="ps-container">
+    {{#if heading}}<h2 class="slides__heading">{{heading}}</h2>{{/if}}
+    <div class="slider">
+      <div class="swiper">
+        <div class="swiper-wrapper">
+          {{#each slides}}<div class="swiper-slide"><article class="slide">
+            {{#if image}}<img class="slide__image" src="{{image}}" alt="{{imageAlt}}" loading="lazy">{{/if}}
+            <div class="slide__body">{{#if title}}<h3 class="slide__title">{{title}}</h3>{{/if}}{{#if text}}<p>{{text}}</p>{{/if}}{{#if link}}<a class="slide__link" href="{{link}}">{{linkLabel}} {{> icon 'arrow-right'}}</a>{{/if}}</div>
+          </article></div>{{/each}}
+        </div>
+      </div>
+      <div class="slider__controls" hidden>
+        <button type="button" class="slider__arrow slider__prev" aria-label="Previous">{{> icon 'arrow-left'}}</button>
+        <div class="slider__dots"></div>
+        <button type="button" class="slider__arrow slider__next" aria-label="Next">{{> icon 'arrow-right'}}</button>
+      </div>
+    </div>
+  </div>
+</section>

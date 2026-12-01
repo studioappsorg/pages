@@ -1,0 +1,4 @@
+& .gallery { padding-block: var(--ps-space-l); }
+& .gallery__head { margin-bottom: var(--ps-space-m); max-width: 46rem; }
+& .gallery__grid { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ps-space-s); grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
+& .gallery__item img, & .gallery__link img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--ps-radius); }

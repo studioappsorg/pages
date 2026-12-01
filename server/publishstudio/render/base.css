@@ -111,3 +111,6 @@ button.ps-btn { font-family: inherit; cursor: pointer; }
 }
 .ps-mode:hover { border-color: var(--ps-text); }
 .ps-mode[hidden] { display: none; }
+
+/* Built-in icons (the icon element): drawn in the text colour, sized with the text. */
+.ps-icon { display: inline-block; width: 1.25em; height: 1.25em; vertical-align: -0.25em; flex: none; }
