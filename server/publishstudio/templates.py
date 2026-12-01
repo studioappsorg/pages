@@ -77,7 +77,7 @@ class Report:
 # --------------------------------------------------------------------------- the zip
 
 
-def extract_zip(data: bytes, dest: Path, report: Report) -> None:
+def extract_zip(data: bytes, dest: Path, report: Report, extensions: frozenset[str] | None = None) -> None:
     """Unpack a template zip into `dest`, refusing anything unsafe: paths outside the folder,
     links, unknown file types, too many or too big files, and zip bombs."""
     if len(data) > MAX_ZIP:
@@ -119,7 +119,7 @@ def extract_zip(data: bytes, dest: Path, report: Report) -> None:
             rel = PurePosixPath(*parts)
             if rel.name.startswith(".") or "__MACOSX" in parts:
                 continue  # Finder and editor leftovers
-            if rel.suffix.lower() not in ALLOWED_EXTENSIONS:
+            if rel.suffix.lower() not in (extensions or ALLOWED_EXTENSIONS):
                 report.removed.append(
                     f"{rel}: {rel.suffix or 'files without an extension'} files aren't used by templates"
                 )
@@ -619,7 +619,12 @@ def site_components(conn: sqlite3.Connection) -> list[Component]:
 
 
 def site_library(conn: sqlite3.Connection, core: Library) -> Library:
-    """The components a site can use: the core library and the ones its templates brought."""
+    """The components a site can use: the core library, the section packs it hasn't turned off,
+    and the components its templates brought."""
+    if core.packs:
+        row = conn.execute("SELECT settings FROM site").fetchone()
+        off = set(json.loads((row[0] if row else None) or "{}").get("packs_off") or [])
+        core = core.with_packs(p for pid, p in core.packs.items() if pid not in off)
     return core.with_extra(site_components(conn))
 
 

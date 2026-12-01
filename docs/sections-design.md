@@ -148,6 +148,11 @@ showing its variations as thumbnails in the site's own brand.
 - **On a page:** *Add section* asks for the type, then shows that type's variations as thumbnails. In a
   section's settings, *Variation* shows the same thumbnails, and switching keeps the content.
 
+*As built (0.14):* the pack format and the rules are in [section-packs.md](section-packs.md). Packs are on
+for every site unless a site turns one off. An update replaces the installed version once reviewed (rather
+than keeping old versions side by side). Templates can't carry packs' layouts yet, and can't bring
+scripts; that's still to do.
+
 ## 4. The visual section builder
 
 GrapesJS (from 0.10) moves to where it's most useful: building **one section** at a time.
@@ -267,7 +272,7 @@ calls.
 | 0.11 ✓ | **Brand:** Settings → Brand with live preview; logo (main, dark, mark) used through `{{brand.logo}}`; four colours in, the rest worked out; dark set generated with OKLCH and contrast-checked, adjustable; second accent; button style; presets; visitors' light/dark switch |
 | 0.12 ✓ | **Types and variations:** the folder format; the 22 components become types, with today's variants becoming variations; variation picker with thumbnails; switching keeps content; extra fields |
 | 0.13 ✓ | **Elements and scripts:** buttons, image, logo, menu, form, signup, list, icon as `{{> element}}`; the known-libraries list (§5) with `requires` and `section.js`; new variations: Slider, Accordion, Tabs, Gallery with lightbox, and more for Hero, Call to action and Footer |
-| 0.14 | **Library and packs:** Library screen; pack upload with the brand rule check and approval of scripts; versions and *Update*; templates carry sections in the same layout; export a type or variation as a pack |
+| 0.14 ✓ | **Library and packs:** Library screen; pack upload with the brand rule check and approval of scripts; versions and *Update*; templates carry sections in the same layout; export a type or variation as a pack |
 | 0.15 | **APIs (§6):** Settings → Connections (address, encrypted key, allowed paths and methods, cache, limits); `/_ps/api/…` on each site; `ps.api` and `ps.fetch` in `section.js`; sections and collections filled from a connection at publish, with a schedule; a worked example with ephemeralREST |
 | 0.16 | **Section builder:** GrapesJS for one section, brand values only, link content to fields, drag in elements, light and dark side by side, save to library with thumbnail |
 | 1.0 | astrologystudio.online live on it; docs (brand, sections, writing a variation, packs); the rename |

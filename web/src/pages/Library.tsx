@@ -1,0 +1,307 @@
+/**
+ * Library: every section type the site can use, with its layouts drawn in the site's brand, and the
+ * section packs installed (upload, review and approve scripts, turn on or off for this site, remove,
+ * export a type or a layout as a pack).
+ */
+
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { api, type Component, type PackReview, type PackSummary, type PageSummary, type Variation } from '../api';
+import { Thumb } from '../editor/Layouts';
+import { oneOf, usePref } from '../prefs';
+import { useSession } from '../session';
+import { useCurrentSite } from '../site';
+import { describe, Notice } from '../ui';
+
+type Tab = 'sections' | 'packs';
+const isTab = oneOf<Tab>('sections', 'packs');
+const ORDER = ['Headers', 'Content', 'Layout', 'Actions', 'Collections', 'Footers'];
+
+function sourceName(source: string, packs: PackSummary[]): string {
+  if (!source || source === 'core') return 'Built in';
+  if (source === 'template') return 'From a template';
+  const id = source.replace(/^pack:/, '');
+  return packs.find((p) => p.id === id)?.name ?? id;
+}
+
+export function LibraryScreen() {
+  const { siteId, error } = useCurrentSite();
+  const { user } = useSession();
+  const owner = user.role === 'owner';
+  const [tab, setTab] = usePref<Tab>('library-tab', 'sections', isTab);
+  const [components, setComponents] = useState<Component[] | null>(null);
+  const [packs, setPacks] = useState<PackSummary[]>([]);
+  const [pages, setPages] = useState<PageSummary[]>([]);
+  const [reloads, setReloads] = useState(0);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!siteId) return;
+    api.siteComponents(siteId).then(setComponents, (e) => setLoadError(describe(e)));
+    api.packs().then(setPacks, () => setPacks([]));
+    api.pages(siteId).then(setPages, () => setPages([]));
+  }, [siteId, reloads]);
+
+  return (
+    <main class="content content--wide">
+      <header class="page-header">
+        <div>
+          <h1>Library</h1>
+          <p class="muted">The sections this site can use, and their layouts, in your brand.</p>
+        </div>
+      </header>
+      {(error || loadError) && <Notice tone="error">{error ?? loadError}</Notice>}
+      <div class="tabs tabs--page" role="tablist">
+        {(['sections', 'packs'] as const).map((t) => (
+          <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
+            {t === 'sections' ? 'Sections' : `Packs${packs.length ? ` (${packs.length})` : ''}`}
+          </button>
+        ))}
+      </div>
+      {siteId && components && tab === 'sections' && (
+        <SectionsTab siteId={siteId} pageId={(pages.find((p) => p.slug === '/') ?? pages[0])?.id ?? null}
+                     components={components} packs={packs} />
+      )}
+      {siteId && tab === 'packs' && (
+        <PacksTab siteId={siteId} packs={packs} owner={owner} onChanged={() => setReloads((n) => n + 1)} />
+      )}
+    </main>
+  );
+}
+
+// --------------------------------------------------------------------------- sections
+
+function SectionsTab({ siteId, pageId, components, packs }: {
+  siteId: string; pageId: string | null; components: Component[]; packs: PackSummary[];
+}) {
+  const usable = components.filter((c) => c.available !== false && c.id !== 'core/article');
+  const [chosen, setChosen] = useState<string>(usable.find((c) => c.id === 'core/hero')?.id ?? usable[0]?.id ?? '');
+  const groups = new Map<string, Component[]>();
+  for (const c of usable) groups.set(c.category, [...(groups.get(c.category) ?? []), c]);
+  const rank = (n: string) => (ORDER.includes(n) ? ORDER.indexOf(n) : ORDER.length);
+  const names = [...groups.keys()].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+  const component = usable.find((c) => c.id === chosen);
+  return (
+    <div class="library">
+      <nav class="library__types" aria-label="Section types">
+        {names.map((n) => (
+          <section key={n}>
+            <h2 class="panel-title">{n}</h2>
+            {groups.get(n)!.map((c) => (
+              <button key={c.id} type="button" class="library__type" aria-current={c.id === chosen ? 'true' : undefined}
+                      onClick={() => setChosen(c.id)}>
+                <span>{c.name}</span>
+                <span class="muted small">{c.variations.length} {c.variations.length === 1 ? 'layout' : 'layouts'}</span>
+              </button>
+            ))}
+          </section>
+        ))}
+      </nav>
+      {component && pageId && <TypeDetail key={component.id} siteId={siteId} pageId={pageId} component={component} packs={packs} />}
+    </div>
+  );
+}
+
+function TypeDetail({ siteId, pageId, component, packs }: {
+  siteId: string; pageId: string; component: Component; packs: PackSummary[];
+}) {
+  const [drawn, setDrawn] = useState<(Variation & { html: string })[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    api.layouts(siteId, { component: component.id, page: pageId, values: null })
+      .then((r) => setDrawn(r.variations), (e) => setError(describe(e)));
+  }, [siteId, component.id]);
+  const typeSource = component.source === 'pack' ? component.variations[0]?.source ?? 'pack' : component.source;
+  return (
+    <section class="library__detail" aria-labelledby="type-name">
+      <div class="library__head">
+        <div>
+          <h2 id="type-name">{component.name}</h2>
+          <p class="muted small"><code>{component.id}</code> · {sourceName(typeSource, packs)} · version {component.version}</p>
+        </div>
+        <a class="btn" href={api.exportUrl(siteId, component.id)} download>Export as a pack</a>
+      </div>
+      {error && <Notice tone="error">{error}</Notice>}
+      {!drawn ? <p class="muted">Drawing the layouts…</p> : (
+        <div class="library__layouts">
+          {drawn.map((v) => (
+            <article key={v.id} class="layout-card">
+              <Thumb html={v.html} title={v.name} />
+              <div class="layout-card__body">
+                <h3>{v.name}{v.default && <span class="badge">First choice</span>}</h3>
+                <p class="muted small">
+                  {sourceName(v.source || typeSource, packs)}
+                  {v.requires.length > 0 && ` · uses ${v.requires.join(', ')}`}
+                  {v.script && ' · runs a script'}
+                  {v.fields.length > 0 && ` · ${v.fields.length} setting${v.fields.length > 1 ? 's' : ''} of its own`}
+                </p>
+                <a class="link-btn small" href={api.exportUrl(siteId, component.id, v.id)} download>Export this layout</a>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+      <p class="hint">Exporting a built-in type or layout gives you a copy to change and upload again as a pack; it
+        appears beside the original. The pack format is in <code>docs/section-packs.md</code>.</p>
+    </section>
+  );
+}
+
+// --------------------------------------------------------------------------- packs
+
+function PacksTab({ siteId, packs, owner, onChanged }: {
+  siteId: string; packs: PackSummary[]; owner: boolean; onChanged: () => void;
+}) {
+  const [onHere, setOnHere] = useState<Record<string, boolean>>({});
+  const [review, setReview] = useState<PackReview | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const file = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    api.sitePacks(siteId).then((list) => setOnHere(Object.fromEntries(list.map((p) => [p.id, p.on]))), () => undefined);
+  }, [siteId, packs]);
+
+  const upload = async (f: File) => {
+    setBusy(true); setError(null); setMessage(null);
+    const result = await api.uploadPack(f);
+    setBusy(false);
+    if (result.error || !result.review) {
+      setError([result.error, ...result.report.errors].filter(Boolean).join(' · '));
+      return;
+    }
+    setReview(result.review);
+  };
+  const toggle = async (id: string, on: boolean) => {
+    try { await api.setSitePack(siteId, id, on); setOnHere({ ...onHere, [id]: on }); onChanged(); } catch (e) { setError(describe(e)); }
+  };
+  const remove = async (p: PackSummary) => {
+    const used = Object.entries(p.used ?? {}).map(([site, n]) => `${n} in ${site}`).join(', ');
+    const warning = used ? `\n\nSections using it: ${used}. Its layouts go back to each type's first layout; its own section types stop showing (their content is kept).` : '';
+    if (!confirm(`Remove ${p.name} from this install?${warning}`)) return;
+    try { await api.removePack(p.id); setMessage(`${p.name} was removed.`); onChanged(); } catch (e) { setError(describe(e)); }
+  };
+
+  return (
+    <div class="packs">
+      {error && <Notice tone="error">{error}</Notice>}
+      {message && <Notice tone="success">{message}</Notice>}
+      {owner && (
+        <div class="packs__upload card">
+          <div>
+            <h2>Add a pack</h2>
+            <p class="muted small">A zip of section types and layouts. You'll see what it adds, and approve any scripts,
+              before it's installed. Packs are installed for every site and can be turned off for one.</p>
+          </div>
+          <input ref={file} type="file" accept=".zip,application/zip" hidden
+                 onChange={(e) => { const f = e.currentTarget.files?.[0]; if (f) void upload(f); e.currentTarget.value = ''; }} />
+          <button type="button" class="btn btn--primary" disabled={busy} onClick={() => file.current?.click()}>
+            {busy ? 'Checking…' : 'Upload a pack…'}
+          </button>
+        </div>
+      )}
+      {packs.length === 0 ? <p class="muted">No packs installed yet.</p> : (
+        <ul class="pack-list" role="list">
+          {packs.map((p) => (
+            <li key={p.id} class="card pack">
+              <div class="pack__main">
+                <h3>{p.name} <span class="muted small">{p.version}</span></h3>
+                <p class="muted small">{[p.author && `by ${p.author}`, p.license, p.scripts ? 'scripts approved' : 'no scripts'].filter(Boolean).join(' · ')}</p>
+                {p.description && <p class="small">{p.description}</p>}
+                <p class="small">
+                  {[...p.types.map((t) => `${t.name} (new, ${t.variations.length} layouts)`),
+                    ...p.additions.map((a) => `${a.variations.length} more for ${a.type}`)].join(' · ')}
+                </p>
+              </div>
+              <div class="pack__side">
+                <label class="check">
+                  <input type="checkbox" checked={onHere[p.id] ?? true} disabled={!owner} onChange={(e) => void toggle(p.id, e.currentTarget.checked)} />
+                  <span>On for this site</span>
+                </label>
+                {owner && <button type="button" class="btn btn--small" onClick={() => void remove(p)}>Remove</button>}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {review && (
+        <ReviewDialog review={review} onClose={() => { void api.discardPack(review.token).catch(() => undefined); setReview(null); }}
+                      onInstalled={(p) => { setReview(null); setMessage(`${p.name} ${p.version} is installed.`); onChanged(); }} />
+      )}
+    </div>
+  );
+}
+
+function ReviewDialog({ review, onClose, onInstalled }: {
+  review: PackReview; onClose: () => void; onInstalled: (p: PackSummary) => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [approve, setApprove] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const done = useRef(false);
+  useEffect(() => { ref.current?.showModal(); }, []);
+  const { pack, report, scripts, installed } = review;
+  const install = async () => {
+    setBusy(true);
+    try {
+      const p = await api.installPack(review.token, approve);
+      done.current = true;
+      ref.current?.close();
+      onInstalled(p);
+    } catch (e) { setError(describe(e)); setBusy(false); }
+  };
+  return (
+    <dialog ref={ref} class="modal modal--wide" aria-label={`Install ${pack.name}`}
+            onClose={() => { if (!done.current) onClose(); }}>
+      <div class="modal__head">
+        <h2>{installed ? `Update ${pack.name}` : `Install ${pack.name}`}</h2>
+        <button type="button" class="icon-btn" aria-label="Close" onClick={() => ref.current?.close()}>✕</button>
+      </div>
+      <div class="modal__body review">
+        {error && <Notice tone="error">{error}</Notice>}
+        <p class="muted small">
+          {pack.version}{pack.author && ` · by ${pack.author}`}{pack.license && ` · ${pack.license}`}
+          {installed && ` · replaces ${installed.version}`}
+        </p>
+        {pack.description && <p>{pack.description}</p>}
+        <h3>It adds</h3>
+        <ul>
+          {pack.types.map((t) => <li key={t.id}><strong>{t.name}</strong> (a new section type): {t.variations.join(', ')}</li>)}
+          {pack.additions.map((a) => <li key={a.type}>Layouts for <code>{a.type}</code>: {a.variations.join(', ')}</li>)}
+        </ul>
+        {(report.removed.length > 0 || report.warnings.length > 0) && (
+          <>
+            <h3>Left out</h3>
+            <ul class="small">
+              {[...report.warnings, ...report.removed].map((r, i) => <li key={i}>{r}</li>)}
+            </ul>
+          </>
+        )}
+        {scripts.length > 0 && (
+          <div class="review__scripts">
+            <h3>Scripts</h3>
+            <p class="small">These layouts run JavaScript. Approve them only if you trust whoever made the pack: they run on
+              your published site and in the editor's preview, where you're signed in. Without approval they're left out and
+              the layouts still show their content.</p>
+            {scripts.map((s) => (
+              <details key={s.layout}>
+                <summary><strong>{s.name}</strong> <span class="muted small">({s.layout}{s.requires.length ? `, uses ${s.requires.join(', ')}` : ''})</span></summary>
+                {s.script ? <pre class="review__code">{s.script}</pre> : <p class="muted small">Interactive HTML only (Alpine.js).</p>}
+              </details>
+            ))}
+            <label class="check">
+              <input type="checkbox" checked={approve} onChange={(e) => setApprove(e.currentTarget.checked)} />
+              <span>I trust this pack: allow its scripts</span>
+            </label>
+          </div>
+        )}
+      </div>
+      <div class="modal__foot">
+        <button type="button" class="btn" onClick={() => ref.current?.close()}>Cancel</button>
+        <button type="button" class="btn btn--primary" disabled={busy} onClick={() => void install()}>
+          {busy ? 'Installing…' : installed ? 'Update' : 'Install'}{scripts.length > 0 && !approve ? ' without scripts' : ''}
+        </button>
+      </div>
+    </dialog>
+  );
+}

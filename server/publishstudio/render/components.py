@@ -27,7 +27,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -55,6 +55,7 @@ class Variation:
     own_html: bool = False
     script: str = ""  # its section.js (the body of a function given `el` and `ps`)
     requires: tuple[str, ...] = ()  # known libraries it needs (see scripts.py)
+    source: str = ""  # where it came from when not with its type: "pack:<pack id>"
 
     def summary(self, default: bool) -> dict[str, Any]:
         return {
@@ -66,6 +67,7 @@ class Variation:
             "ownLayout": self.own_html,
             "script": bool(self.script),
             "requires": list(self.requires),
+            "source": self.source,
         }
 
 
@@ -112,6 +114,11 @@ class Component:
     def fields_for(self, variant: str | None) -> list[dict[str, Any]]:
         """The fields a section in this variation has: the type's, then the variation's own."""
         return [*self.fields, *self.variation(variant).fields]
+
+    def with_variations(self, extra: Iterable[Variation]) -> Component:
+        """This type with more variations (from packs) after its own."""
+        variations = (*self.variations, *extra)
+        return replace(self, variations=variations, css=combined_css(self.base_css, variations))
 
     def summary(self) -> dict[str, Any]:
         return {
@@ -215,7 +222,6 @@ def parse_component(data: Any, source: str) -> Component:
     if placement not in ("header", "main", "footer"):
         raise ComponentError(f"{cid}: placement must be header, main or footer")
     variations = _variations(cid, data, list(fields), html)
-    own_css = "".join(f"\n&.ps-v-{v.id} {{\n{v.css.strip()}\n}}" for v in variations if v.css.strip())
     return Component(
         id=cid,
         version=version,
@@ -225,11 +231,16 @@ def parse_component(data: Any, source: str) -> Component:
         fields=list(fields),
         variations=tuple(variations),
         html=html,
-        css=css.rstrip() + own_css,
+        css=combined_css(css, variations),
         source=source,
         placement=placement,
         base_css=css,
     )
+
+
+def combined_css(base: str, variations: Iterable[Variation]) -> str:
+    """The type's CSS, then each variation's nested in `&.ps-v-<id> { … }`."""
+    return base.rstrip() + "".join(f"\n&.ps-v-{v.id} {{\n{v.css.strip()}\n}}" for v in variations if v.css.strip())
 
 
 def component_json(c: Component) -> dict[str, Any]:
@@ -269,6 +280,9 @@ def read_type_folder(folder: Path) -> dict[str, Any]:
     data["html"] = text(folder / "section.html") or ""
     data["css"] = text(folder / "section.css") or ""
     order = data.get("variations")
+    if order is None and "extends" in data and (folder / "variations").is_dir():
+        # More layouts for an existing type (packs): every variations/ folder, in name order.
+        order = sorted(p.name for p in (folder / "variations").iterdir() if p.is_dir())
     if not isinstance(order, list) or not order:
         raise ComponentError(f"{folder.name}/type.json: list its variations, default first")
     variations = []
@@ -300,6 +314,7 @@ class Library:
     ) -> None:
         self._by_id: dict[str, Component] = {}
         self.libraries: dict[str, ScriptLibrary] = dict(libraries or {})
+        self.packs: dict[str, Any] = {}  # installed section packs (packs.Pack), by id
         for c in components:
             self.add(c)
 
@@ -314,8 +329,24 @@ class Library:
 
     def with_extra(self, extra: Iterable[Component]) -> Library:
         lib = Library(self._by_id.values(), self.libraries)
+        lib.packs = self.packs
         for c in extra:
             lib.add(c)
+        return lib
+
+    def with_packs(self, packs: Iterable[Any]) -> Library:
+        """This library with section packs added: their new types, and their variations of
+        existing types (after the type's own)."""
+        lib = self.with_extra(())
+        for pack in packs:
+            for c in pack.types:
+                if c.id not in lib._by_id:
+                    lib.add(c)
+            for type_id, variations in pack.additions.items():
+                base = lib.get(type_id)
+                if base is not None:
+                    taken = {v.id for v in base.variations}
+                    lib.add(base.with_variations(v for v in variations if v.id not in taken))
         return lib
 
 

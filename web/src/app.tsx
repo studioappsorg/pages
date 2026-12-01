@@ -7,6 +7,7 @@ import { Media } from './pages/Media';
 import { Settings } from './pages/Settings';
 import { Soon } from './pages/Soon';
 import { Templates } from './pages/Templates';
+import { LibraryScreen } from './pages/Library';
 
 export function App() {
   const path = usePath();
@@ -21,6 +22,7 @@ export function App() {
   else if (site) screen = <Editor siteId={site.site!} />;
   else if (path === '/pages') screen = <Editor />;
   else if (path === '/templates') screen = <Templates />;
+  else if (path === '/library') screen = <LibraryScreen />;
   else if (path === '/settings') screen = <Settings />;
   else if (path === '/collections' || path.startsWith('/collections/')) {
     const [, , collection, item] = path.split('/');

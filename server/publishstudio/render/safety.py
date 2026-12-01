@@ -59,12 +59,18 @@ def _attr_allowed(tag: str, name: str) -> bool:
     return name in GENERIC_ATTRS or name in TAG_ATTRS.get(tag, set()) or name.startswith(_PREFIXES)
 
 
+# Alpine.js's attributes (x-data, x-show, @click, :class…), kept only for packs whose scripts the
+# owner approved (Alpine runs them as JavaScript).
+_ALPINE_ATTR = re.compile(r"^(?:x-[a-z][a-z0-9:._-]*|@[a-z][a-z0-9:._-]*|:[a-z][a-z0-9:._-]*)$")
+
+
 class _Rebuilder(HTMLParser):
-    def __init__(self, tokens: dict[str, str]) -> None:
+    def __init__(self, tokens: dict[str, str], scripting: bool = False) -> None:
         super().__init__(convert_charrefs=False)
         self.out: list[str] = []
         self.removed: list[str] = []
         self.tokens = tokens
+        self.scripting = scripting
         self.skip_depth = 0  # inside <script>, <style>, … everything is dropped
 
     def _attrs(self, tag: str, attrs: list[tuple[str, str | None]]) -> str:
@@ -73,7 +79,8 @@ class _Rebuilder(HTMLParser):
             if name in self.tokens:  # a placeholder block between attributes ({{#if x}}…)
                 parts.append(name)
                 continue
-            if not _attr_allowed(tag, name):
+            scripted = self.scripting and (_ALPINE_ATTR.match(name) or (tag == "button" and name == "type"))
+            if not _attr_allowed(tag, name) and not scripted:
                 self.removed.append(f"<{tag} {name}>")
                 continue
             if value is None:
@@ -95,8 +102,11 @@ class _Rebuilder(HTMLParser):
             parts.append(f'{name}="{html.escape(value, quote=True)}"')
         return (" " + " ".join(parts)) if parts else ""
 
+    def _allowed_tag(self, tag: str) -> bool:
+        return tag in ALLOWED_TAGS or (self.scripting and tag == "button")
+
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        if self.skip_depth or tag not in ALLOWED_TAGS:
+        if self.skip_depth or not self._allowed_tag(tag):
             if not self.skip_depth:
                 self.removed.append(f"<{tag}>")
             if tag in ("script", "style", "template", "noscript", "svg", "math", "iframe", "object", "textarea"):
@@ -111,7 +121,7 @@ class _Rebuilder(HTMLParser):
         if tag in ("script", "style", "template", "noscript", "svg", "math", "iframe", "object", "textarea"):
             self.skip_depth = max(0, self.skip_depth - 1)
             return
-        if self.skip_depth or tag not in ALLOWED_TAGS:
+        if self.skip_depth or not self._allowed_tag(tag):
             return
         self.out.append(f"</{tag}>")
 
@@ -140,9 +150,10 @@ class _Rebuilder(HTMLParser):
         self.removed.append("a declaration")
 
 
-def clean_component_html(source: str) -> tuple[str, list[str]]:
+def clean_component_html(source: str, scripting: bool = False) -> tuple[str, list[str]]:
     """Rebuild a template component's HTML with only allowed elements and attributes, keeping its
-    placeholders. Returns the clean HTML and what was removed."""
+    placeholders. Returns the clean HTML and what was removed. With `scripting` (a pack whose
+    scripts the owner approved), Alpine.js's attributes are kept too; `<script>` and `on…` never are."""
     tokens: dict[str, str] = {}
 
     def stash(match: re.Match[str]) -> str:
@@ -150,7 +161,7 @@ def clean_component_html(source: str) -> tuple[str, list[str]]:
         tokens[key] = match.group(0)
         return key
 
-    parser = _Rebuilder(tokens)
+    parser = _Rebuilder(tokens, scripting)
     parser.feed(_PLACEHOLDER.sub(stash, source))
     parser.close()
     out = "".join(parser.out)

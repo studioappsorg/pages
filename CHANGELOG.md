@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.14.0 — 1 December 2026
+
+The Library and section packs: the third level, a library of types and layouts that can grow.
+
+- **Library** (in the main menu): every section type the site can use, with each layout drawn in the
+  site's brand, where it came from (built in, a pack, a template), and whether it runs a script.
+- **Section packs:** zips of new section types and more layouts for existing ones (`docs/section-packs.md`).
+  - **Upload, review, install:** an upload is checked and shown first: what it adds, what was left out and
+    why, and every layout that runs JavaScript, with its script. Installing waits for that review.
+  - **Scripts need approval:** without it, scripts, Alpine.js attributes and libraries are left out and the
+    layouts still show their content. Approved packs' scripts run like the built-in ones (files from the
+    site, pinned libraries).
+  - **The brand rule:** a layout may only use the brand's colours, fonts and sizes. One that uses fixed
+    ones is left out, with the lines listed. The built-in sections are checked against it too.
+  - **Cleaned like templates:** no `<script>`, `on…` attributes, frames, unsafe addresses or CSS that
+    reaches outside its section, approved or not.
+  - Installed for every site; each site can turn a pack off (Library → Packs).
+  - **Updates:** a newer version is reviewed against the installed one and replaces it.
+  - **Removing** says how many sections in each site use it; their layouts fall back to the type's first.
+- **Export:** any section type, or one layout, as a pack. A built-in one comes as a copy ("… (copy)") that
+  installs beside the original, a starting point for your own.
+- 226 tests.
+
 ## 0.13.0 — 1 December 2026
 
 Elements inside sections, and JavaScript from known libraries.

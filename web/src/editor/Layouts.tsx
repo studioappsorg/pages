@@ -10,7 +10,7 @@ import { describe } from '../ui';
 type Drawn = Variation & { html: string };
 
 /** One layout as a small picture: the page drawn at desktop width, scaled to fit. */
-function Thumb({ html, title }: { html: string; title: string }) {
+export function Thumb({ html, title }: { html: string; title: string }) {
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const [scale, setScale] = useState(0.2);

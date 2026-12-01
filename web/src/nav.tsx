@@ -13,6 +13,7 @@ import { HUB } from './studio';
 
 export const NAV = [
   { href: '/pages', label: 'Pages' },
+  { href: '/library', label: 'Library' },
   { href: '/collections', label: 'Collections' },
   { href: '/media', label: 'Media' },
   { href: '/templates', label: 'Templates' },

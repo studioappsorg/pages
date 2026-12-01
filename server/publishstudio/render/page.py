@@ -204,7 +204,7 @@ def render_section(component: Component, section: SectionData, shared: Mapping[s
             values[f["key"]] = studio_ref(f["app"], picked, site.apps if site else {})
     context = {k: v for k, v in shared.items() if not k.startswith("_")}
     inner = render(variation.html, {**context, **values})
-    if component.source != "core":
+    if component.source not in ("core", "pack"):  # packs were cleaned when they were installed
         # Only the app marks sections to run scripts; a template's HTML can't ask for one.
         inner = _SCRIPT_MARK.sub("", clean_output(inner))
     # The default variation gets its class only when it has styles of its own, so sections from
@@ -469,8 +469,9 @@ def _assemble(
                     used[match.id] = match
             continue
         component = library.get(section.component_id)
-        if component is None:
-            main.append(_MISSING.format(name=html.escape(section.component_id)))
+        if component is None:  # a pack removed or turned off: a note in the preview, nothing when published
+            if publish is None:
+                main.append(_MISSING.format(name=html.escape(section.component_id)))
             continue
         used[component.id] = component
         target = {"header": header, "footer": footer}.get(component.placement, main)

@@ -193,6 +193,27 @@ export interface Variation {
   script: boolean;
   /** Known libraries it uses. */
   requires: string[];
+  /** Where it came from when not with its type ("pack:<id>"). */
+  source: string;
+}
+
+export interface PackSummary {
+  id: string; name: string; version: string; author: string; license: string; description: string;
+  /** Its scripts were approved (and kept). */
+  scripts: boolean;
+  installed: string;
+  types: { id: string; name: string; variations: string[] }[];
+  additions: { type: string; variations: string[] }[];
+  /** Sections using it, by site name. */
+  used?: Record<string, number>;
+}
+
+export interface PackReview {
+  token: string;
+  pack: PackSummary;
+  scripts: { layout: string; name: string; requires: string[]; script: string }[];
+  report: ImportReport;
+  installed: PackSummary | null;
 }
 
 export interface Asset {
@@ -424,6 +445,26 @@ export const api = {
     if (!response.ok) return { report, error: body.detail ?? `${response.status} ${response.statusText}` };
     return { template: body.template, report };
   },
+  packs: () => get<PackSummary[]>('/packs'),
+  uploadPack: async (file: File): Promise<{ review?: PackReview; report: ImportReport; error?: string }> => {
+    const form = new FormData();
+    form.append('file', file);
+    const response = await fetch(`${BASE}/api/v1/packs/upload`, {
+      method: 'POST', body: form, headers: { 'X-CSRF-Token': csrf, Accept: 'application/json' }, credentials: 'same-origin',
+    });
+    const body = (await response.json().catch(() => ({}))) as Partial<PackReview> & { detail?: string };
+    const report = body.report ?? { errors: [], warnings: [], removed: [] };
+    if (!response.ok) return { report, error: body.detail ?? `${response.status} ${response.statusText}` };
+    return { review: body as PackReview, report };
+  },
+  installPack: (token: string, approveScripts: boolean) =>
+    send<PackSummary>('POST', `/packs/pending/${enc(token)}/install`, { approve_scripts: approveScripts }),
+  discardPack: (token: string) => send<void>('DELETE', `/packs/pending/${enc(token)}`),
+  removePack: (id: string) => send<void>('DELETE', `/packs/${enc(id)}`),
+  sitePacks: (site: string) => get<{ id: string; name: string; on: boolean }[]>(`/sites/${enc(site)}/packs`),
+  setSitePack: (site: string, id: string, on: boolean) => send<{ id: string; on: boolean }>('PUT', `/sites/${enc(site)}/packs/${enc(id)}`, { on }),
+  exportUrl: (site: string, type: string, variation?: string) =>
+    `${BASE}/api/v1/sites/${enc(site)}/library/export?type=${enc(type)}${variation ? `&variation=${enc(variation)}` : ''}`,
   deleteTemplate: (id: string) => send<void>('DELETE', `/templates/${enc(id)}`),
   activationPlan: (site: string, template: string) =>
     send<ActivationPlan>('POST', `/sites/${enc(site)}/activate/plan`, { template }),

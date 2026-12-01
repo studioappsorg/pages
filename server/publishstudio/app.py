@@ -10,11 +10,24 @@ from fastapi import APIRouter, FastAPI
 
 from . import __version__, devsite, errors, web
 from .api import auth as auth_api
-from .api import collections, components, domains, integrations, media, publishing, sites, system, templates, visual
+from .api import (
+    collections,
+    components,
+    domains,
+    integrations,
+    media,
+    packs,
+    publishing,
+    sites,
+    system,
+    templates,
+    visual,
+)
 from .api import settings as settings_api
 from .auth import LoginThrottle
 from .config import Settings
 from .db import migrate
+from .packs import load_packs
 from .render.components import core_library
 from .sitehost import PublishedSites
 from .sites import seed_sample
@@ -50,6 +63,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = settings
     app.state.library = core_library(settings.components_dir, settings.libraries_dir)
+    app.state.library.packs = load_packs(settings, app.state.library)
     app.state.login_throttle = LoginThrottle()
     errors.install(app)
 
@@ -66,6 +80,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         integrations,
         domains,
         visual,
+        packs,
     ):
         v1.include_router(module.router)
     app.include_router(v1)
