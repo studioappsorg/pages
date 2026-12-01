@@ -1,0 +1,17 @@
+& .sky { padding-block: var(--ps-space-l); }
+& .sky__head { margin-bottom: var(--ps-space-m); }
+& .sky__when { color: var(--ps-muted); font-size: var(--ps-step--1); }
+& .sky__chart { display: grid; gap: var(--ps-space-m); grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); align-items: center; }
+& .sky__wheel svg { display: block; width: 100%; height: auto; overflow: visible; }
+& .sky__wheel .ring { fill: none; stroke: var(--ps-border); stroke-width: 1; }
+& .sky__wheel .spoke { stroke: var(--ps-border); stroke-width: 1; }
+& .sky__wheel .sign { fill: var(--ps-muted); text-anchor: middle; dominant-baseline: central; }
+& .sky__wheel .body circle { fill: var(--ps-accent); }
+& .sky__wheel .body text { fill: var(--ps-on-accent); text-anchor: middle; dominant-baseline: central; }
+& .sky__wheel .tick { stroke: var(--ps-accent); stroke-width: 1.5; }
+& .sky__list { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); }
+& .sky__list li { display: flex; gap: .6rem; align-items: baseline; padding: .4rem .6rem; border-radius: var(--ps-radius); background: var(--ps-surface); }
+& .sky__glyph { color: var(--ps-accent-text); font-size: var(--ps-step-1); width: 1.4em; text-align: center; }
+& .sky__where { color: var(--ps-muted); font-size: var(--ps-step--1); margin-left: auto; }
+& .sky__note { color: var(--ps-muted); }
+@media (max-width: 48rem) { & .sky__chart { grid-template-columns: 1fr; } }

@@ -95,6 +95,9 @@ function FieldInput({ field, value, onValue, ctx }: {
   switch (field.type) {
     case 'list':
       return <ListInput field={field} value={Array.isArray(value) ? (value as Values[]) : []} onValue={onValue} ctx={ctx} />;
+    case 'api':
+      return <ApiInput label={label} value={(value && typeof value === 'object' ? value : {}) as Record<string, string>}
+                       onValue={onValue} ctx={ctx} help={field.help} />;
     case 'icon':
       return <IconInput id={id} label={label} value={text} onValue={onValue} help={field.help} />;
     case 'gallery':
@@ -266,6 +269,40 @@ function StudioRefInput({ id, field, label, value, onValue, ctx }: {
           : field.help ?? '')}
       </small>
     </div>
+  );
+}
+
+const API_PARTS: [string, string, string][] = [
+  ['path', 'Path', '/positions'], ['query', 'Query', 'date={today}'], ['items', 'Where the list is', 'bodies'],
+  ['title', 'Title', '{name}'], ['meta', 'Small print', '{degree}° {sign}'], ['text', 'Text', '{description}'],
+  ['link', 'Link', '{url}'], ['image', 'Image', '{image_url}'], ['limit', 'Show at most', '12'],
+];
+
+/** What to ask one of the site's connections, and how to show each item of the answer. */
+function ApiInput({ label, value, onValue, ctx, help }: {
+  label: string; value: Record<string, string>; onValue: (v: unknown) => void; ctx: FieldContext; help?: string;
+}) {
+  const [names, setNames] = useState<string[] | null>(null);
+  useEffect(() => { api.connections(ctx.siteId).then((r) => setNames(r.connections.map((c) => c.name)), () => setNames([])); }, [ctx.siteId]);
+  const set = (key: string, v: string) => onValue({ ...value, [key]: v });
+  return (
+    <fieldset class="list-input api-input">
+      <legend>{label}</legend>
+      <label class="field"><span>Connection</span>
+        <select value={value.connection ?? ''} onChange={(e) => set('connection', e.currentTarget.value)}>
+          <option value="">Choose…</option>
+          {(names ?? []).map((n) => <option key={n} value={n}>{n}</option>)}
+        </select>
+        {names && names.length === 0 && <small class="hint">Add one in Settings → Connections first.</small>}
+      </label>
+      {API_PARTS.map(([key, name, example]) => (
+        <label key={key} class="field"><span>{name}</span>
+          <input value={value[key] ?? ''} placeholder={example} onInput={(e) => set(key, e.currentTarget.value)} />
+        </label>
+      ))}
+      <small class="hint">{help ? `${help} ` : ''}Write <code>{'{name}'}</code> for a value from each item (<code>{'{a.b}'}</code> for one inside),
+        and <code>{'{today}'}</code> in the query for today's date. The list is a dotted path in the answer, like <code>data.items</code>.</small>
+    </fieldset>
   );
 }
 

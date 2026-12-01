@@ -212,6 +212,18 @@ def load_collections(conn: sqlite3.Connection) -> list[CollectionData]:
     return out
 
 
+def _fetcher(settings: Settings, site_id: str) -> Any:
+    """Calls a site's connections for sections filled from an API (cached per connection)."""
+
+    def fetch(name: str, path: str, query: str) -> Any:
+        from .connections import fetch_json
+
+        with site_db(settings, site_id) as conn:
+            return fetch_json(conn, settings.data_dir, site_id, name, path, query, private_ok=not settings.hub)
+
+    return fetch
+
+
 def load_site(settings: Settings, site_id: str) -> SiteData:
     from .integrations import render_links  # integrations → editing → sites
 
@@ -233,6 +245,8 @@ def load_site(settings: Settings, site_id: str) -> SiteData:
         pages=[_page(p) for p in pages],
         globals_schema=list(settings_json.get("globals_schema") or []),
         apps=render_links(settings_json),
+        fetch_origins=list((settings_json.get("api") or {}).get("fetchOrigins") or []),
+        fetch=_fetcher(settings, site_id),
         media=library,
         collections=collections,
     )

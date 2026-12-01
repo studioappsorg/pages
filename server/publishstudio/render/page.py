@@ -74,6 +74,10 @@ class SiteData:
     collections: list[CollectionData] = field(default_factory=list)
     apps: dict[str, dict[str, str]] = field(default_factory=dict)
     """Connected Studio apps' public addresses: {"formstudio": {"url": …}, "mailstudio": {"url", "account"}}."""
+    fetch_origins: list[str] = field(default_factory=list)
+    """Public APIs the site's scripts may reach directly (https origins)."""
+    fetch: Callable[[str, str, str], Any] | None = None
+    """(connection, path, query) → the API's JSON, for sections filled from an API (connections.py)."""
 
     def collection(self, collection_id: str) -> CollectionData | None:
         return next((c for c in self.collections if c.id == collection_id), None)
@@ -199,6 +203,11 @@ def render_section(component: Component, section: SectionData, shared: Mapping[s
         values[f"{f['key']}Name"] = collection.name
         values[f"{f['key']}Feed"] = resolve(collection.path + "/feed.xml") if collection.feed else ""
     for f in fields:
+        if f["type"] == "api":
+            values[f["key"]], values[f"{f['key']}Error"] = api_items(
+                values.get(f["key"]), site, shared.get("globals") or {}
+            )
+    for f in fields:
         if f["type"] == "studioRef":
             picked = values.get(f["key"]) if isinstance(values.get(f["key"]), Mapping) else {}
             values[f["key"]] = studio_ref(f["app"], picked, site.apps if site else {})
@@ -215,6 +224,67 @@ def render_section(component: Component, section: SectionData, shared: Mapping[s
     needs = variation.script or variation.requires
     run = f' data-ps-script="{html.escape(script_key(component.id, variation.id))}"' if needs else ""
     return f'<div class="{classes}" id="s-{sid}" data-ps-section="{sid}"{run}>{inner}</div>'
+
+
+_TEMPLATE = re.compile(r"\{([A-Za-z0-9_.@-]{1,80})\}")
+
+
+def _dig(data: Any, path: str) -> Any:
+    """`releases.0.name` in parsed JSON ("" or "." is the whole answer)."""
+    for part in [p for p in path.split(".") if p]:
+        if isinstance(data, list) and part.isdigit() and int(part) < len(data):
+            data = data[int(part)]
+        elif isinstance(data, Mapping):
+            data = data.get(part)
+        else:
+            return None
+    return data
+
+
+def _fill(template: str, item: Any) -> str:
+    """ "{name} at {degree}°" with the item's values (numbers to two places at most)."""
+
+    def one(m: re.Match[str]) -> str:
+        value = item if m.group(1) == "@" else _dig(item, m.group(1))
+        if isinstance(value, bool):
+            return "yes" if value else "no"
+        if isinstance(value, float):
+            return f"{value:.2f}".rstrip("0").rstrip(".")
+        return "" if value is None or isinstance(value, Mapping | list) else str(value)
+
+    return _TEMPLATE.sub(one, template).strip()
+
+
+def api_items(spec: Any, site: SiteData | None, globals_: Mapping[str, Any]) -> tuple[list[dict[str, str]], str]:
+    """A section's list from one of the site's connections (an `api` field): `(items, problem)`.
+    The site fetches it (cached per connection) when the page is drawn or published."""
+    spec = spec if isinstance(spec, Mapping) else {}
+    name = str(spec.get("connection") or "")
+    if not name:
+        return [], "Choose a connection (Settings → Connections) and what to ask it."
+    if site is None or site.fetch is None:
+        return [], "Lists from APIs can't be drawn here."
+    today = datetime.now(UTC).date().isoformat()
+    query = str(fill_globals(str(spec.get("query") or ""), dict(globals_))).replace("{today}", today)
+    path = str(spec.get("path") or "/").replace("{today}", today)
+    try:
+        answer = site.fetch(name, path, query.lstrip("?"))
+    except Exception as exc:
+        return [], f"{name}: {getattr(exc, 'message', exc)}"
+    found = _dig(answer, str(spec.get("items") or ""))
+    rows = found if isinstance(found, list) else [found] if isinstance(found, Mapping) else []
+    if not rows:
+        return [], f"{name} answered, but there's no list at “{spec.get('items') or '(the whole answer)'}”."
+    limit = int(str(spec.get("limit") or "12")) if str(spec.get("limit") or "12").isdigit() else 12
+    items = []
+    for row in rows[:limit]:
+        link = safe_url(_fill(str(spec.get("link") or ""), row))
+        image = safe_url(_fill(str(spec.get("image") or ""), row), allow_relative=False)
+        items.append({
+            "title": _fill(str(spec.get("title") or ""), row), "text": _fill(str(spec.get("text") or ""), row),
+            "meta": _fill(str(spec.get("meta") or ""), row), "link": link, "image": image,
+        })  # fmt: skip
+    return items, ""
 
 
 _REF = re.compile(r"^[A-Za-z0-9_-]{1,80}$")

@@ -265,6 +265,19 @@ Live calls go through the app, which already serves each site on its own domain 
 plain files and hosted elsewhere keeps its browser calls and its at-publish data, but not live connection
 calls.
 
+### As built (0.15)
+
+- Connections live in Settings → Connections, one list per site; keys are encrypted with a key file in the
+  data folder. Guide: [connections.md](connections.md).
+- Path patterns: `*` is one part, a trailing `/**` anything below. GET always, POST if ticked.
+- The **From an API** section (List, Cards) fills at publish; mappings are `{path}` templates, and
+  `{today}` works in the path and query. Republishing every hour or day is a site setting, checked every
+  five minutes; it doesn't run in StudioHub mode.
+- Not yet: collections filled from a connection (sections only for now), and the Studio Apps
+  connections (0.7) don't appear in this list.
+- ephemeralREST needs keys, so the worked example uses a stand-in with the same shape
+  (`examples/ephemeris-standin/`) and the *Sky today* pack (`examples/packs/sky-today/`).
+
 ## Iterations
 
 | Version | Delivers |
@@ -273,7 +286,7 @@ calls.
 | 0.12 ✓ | **Types and variations:** the folder format; the 22 components become types, with today's variants becoming variations; variation picker with thumbnails; switching keeps content; extra fields |
 | 0.13 ✓ | **Elements and scripts:** buttons, image, logo, menu, form, signup, list, icon as `{{> element}}`; the known-libraries list (§5) with `requires` and `section.js`; new variations: Slider, Accordion, Tabs, Gallery with lightbox, and more for Hero, Call to action and Footer |
 | 0.14 ✓ | **Library and packs:** Library screen; pack upload with the brand rule check and approval of scripts; versions and *Update*; templates carry sections in the same layout; export a type or variation as a pack |
-| 0.15 | **APIs (§6):** Settings → Connections (address, encrypted key, allowed paths and methods, cache, limits); `/_ps/api/…` on each site; `ps.api` and `ps.fetch` in `section.js`; sections and collections filled from a connection at publish, with a schedule; a worked example with ephemeralREST |
+| 0.15 ✓ | **APIs (§6):** Settings → Connections (address, encrypted key, allowed paths and methods, cache, limits); `/_ps/api/…` on each site; `ps.api` and `ps.fetch` in `section.js`; sections and collections filled from a connection at publish, with a schedule; a worked example with ephemeralREST |
 | 0.16 | **Section builder:** GrapesJS for one section, brand values only, link content to fields, drag in elements, light and dark side by side, save to library with thumbnail |
 | 1.0 | astrologystudio.online live on it; docs (brand, sections, writing a variation, packs); the rename |
 

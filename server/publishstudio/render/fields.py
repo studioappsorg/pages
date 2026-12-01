@@ -20,7 +20,7 @@ from .placeholders import Markup
 FIELD_TYPES = frozenset(
     {
         "text", "richtext", "markdown", "image", "gallery", "link", "select", "toggle",
-        "number", "date", "color", "list", "collection", "studioRef", "file", "video", "tags", "icon",
+        "number", "date", "color", "list", "collection", "studioRef", "file", "video", "tags", "icon", "api",
     }
 )  # fmt: skip
 
@@ -28,6 +28,10 @@ STUDIO_APPS = frozenset({"formstudio", "mailstudio"})
 """Apps a studioRef field can point into (BookingStudio joins when it has an embed)."""
 
 KEY = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
+
+API_KEYS = ("connection", "path", "query", "items", "title", "text", "link", "image", "meta")
+"""An `api` field: the connection, the path and query to ask, where the list is in the answer, and
+`{path}` templates for each item's title, text, link, image and small print."""
 
 # Rich text keeps ordinary writing: paragraphs, emphasis, lists, links, headings, quotes, code.
 _RICH_TAGS = {
@@ -119,6 +123,13 @@ def _one(field: Mapping[str, Any], raw: Any, url: Callable[[str], str]) -> Any:
         raw = field.get("default")
     if kind in ("text", "date", "collection"):
         return "" if raw is None else str(raw)
+    if kind == "api":  # what to ask a connection, and how to show its answer (see page.api_items)
+        raw = raw if isinstance(raw, Mapping) else {}
+        out = {k: str(raw.get(k) or "")[:300] for k in API_KEYS}
+        out["limit"] = (
+            str(max(1, min(50, int(raw.get("limit") or 12)))) if str(raw.get("limit") or "12").isdigit() else "12"
+        )
+        return out
     if kind == "icon":  # a built-in icon's name, or a short symbol (the icon element decides)
         return "" if raw is None else str(raw).strip()[:40]
     if kind == "studioRef":

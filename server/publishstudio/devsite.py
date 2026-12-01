@@ -9,10 +9,11 @@ from __future__ import annotations
 
 from typing import Annotated
 
+import anyio
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 
-from . import sites, templates
+from . import connections, sites, templates
 from .api.deps import library, settings
 from .api.sites import page_csp
 from .auth import current_user
@@ -53,6 +54,26 @@ def _file(cfg: Settings, site_id: str, folder: str, path: str) -> Response:
     if folder == "media" and path.startswith("files/"):
         headers["Content-Security-Policy"] = "sandbox"  # a PDF can't run scripts with the site's address
     return FileResponse(candidate, headers=headers)
+
+
+@router.api_route("/site/{site_id}/_ps/api/{name}/{path:path}", methods=["GET", "POST"])
+async def api_call(site_id: str, name: str, path: str, request: Request, cfg: Cfg) -> Response:
+    """A section calling one of the site's connections, in the preview (published sites: sitehost)."""
+    body = await request.body() if request.method == "POST" else None
+    client = request.client.host if request.client else ""
+
+    def run() -> tuple[int, bytes, str]:
+        with sites.site_db(cfg, site_id) as conn:
+            return connections.call(conn, cfg.data_dir, site_id, name, "/" + path, request.url.query,
+                                    request.method, body, client, private_ok=not cfg.hub)  # fmt: skip
+
+    try:
+        status, data, ctype = await anyio.to_thread.run_sync(run)
+    except (sites.NotFound, ValueError) as exc:
+        raise HTTPException(404) from exc
+    except connections.CallError as exc:
+        return JSONResponse({"error": exc.message}, status_code=exc.status, headers={"Cache-Control": "no-store"})
+    return Response(data, status_code=status, media_type=ctype, headers={"Cache-Control": "no-store"})
 
 
 @router.get("/site/{site_id}/_ps/{path:path}")

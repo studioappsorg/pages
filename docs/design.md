@@ -594,6 +594,7 @@ Each iteration ends with passing tests, a tagged release, a zip and a short chan
 | 0.12 | Section types with layouts (variations): a folder per type in `core-sections/`; layouts with their own HTML, CSS and fields; layout picker drawn with your content; new Hero and Call to action layouts |
 | 0.13 | Elements (`{{> buttons}}`, logo, menu, mode, icon) and 104 icons; known libraries (jQuery, Alpine.js, Swiper, GLightbox, Motion) served from the site; section scripts; Gallery, Slider and Tabs sections; scroll reveal |
 | 0.14 | Library screen; section packs (new types and layouts) with review, script approval and the brand rule, on or off per site, updates; export a type or layout as a pack |
+| 0.15 | Connections to APIs (encrypted keys, allowed paths, cache, limits); `ps.api` and `ps.fetch`; From an API section filled at publish, refreshed hourly or daily; ephemeris stand-in and Sky today example |
 | 1.0 | astrologystudio.online live; 3 starter templates; docs (template format, component reference, user guide) |
 
 ---

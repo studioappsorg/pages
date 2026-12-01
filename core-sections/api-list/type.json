@@ -1,0 +1,30 @@
+{
+  "id": "core/api-list",
+  "version": "1.0.0",
+  "name": "From an API",
+  "category": "Collections",
+  "icon": "plug",
+  "fields": [
+    {
+      "key": "heading",
+      "type": "text",
+      "label": "Heading"
+    },
+    {
+      "key": "intro",
+      "type": "text",
+      "label": "Intro",
+      "multiline": true
+    },
+    {
+      "key": "data",
+      "type": "api",
+      "label": "What to show",
+      "help": "Fetched when the page is published (and on the schedule in Settings → Connections)."
+    }
+  ],
+  "variations": [
+    "list",
+    "cards"
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "id": "astro/sky",
+  "version": "1.0.0",
+  "name": "Sky today",
+  "category": "Content",
+  "icon": "orbit",
+  "fields": [
+    {
+      "key": "heading",
+      "type": "text",
+      "label": "Heading",
+      "default": "The sky today"
+    },
+    {
+      "key": "date",
+      "type": "text",
+      "label": "Date",
+      "help": "Like 2026-12-01. Leave empty for the day the visitor looks."
+    },
+    {
+      "key": "connection",
+      "type": "text",
+      "label": "Connection",
+      "default": "ephemeris",
+      "help": "The name of the ephemeris connection in Settings → Connections."
+    }
+  ],
+  "variations": [
+    "wheel"
+  ]
+}

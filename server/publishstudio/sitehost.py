@@ -19,6 +19,8 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
+import anyio
+from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 
 from . import __version__
@@ -112,16 +114,53 @@ def serve(folder: str, site_id: str, method: str, path: str) -> Response:
     return _not_found(root)
 
 
+async def api_call(folder: str, site_id: str, scope: Any, receive: Any, private_ok: bool) -> Response:
+    """`/_ps/api/<connection>/<path>`: a section calling one of the site's connections (see
+    connections.py). The only part of a published site that isn't a file."""
+    from .connections import CallError, call
+
+    request = Request(scope, receive)
+    _, _, rest = (scope.get("path") or "").partition("/_ps/api/")
+    name, _, path = rest.partition("/")
+    if request.method not in ("GET", "POST") or not _ID.match(site_id):
+        return PlainTextResponse("Not found.", status_code=404)
+    body = await request.body() if request.method == "POST" else None
+    client = request.client.host if request.client else ""
+    database = Path(folder) / "sites" / site_id / "site.db"
+
+    def run() -> tuple[int, bytes, str]:
+        conn = connect(database)
+        try:
+            return call(conn, Path(folder), site_id, name, "/" + path, request.url.query, request.method, body,
+                        client, private_ok=private_ok)  # fmt: skip
+        finally:
+            conn.close()
+
+    headers = {**_HEADERS, "Cache-Control": "no-store"}
+    try:
+        status, data, ctype = await anyio.to_thread.run_sync(run)
+    except CallError as exc:
+        return JSONResponse({"error": exc.message}, status_code=exc.status, headers=headers)
+    except sqlite3.Error:
+        return PlainTextResponse("Not found.", status_code=404)
+    return Response(data, status_code=status, media_type=ctype, headers=headers)
+
+
 class PublishedSites:
     """ASGI layer: requests for a site's domain are answered from its published files."""
 
     def __init__(self, app: Any, settings: Settings) -> None:
         self.app = app
         self.lookup = Lookup(settings)
+        self.private_ok = not settings.hub
 
     async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
         if scope["type"] == "http":
             found = self.lookup(_host(scope))
+            if found is not None and (scope.get("path") or "").startswith("/_ps/api/"):
+                response = await api_call(found[0], found[1], scope, receive, self.private_ok)
+                await response(scope, receive, send)
+                return
             if found is not None:
                 response = serve(found[0], found[1], scope["method"], scope.get("path") or "/")
                 await response(scope, receive, send)

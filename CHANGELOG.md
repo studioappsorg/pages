@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.15.0 — 1 December 2026
+
+Calling APIs: sections can show data from other services, with keys kept on the server
+(`docs/connections.md`).
+
+- **Settings → Connections:** named APIs a site may call, with an address, an optional key, how the key
+  is sent (header, bearer or query), the paths sections may call (`*` for one part, `/**` for anything
+  below), GET or POST, how long answers are kept, and a limit per visitor. **Try a call** shows the
+  answer.
+- **Keys stay on the server:** encrypted at rest, never sent to the browser or written into published
+  pages. If an API echoes the key back, it is shown as `[key]`.
+- **Guarded calls:** only the listed paths; no redirects followed; JSON or text up to 2 MB; link-local
+  addresses always refused, and private ones too in StudioHub mode.
+- **Live calls from scripts:** `ps.api(name, path, params)` in a layout's `section.js` goes through the
+  site's own address (`/_ps/api/…`), in the preview and on sites served on their own domains.
+  `ps.fetch(url)` calls public APIs directly, limited to the addresses listed in Settings (the page's
+  `connect-src`).
+- **From an API section** (List and Cards): fetches at publish and maps each item with `{field}`
+  templates (dotted paths allowed; `{today}` in the path and query). Pages stay static and fast.
+- **Refresh on a schedule:** republish every hour or every day so API-filled sections stay current (not in
+  StudioHub mode).
+- **Examples:**
+  - `examples/ephemeris-standin/`: a keyed stand-in for ephemeralREST with approximate positions of the
+    Sun, Moon and planets.
+  - `examples/packs/sky-today/`: a pack whose *Wheel* layout draws the zodiac live with `ps.api`.
+- 238 tests.
+
 ## 0.14.0 — 1 December 2026
 
 The Library and section packs: the third level, a library of types and layouts that can grow.

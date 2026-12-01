@@ -1,0 +1,10 @@
+& .apil { padding-block: var(--ps-space-l); }
+& .apil__head { margin-bottom: var(--ps-space-m); max-width: 46rem; }
+& .apil__note { padding: var(--ps-space-s); border: 1px dashed var(--ps-border); border-radius: var(--ps-radius); color: var(--ps-muted); font-size: var(--ps-step--1); }
+& .apil__list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ps-border); }
+& .apil__item { display: flex; gap: var(--ps-space-s); align-items: flex-start; padding-block: var(--ps-space-s); border-bottom: 1px solid var(--ps-border); }
+& .apil__image { width: 4.5rem; height: 4.5rem; object-fit: cover; border-radius: calc(var(--ps-radius) * .6); flex: none; }
+& .apil__title { font-size: var(--ps-step-0); margin: 0; }
+& .apil__title a { color: inherit; }
+& .apil__meta { margin: .15em 0 0; font-size: var(--ps-step--1); color: var(--ps-accent-text); }
+& .apil__text { margin: .35em 0 0; color: var(--ps-muted); }

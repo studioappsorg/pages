@@ -1,0 +1,9 @@
+<section class="apil">
+  <div class="ps-container">
+    {{#if heading}}<header class="apil__head"><h2>{{heading}}</h2>{{#if intro}}<p class="ps-lead">{{intro}}</p>{{/if}}</header>{{/if}}
+    {{#if preview}}{{#if dataError}}<p class="apil__note" role="note">{{dataError}}</p>{{/if}}{{/if}}
+    {{#if data}}<ul class="apil__list" role="list">
+      {{#each data}}<li class="apil__item">{{#if image}}<img class="apil__image" src="{{image}}" alt="" loading="lazy">{{/if}}<div class="apil__body">{{#if title}}<h3 class="apil__title">{{#if link}}<a href="{{link}}">{{title}}</a>{{else}}{{title}}{{/if}}</h3>{{/if}}{{#if meta}}<p class="apil__meta">{{meta}}</p>{{/if}}{{#if text}}<p class="apil__text">{{text}}</p>{{/if}}</div></li>{{/each}}
+    </ul>{{/if}}
+  </div>
+</section>

@@ -2,17 +2,20 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+import anyio
 from fastapi import APIRouter, FastAPI
 
-from . import __version__, devsite, errors, web
+from . import __version__, devsite, errors, refresh, web
 from .api import auth as auth_api
 from .api import (
     collections,
     components,
+    connections,
     domains,
     integrations,
     media,
@@ -28,12 +31,22 @@ from .auth import LoginThrottle
 from .config import Settings
 from .db import migrate
 from .packs import load_packs
-from .render.components import core_library
+from .render.components import Library, core_library
 from .sitehost import PublishedSites
 from .sites import seed_sample
 from .templates import register_starters
 
 log = logging.getLogger("publishstudio")
+
+
+async def _refresher(settings: Settings, library: Library) -> None:
+    """Republish sites whose APIs should be refreshed (Settings → Connections → Refresh)."""
+    while True:
+        await asyncio.sleep(refresh.CHECK_EVERY)
+        try:
+            await anyio.to_thread.run_sync(refresh.refresh_due, settings, library)
+        except Exception:
+            log.exception("Scheduled refresh failed")
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -50,7 +63,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         created = seed_sample(settings)
         if created:
             log.info("Created a sample site (%s) from the Product site starter", created)
+        task = None if settings.hub else asyncio.create_task(_refresher(settings, app.state.library))
         yield
+        if task is not None:
+            task.cancel()
 
     app = FastAPI(
         title="PublishStudio API",
@@ -81,6 +97,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         domains,
         visual,
         packs,
+        connections,
     ):
         v1.include_router(module.router)
     app.include_router(v1)

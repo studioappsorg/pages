@@ -80,12 +80,40 @@ RUNNER = """/* PublishStudio: runs each section's script once its libraries have
 (function () {
   var scripts = {};
   var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var me = document.currentScript;
+  var base = me && me.src ? me.src.replace(/_ps\\/ps\\.js(\\?.*)?$/, '') : '/';
+  function answer(r) {
+    return r.text().then(function (text) {
+      var data = null;
+      try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
+      if (!r.ok) {
+        var error = new Error((data && data.error) || ('The API answered ' + r.status));
+        error.status = r.status;
+        throw error;
+      }
+      return data;
+    });
+  }
   var ps = {
     reducedMotion: reduced,
     dark: function () {
       var t = document.documentElement.dataset.theme;
       return t ? t === 'dark' : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
-    }
+    },
+    /* One of the site's connections (Settings → Connections), through the site's own address:
+       the key stays on the server. ps.api('ephemeris', '/positions', { date: '2026-12-01' }) */
+    api: function (name, path, params, options) {
+      var o = options || {};
+      var query = params ? '?' + new URLSearchParams(params).toString() : '';
+      var url = base + '_ps/api/' + encodeURIComponent(name) + (path.charAt(0) === '/' ? path : '/' + path) + query;
+      return fetch(url, {
+        method: o.body ? 'POST' : 'GET', credentials: 'same-origin',
+        headers: o.body ? { 'Content-Type': 'application/json' } : {},
+        body: o.body ? JSON.stringify(o.body) : undefined
+      }).then(answer);
+    },
+    /* A public API, directly (the site lists the addresses its scripts may reach). */
+    fetch: function (url, options) { return fetch(url, options).then(answer); }
   };
   window.PS = {
     section: function (key, run) { scripts[key] = run; },

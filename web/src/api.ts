@@ -117,7 +117,7 @@ export interface VisualBlock { id: string; label: string; category: string; live
 
 export type FieldType =
   | 'text' | 'richtext' | 'markdown' | 'image' | 'gallery' | 'link' | 'select' | 'toggle'
-  | 'number' | 'date' | 'color' | 'list' | 'collection' | 'studioRef' | 'file' | 'video' | 'tags' | 'icon';
+  | 'number' | 'date' | 'color' | 'list' | 'collection' | 'studioRef' | 'file' | 'video' | 'tags' | 'icon' | 'api';
 
 export interface Field {
   key: string;
@@ -196,6 +196,20 @@ export interface Variation {
   /** Where it came from when not with its type ("pack:<id>"). */
   source: string;
 }
+
+export interface ApiConnection {
+  name: string;
+  baseUrl: string;
+  auth: 'none' | 'header' | 'bearer' | 'query';
+  authName: string;
+  hasKey: boolean;
+  paths: string[];
+  methods: ('GET' | 'POST')[];
+  cacheSeconds: number;
+  perMinute: number;
+}
+
+export interface ApiOptions { fetchOrigins: string[]; refresh: 'off' | 'hourly' | 'daily' }
 
 export interface PackSummary {
   id: string; name: string; version: string; author: string; license: string; description: string;
@@ -445,6 +459,16 @@ export const api = {
     if (!response.ok) return { report, error: body.detail ?? `${response.status} ${response.statusText}` };
     return { template: body.template, report };
   },
+  connections: (site: string) => get<{ connections: ApiConnection[] } & ApiOptions>(`/sites/${enc(site)}/connections`),
+  addConnection: (site: string, value: Partial<ApiConnection> & { key?: string }) =>
+    send<ApiConnection>('POST', `/sites/${enc(site)}/connections`, { value }),
+  saveConnection: (site: string, name: string, value: Partial<ApiConnection> & { key?: string; clearKey?: boolean }) =>
+    send<ApiConnection>('PUT', `/sites/${enc(site)}/connections/${enc(name)}`, { value }),
+  deleteConnection: (site: string, name: string) => send<void>('DELETE', `/sites/${enc(site)}/connections/${enc(name)}`),
+  tryConnection: (site: string, name: string, path: string, query: string) =>
+    send<{ ok: boolean; status: number; error?: string; type?: string; body?: string; truncated?: boolean }>(
+      'POST', `/sites/${enc(site)}/connections/${enc(name)}/try`, { path, query }),
+  saveApiOptions: (site: string, value: ApiOptions) => send<ApiOptions>('PUT', `/sites/${enc(site)}/connections-options`, { value }),
   packs: () => get<PackSummary[]>('/packs'),
   uploadPack: async (file: File): Promise<{ review?: PackReview; report: ImportReport; error?: string }> => {
     const form = new FormData();
