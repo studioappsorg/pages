@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.20.4 — 4 December 2026
+
+- **Text no longer jumps when the brand's fonts arrive.** On machines without fonts like the site's
+  own (most phones and every fresh Linux box), headings and paragraphs were first drawn in a wider
+  fallback, then moved when the web fonts landed: a layout shift of 0.19–0.29, which cost the
+  features, self-host, blog and releases pages their mobile performance score on CI.
+  - The heading and body fonts (upright WOFF2, up to three files) are preloaded with the page.
+  - They're `font-display: optional`: used from the first paint when they're there, as they
+    nearly always are once preloaded; otherwise the fallback is kept for that page, never swapped.
+    Italics and other files still swap in.
+  - The layout shift on those pages is now 0.
+- **The quality check sees what CI sees:** Lighthouse runs with only the plain fonts a fresh Linux
+  server has, so fonts on a designer's own machine can't hide a shift.
+
 ## 0.20.3 — 4 December 2026
 
 - **Tests run with plain `pytest`,** as CI runs them: one test imported its helpers as `tests.conftest`,

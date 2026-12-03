@@ -281,3 +281,29 @@ def test_active_templates_cannot_be_deleted(client: TestClient) -> None:
     assert client.delete(f"/api/v1/templates/{PRODUCT}").status_code == 409
     assert client.delete(f"/api/v1/templates/{QUIET}").status_code == 204
     assert client.get(f"/api/v1/templates/{QUIET}").status_code == 404
+
+
+def test_brand_fonts_are_preloaded_and_never_move_text() -> None:
+    """The heading and body fonts (upright WOFF2) are fetched with the page and shown only if they're
+    there from the start (`optional`), so text never jumps when a font lands (layout shift). Other
+    files, such as italics, still swap in."""
+    from studioapps.pages.render.theme import font_preloads, theme_css
+
+    theme = {
+        "fonts": {"heading": "Gelasio", "body": "DM Sans"},
+        "fontFiles": [
+            {"family": "Gelasio", "file": "assets/fonts/gelasio.woff2", "weight": "400 700"},
+            {"family": "Gelasio", "file": "assets/fonts/gelasio-italic.woff2", "weight": "400 700", "style": "italic"},
+            {"family": "DM Sans", "file": "assets/fonts/dm-sans.woff2", "weight": "100 1000"},
+            {"family": "Unused", "file": "assets/fonts/unused.woff2"},
+        ],
+    }
+    links = font_preloads(theme, lambda u: "./" + u)
+    assert links == (
+        '<link rel="preload" href="./assets/fonts/gelasio.woff2" as="font" type="font/woff2" crossorigin>'
+        '<link rel="preload" href="./assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>'
+    )
+    css = theme_css(theme)
+    assert css.count("font-display: optional") == 2
+    assert 'gelasio-italic.woff2") format("woff2"); font-weight: 400 700; font-style: italic; font-display: swap' in css
+    assert font_preloads({}) == ""

@@ -136,11 +136,34 @@ def font_files(value: Any) -> list[dict[str, str]]:
     return out
 
 
-def _font_faces(files: list[dict[str, str]], resolve: Callable[[str], str]) -> str:
+def font_preloads(theme: Mapping[str, Any] | None, resolve: Callable[[str], str] = lambda u: u) -> str:
+    """`<link rel="preload">` for the brand's heading and body fonts (upright WOFF2, up to three
+    files), so the browser fetches them with the page rather than after the styles. Text is then drawn
+    in them from the start, instead of in the fallback first and moved when they arrive (a layout
+    shift)."""
+    files = _preloaded(theme or {})
+    return "".join(
+        f'<link rel="preload" href="{resolve(f["file"])}" as="font" type="font/woff2" crossorigin>' for f in files
+    )
+
+
+def _preloaded(theme: Mapping[str, Any]) -> list[dict[str, str]]:
+    fonts = theme.get("fonts") if isinstance(theme.get("fonts"), Mapping) else {}
+    assert isinstance(fonts, Mapping)
+    used = {str(fonts.get("heading", "")), str(fonts.get("body", ""))}
+    return [f for f in font_files(theme.get("fontFiles"))
+            if f["family"] in used and f["style"] == "normal" and f["file"].endswith(".woff2")][:3]  # fmt: skip
+
+
+def _font_faces(files: list[dict[str, str]], resolve: Callable[[str], str], early: list[dict[str, str]]) -> str:
+    """The fonts' @font-face rules. The preloaded ones are `font-display: optional`: they arrive with
+    the page, so they're used from the first paint and text never jumps when a font lands. On a very
+    slow first visit the fallback is kept for that page, and the font is there (cached) from the next
+    page on. Other files (italics, say) swap in when they arrive."""
     return "".join(
         f'@font-face {{ font-family: "{f["family"]}"; src: url("{resolve(f["file"])}") '
         f'format("{"woff2" if f["file"].endswith(".woff2") else "woff"}"); font-weight: {f["weight"]}; '
-        f"font-style: {f['style']}; font-display: swap; }}\n"
+        f"font-style: {f['style']}; font-display: {'optional' if f in early else 'swap'}; }}\n"
         for f in files
     )
 
@@ -162,7 +185,7 @@ def theme_css(theme: Mapping[str, Any] | None, resolve: Callable[[str], str] = l
         f"--ps-radius: {radius}; --ps-button-radius: {buttons}; --ps-max-width: {width}; "
         f"--ps-space-scale: {scale};"
     )
-    return _font_faces(font_files(theme.get("fontFiles")), resolve) + (
+    return _font_faces(font_files(theme.get("fontFiles")), resolve, _preloaded(theme)) + (
         f":root {{ {common} {_color_vars(light)} color-scheme: light; }}\n"
         f"@media (prefers-color-scheme: dark) {{ :root:not([data-theme='light']) "
         f"{{ {_color_vars(dark)} color-scheme: dark; }} }}\n"

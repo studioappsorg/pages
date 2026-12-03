@@ -22,7 +22,7 @@ from .placeholders import Markup, render
 from .posts import Blog, archive_base, link_archives, paging, post_index
 from .safety import clean_output, resolve_css_urls
 from .scripts import page_scripts, script_key
-from .theme import logo, mode_switch, reveal, theme_css
+from .theme import font_preloads, logo, mode_switch, reveal, theme_css
 
 _BASE_CSS = resources.files("studioapps.pages.render").joinpath("base.css").read_text(encoding="utf-8")
 
@@ -651,6 +651,7 @@ def _assemble(
         _MODE_HEAD if publish and mode_switch(site.theme) else "",
         share,
         feeds,
+        font_preloads(site.theme, theme_resolve or resolve),
         f"<style>\n{_BASE_CSS}\n{theme_css(site.theme, theme_resolve or resolve)}\n{component_css}\n"
         + (resolve_css_urls(design_css, resolve) + "\n" if design_css else "")
         + "</style>",

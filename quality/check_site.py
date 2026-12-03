@@ -52,6 +52,7 @@ def build_sample(data_dir: Path, template_zip: Path | None = None) -> Path:
     sys.path.insert(0, str(ROOT / "server"))
     from fastapi.testclient import TestClient
     from pypdf import PdfWriter
+
     from studioapps.pages.app import create_app
     from studioapps.pages.config import Settings
 
@@ -177,6 +178,25 @@ def serve(folder: Path) -> tuple[http.server.ThreadingHTTPServer, str]:
     return server, f"http://127.0.0.1:{server.server_address[1]}"
 
 
+_PLAIN_FONTS = ("/usr/share/fonts/truetype/dejavu", "/usr/share/fonts/truetype/liberation")
+
+
+def plain_fonts() -> dict[str, str]:
+    """Chrome's environment with only the plain fonts a fresh Linux server or a CI runner has.
+    A designer's machine often has fonts like the site's own, or ones matching its fallbacks
+    (Gelasio for Georgia, say), which hide text moving when the site's fonts arrive."""
+    dirs = [d for d in _PLAIN_FONTS if Path(d).is_dir()]
+    if not dirs:
+        return {}
+    conf = REPORTS / "fonts.conf"
+    conf.write_text(
+        '<?xml version="1.0"?>\n<!DOCTYPE fontconfig SYSTEM "fonts.dtd">\n<fontconfig>\n'
+        + "".join(f"  <dir>{d}</dir>\n" for d in dirs)
+        + f"  <cachedir>{REPORTS / 'fontcache'}</cachedir>\n</fontconfig>\n"
+    )
+    return {"FONTCONFIG_FILE": str(conf)}
+
+
 def lighthouse(url: str, name: str, desktop: bool) -> dict[str, float]:
     out = REPORTS / f"lighthouse-{name}-{'desktop' if desktop else 'mobile'}.json"
     command = [
@@ -186,7 +206,7 @@ def lighthouse(url: str, name: str, desktop: bool) -> dict[str, float]:
         *(["--preset=desktop"] if desktop else []),
     ]  # fmt: skip
     subprocess.run(
-        command, cwd=HERE, check=True, env={**os.environ, "CHROME_PATH": chrome()}
+        command, cwd=HERE, check=True, env={**os.environ, "CHROME_PATH": chrome(), **plain_fonts()}
     )
     result = json.loads(out.read_text())
     scores = {c: result["categories"][c]["score"] or 0.0 for c in CATEGORIES}
