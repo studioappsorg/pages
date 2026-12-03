@@ -1,4 +1,4 @@
-# Pages and Ycode: the gaps
+# Pages: the gaps (Ycode, design, and small businesses)
 
 *3 December 2026. Pages 0.20.0, compared with Ycode at commit `94596e2` (27 Nov 2026) and its documentation.*
 
@@ -238,6 +238,76 @@ At least two starters built on the Studio preset, a service business and a consu
 
   Fonts and icons come first or alongside.
 
+## For small businesses
+
+These come from who Pages is for (small businesses, tradies, consultants and side hustles), not from Ycode or Wix.
+
+### Most valuable
+
+#### 1. One business profile, used everywhere
+
+- **What's in it:**
+  - Name, legal name and ABN (or the local equivalent).
+  - Address, phone and email.
+  - Opening hours, including public holidays.
+  - Service areas.
+  - Social links.
+- **Where it lives:** entered once, in Settings → Business.
+- **Where it's used:**
+  - The footer, contact section, map section and structured data.
+  - Contact form emails.
+  - Elements in any section, such as `{{> business.phone}}`.
+- **Across StudioApps:** the profile is kept by StudioHub and shared with Ledger, BookingStudio and Campaign, so it's typed once for the whole suite. Standalone, Pages keeps its own copy.
+- **Effort:** 0.5 in Pages, plus the StudioHub endpoint.
+
+#### 2. Local SEO
+
+- **Structured data:** a `LocalBusiness` block (or the right subtype: Plumber, Electrician, ProfessionalService…) written from the business profile: hours, address, area served, phone, logo and social links.
+- **Checklist in Page settings:**
+  - Title and description length.
+  - An image for sharing.
+  - Alt text on every image.
+  - One main heading.
+  - Words in the address.
+  - Links to other pages.
+- **On publish:** the quality check reports the same things site-wide.
+- **Effort:** 0.5–1. For local trades and services this probably matters more than any design feature.
+
+#### 3. Editing from a phone
+
+- **Why:** owners update their site from a ute or a kitchen.
+- **What's needed:** the editor works well on a phone for the everyday jobs:
+  - change text;
+  - swap a photo (straight from the camera);
+  - write and publish a post;
+  - read and reply to messages;
+  - turn on the announcement bar.
+
+  Designing pages stays a desktop job.
+- **Effort:** 1, mostly layout and touch work on the existing screens.
+
+#### 4. Shareable preview links
+
+- **What:** a link to the draft site (or a single page) that works without signing in and expires (a day, a week, or when revoked), for a client, partner or proofreader to look over before publishing.
+- **Feedback:** optionally, the person viewing can leave comments, which arrive in Messages.
+- **Effort:** 0.5.
+
+### Useful additions
+
+- **Announcement bar and holiday hours:** a bar across the top ("Closed 24 Dec – 3 Jan", "Now taking bookings for March"), with start and end dates so it appears and disappears by itself. Holiday hours in the business profile show on the contact section and in the structured data.
+- **Coming-soon and maintenance modes:** a branded holding page (logo, a line of text, a signup for Campaign) while the site is being built, with the real site visible to signed-in people.
+- **Ready-made legal pages:** privacy policy and terms drafts based on what the site actually uses (contact form, analytics, Campaign signups, connections, embeds) and the business profile's country. They're a starting point, clearly marked as not legal advice.
+- **Share images and icons from the brand:**
+  - Social preview images made from the page title, the brand's colours and fonts, and the logo, for any page without its own.
+  - Favicons and app icons made from the logo.
+- **Privacy-friendly embeds:**
+  - YouTube, Vimeo and map embeds show a still and load only when a visitor clicks, with `youtube-nocookie.com`.
+  - With no tracking until then, most sites need no cookie banner.
+- **Site health:**
+  - A weekly check for broken links (inside and out), oversized images, missing alt text, and an expiring domain or certificate.
+  - The result goes to the owner by email (through Campaign when it's connected).
+- **Visitor numbers in Pages:** a small dashboard from GoatCounter, Plausible or Umami (whichever the site uses), showing visits, top pages, where visitors came from and form messages, so the owner doesn't need another login to see whether the site is working.
+
 ## Deliberate differences: leave these alone
 
 - **Element-level design controls** (flex, grid, sizing and spacing per breakpoint, CSS inheritance tooltips). They're Webflow's power and the reason Webflow sites need designers. Pages' sections are responsive by design, so the owner can't break a layout. At most, add per section: hide on phone or desktop, a few spacing steps, and a background choice from the brand.
@@ -264,12 +334,13 @@ At least two starters built on the Studio preset, a service business and a consu
 |---|---|---|
 | Polish 1 | Google fonts and uploads, Lucide and Font Awesome brand icons | 5 |
 | Polish 2–3 | The design strand: brand settings, the Studio preset, Stats, Team, Testimonials and Logos, new layouts, motion, starters | Design strand |
-| 1.1 | Several websites, like Ledger's companies | (design.md §11) |
-| 1.2–1.3 | Editing on the canvas | 1 |
+| 1.1 | Several websites, like Ledger's companies; the business profile and local SEO | (design.md §11), small business 1–2 |
+| 1.2–1.3 | Editing on the canvas, and on a phone; shareable preview links | 1, small business 3–4 |
 | 1.4 | Collections: references, filters, sorting, next and previous | 3 |
 | 1.5 | Shared sections; custom code and the Embed section | 4, 6 |
 | 1.6 | API keys and an MCP server; better webhooks | 7, 9 |
 | 1.7 | Media folders, cropping, stock photos; backups in the app | 8, smaller |
-| Later | The AI agent; more languages; imports | 7, 2, 10 |
+| 1.8 | Announcement bar, coming soon, share images and icons, privacy-friendly embeds | Small business, useful additions |
+| Later | The AI agent; more languages; imports; legal pages; site health; visitor numbers | 7, 2, 10, small business |
 
 Each piece reuses open-source projects (Fontsource, Lucide, Font Awesome Free, SortableJS, Cropper.js, Leaflet), pinned and listed in the third-party notices as core-libraries are now.
