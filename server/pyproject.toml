@@ -1,6 +1,6 @@
 [project]
 name = "studioapps-pages"
-version = "0.20.2"
+version = "0.20.3"
 description = "Simple, elegant websites from templates and sections"
 readme = "README.md"
 license = "MIT"
@@ -38,6 +38,9 @@ namespaces = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Tests import their helpers as `from conftest import …`; this makes that work however the package
+# is installed (an editable install doesn't always put server/ on the path).
+pythonpath = ["tests"]
 
 [tool.ruff]
 line-length = 120

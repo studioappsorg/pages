@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.3 — 4 December 2026
+
+- **Tests run with plain `pytest`,** as CI runs them: one test imported its helpers as `tests.conftest`,
+  which worked only with `python -m pytest`. Tests now import `conftest` directly, and pytest's path is
+  set in pyproject.toml.
+
 ## 0.20.2 — 3 December 2026
 
 - **Faster first paint:** the first image in a page's first two sections (a post list under a page

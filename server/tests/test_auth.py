@@ -1,6 +1,5 @@
+from conftest import OWNER
 from fastapi.testclient import TestClient
-
-from tests.conftest import OWNER
 
 
 def test_setup_once_then_closed(anon: TestClient) -> None:
