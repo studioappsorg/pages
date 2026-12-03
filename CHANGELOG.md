@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.20.2 — 3 December 2026
+
+- **Faster first paint:** the first image in a page's first two sections (a post list under a page
+  header, a gallery) now loads at once and first, not lazily. Lighthouse found the blog page waiting
+  on it.
+- **Steadier quality check:** Lighthouse's performance score varies most on busy CI runners, so a
+  page below 95 is measured up to three times and its best run counts. Low lines now say why: the
+  largest paint, blocking time and layout shift.
+
 ## 0.20.1 — 3 December 2026
 
 - The repository is `studioappsorg/pages`: the image's source label and the docs say so, and

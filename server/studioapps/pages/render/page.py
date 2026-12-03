@@ -563,6 +563,23 @@ def render_one(
     return _responsive_images(render_section(component, section, shared, resolve), site.media, resolve)
 
 
+_LAZY_IMG = re.compile(r'<img\b[^>]*\bloading="lazy"[^>]*>')
+
+
+def _first_image_eager(main: list[str]) -> None:
+    """The page's main image, when it's in the first two sections, loads at once (the browser's
+    largest paint), not lazily: a post list or gallery near the top shouldn't wait to be scrolled to.
+    Nothing changes when a section already marks its own image as the one to fetch first."""
+    if any('fetchpriority="high"' in part for part in main):
+        return
+    for i, part in enumerate(main[:2]):
+        found = _LAZY_IMG.search(part)
+        if found:
+            tag = found.group(0).replace(' loading="lazy"', ' fetchpriority="high"', 1)
+            main[i] = part[: found.start()] + tag + part[found.end() :]
+            return
+
+
 def _assemble(
     site: SiteData,
     page: PageData,
@@ -640,6 +657,7 @@ def _assemble(
         *scripts.head(resolve),
         publish.analytics if publish else "",
     ]
+    _first_image_eager(main)
     body = [
         '<a class="ps-skip" href="#main">Skip to content</a>',
         *header,

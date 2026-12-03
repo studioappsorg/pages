@@ -185,3 +185,22 @@ def test_the_browser_draws_posts_like_the_server(client: TestClient, site_id: st
 
         server_first = re.sub(r' srcset="[^"]*"| sizes="[^"]*"| width="\d+"| height="\d+"', "", server)
         assert norm(drawn) == norm(server_first), layout
+
+
+def test_the_first_image_near_the_top_isnt_lazy() -> None:
+    """An image in the page's first two sections (a post list under a page header, say) is the
+    largest paint: it loads at once and first. Later ones wait to be scrolled to."""
+    from studioapps.pages.render.page import _first_image_eager
+
+    lazy = '<img src="a.webp" alt="" loading="lazy" width="8" height="8">'
+    main = ["<section>Header</section>", f"<section>{lazy}{lazy}</section>", f"<section>{lazy}</section>"]
+    _first_image_eager(main)
+    assert main[1] == f'<section><img src="a.webp" alt="" fetchpriority="high" width="8" height="8">{lazy}</section>'
+    assert main[2] == f"<section>{lazy}</section>"
+    # A section that marks its own image (a hero) decides; an image further down stays lazy.
+    hero = ['<section><img src="h.webp" alt="" fetchpriority="high"></section>', f"<section>{lazy}</section>"]
+    _first_image_eager(hero)
+    assert hero[1] == f"<section>{lazy}</section>"
+    far = ["<section>a</section>", "<section>b</section>", f"<section>{lazy}</section>"]
+    _first_image_eager(far)
+    assert far[2] == f"<section>{lazy}</section>"
