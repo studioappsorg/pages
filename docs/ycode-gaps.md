@@ -133,10 +133,115 @@ Each gap gives what Ycode has, what Pages has, a suggestion and an effort. Effor
 - **Security headers.** Ycode sets them from settings. Pages' own hosting sends fixed, strict ones. An editable list for other hosts (`_headers`) would help Netlify and Cloudflare sites.
 - **A map section.** Ycode has Google Maps and Mapbox. Pages could do an OpenStreetMap section (Leaflet, BSD) with no key.
 
+## The design strand: Ycode's look, the Pages way
+
+Ycode ships 50 section layouts (`public/ycode/layouts/previews`). Together they give its sites a calm, elegant, modern look, and almost none of it depends on Ycode's element-level controls.
+
+### What makes them look elegant
+
+- **Typography does the work:**
+  - Large, bold headings with tight letter spacing, over small, muted body text.
+  - Often a short label above the heading ("Features", "Pricing").
+- **Restraint:**
+  - Monochrome.
+  - One dark button beside a quiet grey one.
+  - Lots of white space.
+- **Soft surfaces:**
+  - Cards in a pale grey fill rather than outlined.
+  - Generously rounded images and cards.
+  - Icons in small rounded "chips".
+- **Big, confident images:**
+  - Wide rounded images.
+  - Dark gradient versions of heroes and feature rows.
+- **Simple grids:**
+  - Two-by-two "bento" grids.
+  - Three- and four-column rows.
+  - Staggered testimonial cards.
+
+Each is a section layout or a brand setting. So Pages can have the look while keeping its rules: sections follow the brand and can't be broken.
+
+### 1. Brand settings
+
+These are added to Settings → Brand and used by every section:
+
+| Setting | Choices |
+|---|---|
+| Heading weight and letter spacing | Regular, Bold, Heavy; normal or tight |
+| Label above headings | Off, or a short label style (small, muted or accent) for sections that have one |
+| Card style | Filled (soft tint), outlined, plain |
+| Image corners | Square, soft, rounded (follows the brand radius by default) |
+| Icon style | Plain, or in a chip (rounded square, tinted) |
+
+### 2. A "Studio" brand preset
+
+A preset alongside the current ones:
+
+- **Type:** Inter for headings and text, tight bold headings.
+- **Colour:** neutral greys, a near-black primary button and a light grey secondary.
+- **Surfaces:** filled cards, rounded images and icons in chips.
+- **Dark mode:** works as with every preset.
+
+Choose it and every section takes on this look at once. The same sections in a warm, serif or colourful brand stay just as considered. That's the advantage over copying Ycode's look element by element.
+
+### 3. New section types
+
+| Type | Layouts (from Ycode's set) |
+|---|---|
+| **Stats** | Row of tinted cards; numbers in columns with dividers; bento grid with an image |
+| **Team** | List beside an intro; centred grid of round photos |
+| **Testimonials** | A single centred quote; a row of three; a wall of cards; cards with logo tiles; a photo beside a quote |
+| **Logos** | A strip of client or partner logos (greyscale, coloured on hover) |
+
+### 4. New layouts for existing types
+
+- **Hero:**
+  - Split with an image.
+  - Heading and buttons over a full-width image.
+  - A dark gradient.
+  - Centred with an email signup (feeding Campaign).
+  - Heading with the image below.
+- **Features:** about 12 layouts in Ycode's style:
+  - Icon-chip rows.
+  - Image beside a two-by-two grid.
+  - Cards with "View details".
+  - A dark gradient row.
+  - A list with ticks.
+  - Alternating image and text.
+- **Page header:** a label and headline, with buttons beside or below.
+- **Blog:**
+  - Post headers: an image below, an image beside, and a dark banner, each with the category, author, date and reading time.
+  - Post lists: a two-by-two grid with an image on the left, cards with authors, text only, a side list and a featured layout.
+- **Navigation and footer:** compact layouts with the logo, links, one button, and social icons.
+- **Pricing:** three plans with a monthly/yearly switch and a highlighted plan.
+- **FAQ:** a narrow, centred accordion.
+
+### 5. Fonts and icons
+
+- **Fonts:** the whole Google catalogue from Fontsource, served from the site itself, plus uploads (gap 5).
+- **Icons:** the full Lucide set and Font Awesome Free's brand icons, with a searchable picker. Typography and icons carry most of this look.
+
+### 6. A little motion
+
+Each section can have an entrance effect: none, fade, rise or slide. Effects are staggered for cards in a grid and switched off for visitors who ask for reduced motion. That's most of the value of Ycode's interaction timelines.
+
+### 7. Starters that show it
+
+At least two starters built on the Studio preset, a service business and a consultant, so a new site starts elegant instead of having to become it.
+
+### Notes
+
+- **Licence:** Ycode is MIT, so its layouts can serve as a reference. Pages writes its own versions (its own HTML, CSS and field structure) with its own placeholder images, so they fit Pages' sections, brand variables and accessibility checks.
+- **Checking:** each new layout is checked in light and dark, on phone and desktop, by the pixel diff and the quality and accessibility checks, as the core sections are now.
+- **Effort:** about 2 iterations:
+  - one for the brand settings, the preset and the four new section types;
+  - one for the extra layouts, the motion and the starters.
+
+  Fonts and icons come first or alongside.
+
 ## Deliberate differences: leave these alone
 
 - **Element-level design controls** (flex, grid, sizing and spacing per breakpoint, CSS inheritance tooltips). They're Webflow's power and the reason Webflow sites need designers. Pages' sections are responsive by design, so the owner can't break a layout. At most, add per section: hide on phone or desktop, a few spacing steps, and a background choice from the brand.
-- **Interaction timelines** (GSAP tweens on click, hover, scroll and load). Offer a handful of entrance effects per section (fade, rise, slide), honouring reduced motion. That's 90% of the value.
+- **Interaction timelines** (GSAP tweens on click, hover, scroll and load). The entrance effects in the design strand give most of the value.
 - **A designer and client split.** Ycode's Designer and Editor roles exist because designers build and clients edit. Pages' owner, manager, editor and author roles already cover a small business and anyone who helps it.
 - **Vercel and Supabase.** Pages' Docker and SQLite install, and static output for any host, is a strength for the people it's for.
 
@@ -157,7 +262,8 @@ Each gap gives what Ycode has, what Pages has, a suggestion and an effort. Effor
 
 | Release | Work | From this list |
 |---|---|---|
-| Polish | Google fonts and uploads, Lucide and Font Awesome brand icons | 5 |
+| Polish 1 | Google fonts and uploads, Lucide and Font Awesome brand icons | 5 |
+| Polish 2–3 | The design strand: brand settings, the Studio preset, Stats, Team, Testimonials and Logos, new layouts, motion, starters | Design strand |
 | 1.1 | Several websites, like Ledger's companies | (design.md §11) |
 | 1.2–1.3 | Editing on the canvas | 1 |
 | 1.4 | Collections: references, filters, sorting, next and previous | 3 |
