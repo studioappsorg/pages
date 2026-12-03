@@ -21,7 +21,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 LABEL org.opencontainers.image.title="StudioApps Pages" \
       org.opencontainers.image.description="Simple, elegant websites from templates and sections" \
-      org.opencontainers.image.source="https://github.com/studioappsorg/publish_studio" \
+      org.opencontainers.image.source="https://github.com/studioappsorg/pages" \
       org.opencontainers.image.licenses="MIT"
 
 RUN useradd --system --uid 10001 --home-dir /app pages

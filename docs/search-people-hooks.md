@@ -115,6 +115,6 @@ They appear in Settings → Hooks as **Add: Copy to my host** on every site that
 | Behind StudioHub | `/publish` | `/pages` |
 | Other apps | MailStudio, FormStudio | Campaign, Forms (saved connections move over by themselves) |
 
-The repository stays `publish_studio`. Nothing was released under the old names, so nothing reads them. studio-checks' `addresses.json` changes to match, with the patch beside this release.
+The repository is `studioappsorg/pages`. Nothing was released under the old names, so nothing reads them. studio-checks' `addresses.json` changes to match, with the patch beside this release.
 
 Section packs and templates now say `requiresPages` where they said `requiresPublishStudio`.

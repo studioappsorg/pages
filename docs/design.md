@@ -463,10 +463,10 @@ The UI is the Studio standard: logo top left, one horizontal top toolbar for eve
 
 ## 13. Repository and development
 
-**Repo:** `github.com/studioappsorg/publish_studio`, developed on version branches (`0.1.0-Dev` …) merged to `main` and tagged per release, as with Campaign.
+**Repo:** `github.com/studioappsorg/pages`, developed on version branches (`0.1.0-Dev` …) merged to `main` and tagged per release, as with Campaign.
 
 ```
-publish_studio/
+pages/
 ├── .vscode/
 │   ├── launch.json          "Run Pages" — one press of play
 │   ├── tasks.json           dev-setup + web watch (pre-launch)

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.20.1 — 3 December 2026
+
+- The repository is `studioappsorg/pages`: the image's source label and the docs say so, and
+  studio-checks now lists Pages (key `pages`). The first release under the new name.
+
 ## 0.20.0 — 1 December 2026
 
 Search, people and hooks, and the new name (`docs/search-people-hooks.md`).
