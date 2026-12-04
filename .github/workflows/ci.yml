@@ -19,7 +19,7 @@ jobs:
       run:
         working-directory: server
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -37,7 +37,7 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -52,7 +52,7 @@ jobs:
     # and no axe violations, in light and dark mode. See quality/check_site.py.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -77,7 +77,7 @@ jobs:
     # The installer and the server command it writes: lint, then a dry run.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: shellcheck install/install.sh
       - run: bash install/install.sh --dry-run --yes --domain pages.example.com --dir "$RUNNER_TEMP/ps"
       - run: shellcheck -s bash "$RUNNER_TEMP/ps/pages"
@@ -86,7 +86,7 @@ jobs:
     # The Docker image builds, starts and answers its health check.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: docker build -f server/Dockerfile -t pages:check .
       - run: |
           docker run -d --name ps -p 8080:8080 pages:check
@@ -98,7 +98,7 @@ jobs:
     # studioappsorg/studio-checks (addresses.json). Change an address there first.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Addresses match studioappsorg/studio-checks
         run: |
           curl -fsSL https://raw.githubusercontent.com/studioappsorg/studio-checks/main/check.py -o "$RUNNER_TEMP/check.py"
