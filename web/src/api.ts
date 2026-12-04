@@ -279,6 +279,8 @@ export interface BrandStyle {
   images: 'brand' | 'square' | 'soft' | 'rounded';
   icons: 'circle' | 'tinted' | 'neutral' | 'plain';
   feature: 'light' | 'dark';
+  /** How sections enter as they scroll into view. */
+  motion: 'none' | 'fade' | 'rise' | 'slide';
 }
 
 /** One of the brand's font files: from the template, a Google font chosen here, or the brand's own upload. */

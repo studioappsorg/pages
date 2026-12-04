@@ -1,0 +1,32 @@
+{
+  "name": "With buttons beside",
+  "fields": [
+    {
+      "key": "buttons",
+      "type": "list",
+      "label": "Buttons",
+      "max": 2,
+      "fields": [
+        {
+          "key": "label",
+          "type": "text",
+          "label": "Label"
+        },
+        {
+          "key": "link",
+          "type": "link",
+          "label": "Link"
+        },
+        {
+          "key": "style",
+          "type": "select",
+          "label": "Style",
+          "options": [
+            "primary",
+            "secondary"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+& .hero__inner { text-align: center; justify-items: center; gap: var(--ps-space-l); }
+& .hero__heading { max-width: 18ch; margin-inline: auto; font-size: calc(var(--ps-step-4) * 1.2); line-height: 1.02; }
+& .ps-lead { margin-inline: auto; }
+& .ps-buttons { justify-content: center; }
+& .hero__note { margin-inline: auto; }
+& .hero__media { width: 100%; }
+& .hero__media img, & .hero__video { aspect-ratio: 16 / 7; object-fit: cover; }

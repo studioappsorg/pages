@@ -24,8 +24,8 @@ def test_core_types_are_folders_with_variations() -> None:
     assert len(lib.all()) == 33
     hero = lib.get("core/hero")
     assert hero is not None
-    assert [v.id for v in hero.variations] == ["stacked", "image-right", "image-left", "centered", "cover"]
-    assert hero.default.id == "stacked" and hero.variants == ["image-right", "image-left", "centered", "cover"]
+    assert [v.id for v in hero.variations] == ["stacked", "image-right", "image-left", "centered", "wide", "cover"]
+    assert hero.default.id == "stacked" and hero.variants == ["image-right", "image-left", "centered", "wide", "cover"]
     cover = hero.variation("cover")
     assert cover.own_html and "hero--cover" in cover.html and [f["key"] for f in cover.fields] == ["shade"]
     assert hero.variation("nope") is hero.default and hero.variation(None) is hero.default

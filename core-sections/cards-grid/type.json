@@ -53,6 +53,11 @@
     }
   ],
   "variations": [
-    "standard"
+    "standard",
+    "chips",
+    "numbered",
+    "bento",
+    "details",
+    "image-beside"
   ]
 }

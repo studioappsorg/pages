@@ -1,0 +1,5 @@
+& h2 { text-align: center; }
+& .faq__list { border-top: 0; display: grid; gap: var(--ps-space-xs); }
+& .faq__item { border: 1px solid var(--ps-card-border, var(--ps-border)); background: var(--ps-card-bg, var(--ps-surface)); border-radius: var(--ps-radius); padding-inline: var(--ps-space-s); }
+& summary { font-size: var(--ps-step-0); }
+& summary::after { right: 0; display: grid; place-items: center; width: 1.8rem; height: 1.8rem; font-size: 1.2rem; border-radius: var(--ps-icon-radius, 50%); background: var(--ps-icon-bg, color-mix(in oklab, var(--ps-accent) 14%, transparent)); color: var(--ps-icon-fg, var(--ps-accent-text)); box-shadow: inset 0 0 0 1px var(--ps-icon-ring, transparent); }

@@ -81,6 +81,7 @@
     "cards",
     "alternating",
     "featured",
-    "list"
+    "list",
+    "text"
   ]
 }

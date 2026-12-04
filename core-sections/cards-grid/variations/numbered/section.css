@@ -1,0 +1,4 @@
+& .cards__grid { counter-reset: step; }
+& .card { counter-increment: step; }
+& .card::before { content: counter(step, decimal-leading-zero); display: block; margin-bottom: var(--ps-space-s); font-family: var(--ps-font-heading); font-weight: var(--ps-heading-weight, 600); letter-spacing: var(--ps-heading-tracking, -0.015em); font-size: var(--ps-step-3); line-height: 1; color: var(--ps-label, var(--ps-accent-text)); }
+& .card__icon { display: none; }

@@ -1,0 +1,26 @@
+{
+  "name": "With a monthly or yearly switch",
+  "fields": [
+    {
+      "key": "monthlyLabel",
+      "type": "text",
+      "label": "Monthly switch words",
+      "default": "Monthly"
+    },
+    {
+      "key": "yearlyLabel",
+      "type": "text",
+      "label": "Yearly switch words",
+      "default": "Yearly"
+    },
+    {
+      "key": "yearlyPeriod",
+      "type": "text",
+      "label": "Per, for yearly prices",
+      "default": "/year"
+    }
+  ],
+  "requires": [
+    "alpine"
+  ]
+}

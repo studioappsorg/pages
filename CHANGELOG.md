@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.23.0 — 5 December 2026
+
+Polish 3: new layouts, entrance effects and two starters on the Studio brands.
+
+- **Two new starters:**
+  - **Service business** (Studio Ink): for trades and local services. A dark hero, client logos,
+    services with "View details", numbers, reviews, questions, maintenance plans with a monthly or
+    yearly switch, the team, and a contact form. Four pages.
+  - **Consultant** (Studio Stone): for consultants, coaches and advisors. A calm centred hero, the
+    problems you solve as a ticked list, how you work in numbered steps, a single client quote,
+    offers with a monthly or yearly switch, a wall of quotes, and a booking form. Four pages.
+
+  Both bring their brand's fonts with them, and every name, number and quote is a [sample] to replace.
+- **Sections enter as visitors scroll to them:** still, fade, rise or slide (Brand → Visitors).
+  Cards and list items come in one after another. Nothing moves for visitors who ask for reduced
+  motion, and nothing is hidden without JavaScript. The earlier on/off setting is a rise. The
+  Studio brands set one too.
+- **New layouts:**
+  - Cards: icons in chips without cards; numbered steps; a bento grid with the first card large;
+    cards with a "View details" link; a picture beside a grid of four.
+  - Feature list: a list with ticks; centred, with icons above.
+  - Hero: centred with a wide picture below.
+  - Page header: with buttons beside; heading left and text right.
+  - Questions: narrow and centred, in cards.
+  - Footer: columns with social links (brand icons).
+  - Plans: a monthly or yearly switch (plans gain an optional yearly price).
+  - Post header: the picture beside the title; a banner over the title (dark with a dark brand);
+    the picture wide below. Each shows the category, author, date and reading time.
+  - Posts: text only, in two columns.
+- **Reading time** for posts ("4 min read"), for the new post headers.
+
 ## 0.22.0 — 5 December 2026
 
 Polish 2: the brand's style, the Studio brands and four new section types.

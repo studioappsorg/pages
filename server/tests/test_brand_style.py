@@ -111,3 +111,54 @@ def test_a_studio_page_publishes(client: TestClient, settings: Settings, site_id
     assert client.post(f"{api}/publish").status_code == 200
     page = (settings.sites_dir / site_id / "public" / "index.html").read_text()
     assert "ps-c-core-stats" in page and "ps-c-core-logos" in page and "\n.ps-feature {" in page
+
+
+def test_how_sections_enter() -> None:
+    from studioapps.pages.render.theme import motion, reveal
+
+    assert motion({}) == "none" and not reveal({})
+    assert motion({"reveal": True}) == "rise" and reveal({"reveal": True})  # the older on/off setting
+    assert motion({"style": {"motion": "slide"}}) == "slide"
+    assert motion({"style": {"motion": "spin"}}) == "none"
+
+
+def test_the_entrance_reaches_the_page(client: TestClient, settings: Settings, site_id: str) -> None:
+    api = f"/api/v1/sites/{site_id}"
+    theme = client.get(f"{api}/theme").json()["theme"]
+    theme["style"]["motion"] = "fade"
+    client.put(f"{api}/theme", json={"value": theme})
+    client.post(f"{api}/publish")
+    page = (settings.sites_dir / site_id / "public" / "index.html").read_text()
+    assert '<html lang="en" data-ps-motion="fade">' in page and "/_ps/reveal.js" in page
+
+
+def test_reading_time() -> None:
+    from studioapps.pages.render.items import reading_time
+
+    assert reading_time("") == "" and reading_time("word " * 50) == "1 min read"
+    assert reading_time("word " * 1000) == "5 min read"
+
+
+def test_the_polish_3_layouts_are_there() -> None:
+    lib = load_core(CORE)
+    want = {
+        "core/cards-grid": {"chips", "numbered", "bento", "details", "image-beside"},
+        "core/feature-list": {"ticks", "centered"},
+        "core/hero": {"wide"},
+        "core/page-header": {"buttons", "split"},
+        "core/faq": {"centred"},
+        "core/footer": {"columns"},
+        "core/plan-cards": {"switch"},
+        "core/article": {"beside", "banner", "image-below"},
+        "core/post-list": {"text"},
+    }
+    for type_id, layouts in want.items():
+        component = lib.get(type_id)
+        assert component is not None and layouts <= {v.id for v in component.variations}, type_id
+    plans = lib.get("core/plan-cards")
+    assert plans is not None
+    switch = render(plans.variation("switch").html, {
+        "plans": [{"name": "A", "price": "$9", "period": "/month", "yearly": "$90"}, {"name": "B", "price": "$5"}],
+        "monthlyLabel": "Monthly", "yearlyLabel": "Yearly", "yearlyPeriod": "/year",
+    })  # fmt: skip
+    assert 'x-show="perYear"' in switch and "$90" in switch and switch.count("plans__price") == 3

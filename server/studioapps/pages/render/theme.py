@@ -53,6 +53,7 @@ STYLE_CHOICES: dict[str, tuple[str, ...]] = {
     "images": ("brand", "square", "soft", "rounded"),
     "icons": ("circle", "tinted", "neutral", "plain"),
     "feature": ("light", "dark"),
+    "motion": ("none", "fade", "rise", "slide"),
 }
 _WEIGHTS = {"regular": "400", "semibold": "600", "bold": "700", "heavy": "800"}
 _TRACKING = {"normal": "-0.015em", "tight": "-0.03em", "tighter": "-0.045em"}
@@ -202,9 +203,18 @@ def logo(theme: Mapping[str, Any] | None) -> dict[str, str]:
     return out
 
 
+def motion(theme: Mapping[str, Any] | None) -> str:
+    """How sections enter as they scroll into view: "none", "fade", "rise" or "slide". The older
+    on/off setting ("reveal") is a rise."""
+    chosen = style(theme)["motion"]
+    if chosen == "none" and (theme or {}).get("reveal") is True:
+        return "rise"
+    return chosen
+
+
 def reveal(theme: Mapping[str, Any] | None) -> bool:
-    """Whether sections gently appear as they scroll into view (off unless chosen)."""
-    return (theme or {}).get("reveal") is True
+    """Whether sections appear as they scroll into view (off unless chosen)."""
+    return motion(theme) != "none"
 
 
 def mode_switch(theme: Mapping[str, Any] | None) -> bool:

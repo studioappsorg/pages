@@ -144,3 +144,32 @@ def test_bad_collections_are_left_out(real: TestClient) -> None:
     new = real.post("/api/v1/sites", json={"template": "com.example.templates.bad"}).json()
     items = real.get(f"/api/v1/sites/{new['id']}/collections/releases/items").json()
     assert [(i["slug"], i["published_at"]) for i in items] == [("ok", None)]
+
+
+@pytest.mark.parametrize(
+    ("template", "brand", "slugs"),
+    [
+        ("org.studioapps.templates.service-business", "studio-ink", {"/", "/services", "/about", "/contact"}),
+        ("org.studioapps.templates.consultant", "studio-stone", {"/", "/work-with-me", "/about", "/contact"}),
+    ],
+)
+def test_the_studio_starters(real: TestClient, tmp_path: Path, template: str, brand: str, slugs: set[str]) -> None:
+    from studioapps.pages.render.brand import PRESETS
+
+    templates = {t["id"]: t for t in real.get("/api/v1/templates").json()}
+    assert template in templates
+    site = real.post("/api/v1/sites", json={"template": template}).json()["id"]
+    assert {p["slug"] for p in real.get(f"/api/v1/sites/{site}/pages").json()} == slugs
+    # On its Studio brand, with that brand's fonts in the site, never fetched from a font service.
+    theme = real.get(f"/api/v1/sites/{site}/theme").json()["theme"]
+    preset = next(p for p in PRESETS if p["id"] == brand)
+    assert theme["style"] == preset["style"] and theme["fonts"] == preset["fonts"]
+    assert {f["family"] for f in theme["fontFiles"]} == set(preset["fonts"].values())
+    home = _page(real, site, "/")
+    assert "{{" not in home and "fonts.googleapis" not in home
+    report = real.post(f"/api/v1/sites/{site}/publish").json()
+    assert report["pages"] == len(slugs)
+    out = tmp_path / "real" / "sites" / site / "public"
+    assert (out / "assets" / "fonts" / "inter-latin-wght-normal.woff2").is_file()
+    page = (out / "index.html").read_text()
+    assert 'data-ps-motion="' in page and "ps-c-core-testimonials" in page

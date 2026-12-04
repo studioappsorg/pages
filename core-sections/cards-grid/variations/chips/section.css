@@ -1,0 +1,5 @@
+& .card { padding: 0; background: none; border: 0; }
+& .card__icon { border-radius: var(--ps-icon-radius, 28%); }
+& .card:has(a):hover { border-color: transparent; }
+& .card:has(a):hover .card__title a { text-decoration: underline; }
+& .cards__grid { gap: var(--ps-space-m) var(--ps-space-l); }

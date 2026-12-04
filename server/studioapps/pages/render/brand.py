@@ -220,7 +220,7 @@ def contrast_report(colors: Mapping[str, str], chosen: Mapping[str, str]) -> lis
 
 _PLAIN_STYLE = {
     "headings": "semibold", "tracking": "normal", "labels": "accent", "cards": "outlined",
-    "images": "brand", "icons": "circle", "feature": "light",
+    "images": "brand", "icons": "circle", "feature": "light", "motion": "none",
 }  # fmt: skip
 
 # The Studio brands: calm, modern and monochrome, after the sites made with Ycode. Each sets every
@@ -236,7 +236,7 @@ _STUDIO: tuple[dict[str, Any], ...] = (
         "radius": "12px",
         "buttons": "rounded",
         "style": {"headings": "heavy", "tracking": "tighter", "labels": "second", "cards": "outlined",
-                  "images": "soft", "icons": "tinted", "feature": "dark"},
+                  "images": "soft", "icons": "tinted", "feature": "dark", "motion": "rise"},
     },
     {
         "id": "studio-mono",
@@ -248,7 +248,7 @@ _STUDIO: tuple[dict[str, Any], ...] = (
         "radius": "14px",
         "buttons": "rounded",
         "style": {"headings": "bold", "tracking": "tighter", "labels": "muted", "cards": "filled",
-                  "images": "rounded", "icons": "neutral", "feature": "light"},
+                  "images": "rounded", "icons": "neutral", "feature": "light", "motion": "fade"},
     },
     {
         "id": "studio-stone",
@@ -260,7 +260,7 @@ _STUDIO: tuple[dict[str, Any], ...] = (
         "radius": "18px",
         "buttons": "pill",
         "style": {"headings": "semibold", "tracking": "tight", "labels": "second", "cards": "filled",
-                  "images": "rounded", "icons": "neutral", "feature": "light"},
+                  "images": "rounded", "icons": "neutral", "feature": "light", "motion": "rise"},
     },
 )  # fmt: skip
 

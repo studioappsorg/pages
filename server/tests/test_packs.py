@@ -123,7 +123,7 @@ def test_a_pack_is_reviewed_then_installed_without_its_scripts(client: TestClien
     assert team["source"] == "pack" and [v["id"] for v in team["variations"]] == ["grid", "reveal"]
     assert all(v["source"] == "pack:com.example.packs.team" for v in team["variations"])
     hero = [v["id"] for v in components["core/hero"]["variations"]]
-    assert hero == ["stacked", "image-right", "image-left", "centered", "cover", "split-photo"]
+    assert hero == ["stacked", "image-right", "image-left", "centered", "wide", "cover", "split-photo"]
 
     api = f"/api/v1/sites/{site_id}"
     home = _home(client, site_id)
