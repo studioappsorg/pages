@@ -105,7 +105,9 @@ Sites' own domains aren't available behind StudioHub yet. The domain card says s
 
 ## Releasing
 
-1. Tag on `main`: `git tag -a v0.8.0 -m "Pages 0.8.0" && git push origin v0.8.0`.
+1. On GitHub: Actions → **Release** → **Run workflow** on `main` with the version (`0.8.0`, as in
+   `server/pyproject.toml`); it makes the tag. Or tag on `main`:
+   `git tag -a v0.8.0 -m "Pages 0.8.0" && git push origin v0.8.0`.
 2. The release workflow:
    - runs the checks;
    - builds the image for Intel/AMD and ARM;
