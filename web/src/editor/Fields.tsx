@@ -4,7 +4,7 @@
  */
 
 import { useEffect, useState } from 'preact/hooks';
-import { api, type Asset, type Component, type Field, type PageSummary, type Section, type Values } from '../api';
+import { api, type Asset, type Component, type Field, type IconSets, type PageSummary, type Section, type Values } from '../api';
 import { MediaPicker } from '../media/Picker';
 import { LayoutGrid } from './Layouts';
 import { describe, humanise } from '../ui';
@@ -306,21 +306,38 @@ function ApiInput({ label, value, onValue, ctx, help }: {
   );
 }
 
-let iconCache: Promise<Record<string, string>> | null = null;
+let iconCache: Promise<IconSets> | null = null;
+const ICONS_SHOWN = 240;
+
+/** The SVG for an icon from the picker's sets (Lucide's line icons, or a brand logo). */
+function iconSvg(sets: IconSets, name: string): string | null {
+  const brand = sets.brands[name];
+  if (brand) return `<svg viewBox="${brand[0]}" fill="currentColor" aria-hidden="true">${brand[1]}</svg>`;
+  const shapes = sets.icons[name];
+  return shapes ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes}</svg>` : null;
+}
 
 /** A built-in icon (picked from the set) or a short symbol of your own. */
 function IconInput({ id, label, value, onValue, help }: {
   id: string; label: string; value: string; onValue: (v: unknown) => void; help?: string;
 }) {
-  const [icons, setIcons] = useState<Record<string, string> | null>(null);
+  const [sets, setSets] = useState<IconSets | null>(null);
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState('');
+  const [kind, setKind] = useState<'icons' | 'brands'>(value.startsWith('brand-') ? 'brands' : 'icons');
   useEffect(() => {
     iconCache ??= api.icons();
-    iconCache.then(setIcons, () => undefined);
+    iconCache.then(setSets, () => { iconCache = null; });
   }, []);
-  const svg = icons?.[value];
-  const names = Object.keys(icons ?? {}).filter((n) => n.includes(filter.trim().toLowerCase()));
+  const svg = sets ? iconSvg(sets, value) : null;
+  const words = filter.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const pool = sets ? Object.keys(kind === 'brands' ? sets.brands : sets.icons) : [];
+  // Names first, then the icons whose search words match ("home" finds house).
+  const byName = pool.filter((n) => words.every((w) => n.includes(w)));
+  const named = new Set(byName);
+  const byTag = words.length ? pool.filter((n) => !named.has(n) && words.every((w) => sets!.tags[n]?.includes(w))) : [];
+  const found = [...byName, ...byTag];
+  const title = (n: string) => sets?.labels[n] ?? n;
   return (
     <div class="field">
       <label for={id}>{label}</label>
@@ -331,15 +348,27 @@ function IconInput({ id, label, value, onValue, help }: {
         <button type="button" class="btn btn--small" aria-expanded={open} onClick={() => setOpen(!open)}>Icons…</button>
       </div>
       {help && <small class="hint">{help}</small>}
-      {open && icons && (
+      {open && sets && (
         <div class="icon-picker">
-          <input type="search" aria-label="Find an icon" placeholder="Find an icon" value={filter} onInput={(e) => setFilter(e.currentTarget.value)} />
-          <div class="icon-picker__grid" role="group" aria-label="Icons">
-            {names.map((n) => (
-              <button key={n} type="button" class="icon-picker__item" title={n} aria-label={n} aria-pressed={n === value}
-                      onClick={() => { onValue(n); setOpen(false); }} dangerouslySetInnerHTML={{ __html: icons[n]! }} />
+          <div class="icon-picker__bar">
+            <input type="search" aria-label="Find an icon" placeholder={kind === 'brands' ? 'Find a brand: facebook, whatsapp…' : 'Find an icon: home, phone, star…'}
+                   value={filter} onInput={(e) => setFilter(e.currentTarget.value)} />
+            <div class="segmented" role="group" aria-label="Which icons">
+              <button type="button" aria-pressed={kind === 'icons'} onClick={() => setKind('icons')}>Icons</button>
+              <button type="button" aria-pressed={kind === 'brands'} onClick={() => setKind('brands')}>Brand logos</button>
+            </div>
+          </div>
+          <div class="icon-picker__grid" role="group" aria-label={kind === 'brands' ? 'Brand logos' : 'Icons'}>
+            {found.slice(0, ICONS_SHOWN).map((n) => (
+              <button key={n} type="button" class="icon-picker__item" title={title(n)} aria-label={title(n)} aria-pressed={n === value}
+                      onClick={() => { onValue(n); setOpen(false); }} dangerouslySetInnerHTML={{ __html: iconSvg(sets, n)! }} />
             ))}
           </div>
+          <small class="hint" role="status">
+            {found.length === 0 ? 'No icons match.' : found.length > ICONS_SHOWN
+              ? `Showing ${ICONS_SHOWN} of ${found.length}. Type to narrow them down.` : `${found.length} ${found.length === 1 ? 'icon' : 'icons'}.`}
+            {kind === 'brands' ? ' Brand logos are from Font Awesome Free (CC BY 4.0).' : ' Icons are from Lucide.'}
+          </small>
         </div>
       )}
     </div>

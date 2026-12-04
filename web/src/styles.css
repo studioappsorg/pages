@@ -608,6 +608,8 @@ button.image-input__thumb:hover { border-color: var(--ui-accent); }
 .visual .gjs-layer { background: transparent; color: var(--ui-text); font-size: 13px; }
 .visual .gjs-layer.gjs-selected .gjs-layer-item { background: var(--ui-accent-soft); }
 .visual .gjs-layer-item { border-bottom: 1px solid var(--ui-border); }
+.visual .gjs-layer-name { color: var(--ui-text); opacity: 1; font-weight: 500; }
+.visual .gjs-layer-name--no-edit, .visual .gjs-layer:not(.gjs-layer--selectable) > .gjs-layer-item .gjs-layer-name { color: var(--ui-muted); }
 .visual .gjs-sm-sector { border-bottom: 1px solid var(--ui-border); }
 .visual .gjs-sm-sector-title { background: transparent; border: 0; font-weight: 600; font-size: 13px; color: var(--ui-text); padding: 12px 4px; }
 .visual .gjs-sm-properties { padding: 0 4px 10px; font-size: 12px; }
@@ -652,6 +654,34 @@ button.image-input__thumb:hover { border-color: var(--ui-accent); }
 .icon-picker__item { display: grid; place-items: center; aspect-ratio: 1; border: 1px solid transparent; border-radius: 8px; background: none; color: inherit; cursor: pointer; }
 .icon-picker__item:hover { border-color: var(--ui-border); }
 .icon-picker__item[aria-pressed="true"] { border-color: var(--ui-accent); color: var(--ui-accent); }
+.icon-picker__bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.icon-picker__bar input { flex: 1 1 180px; min-width: 0; }
+.icon-picker__item svg { stroke-width: 2; }
+
+/* The Brand screen's font picker */
+.font-picker { grid-column: 1 / -1; position: relative; }
+.font-picker__now { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; border: 1px solid var(--ui-border); border-radius: 9px; background: var(--ui-surface); color: var(--ui-text); font-size: 18px; text-align: left; cursor: pointer; }
+.font-picker__now:disabled { cursor: progress; color: var(--ui-muted); }
+.font-picker__now:focus-visible { outline: 3px solid var(--ui-focus); }
+.font-picker__panel { display: grid; gap: 10px; padding: 10px; border: 1px solid var(--ui-border); border-radius: 10px; background: var(--ui-bg); }
+.font-picker__group { display: grid; gap: 2px; }
+.font-picker__group h4 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ui-muted); }
+.font-picker__bar { display: grid; gap: 8px; }
+.font-picker__kinds { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--ui-border); background: var(--ui-surface); color: var(--ui-text); border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.chip[aria-pressed="true"] { border-color: var(--ui-accent); background: var(--ui-accent-soft); color: var(--ui-accent); }
+.font-picker__list { display: grid; gap: 2px; max-height: 360px; overflow: auto; }
+.font-picker__row { display: grid; gap: 2px; padding: 8px 10px; border: 1px solid transparent; border-radius: 8px; background: none; color: inherit; text-align: left; cursor: pointer; }
+.font-picker__row:hover { border-color: var(--ui-border); background: var(--ui-surface); }
+.font-picker__row[aria-pressed="true"] { border-color: var(--ui-accent); }
+.font-picker__name { font-size: 18px; line-height: 1.25; }
+.font-picker__sample { font-size: 14px; color: var(--ui-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.font-picker__detail { font-size: 11px; color: var(--ui-muted); font-family: system-ui, sans-serif; }
+.font-files { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.font-files li { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.font-files__add { justify-self: start; position: relative; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.font-files__add:focus-within { outline: 3px solid var(--ui-focus); }
 
 /* Library */
 .library { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 24px; align-items: start; margin-top: 16px; }

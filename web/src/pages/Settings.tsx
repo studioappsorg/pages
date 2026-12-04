@@ -11,6 +11,7 @@ import { RedirectsTab } from './Redirects';
 import { EmailTab } from './EmailSettings';
 import { oneOf, usePref } from '../prefs';
 import { can, useCurrentSite } from '../site';
+import { FontPicker, fontCatalogue } from './FontPicker';
 import { HooksTab } from './Hooks';
 import { PeopleTab } from './People';
 import { describe, humanise, Notice } from '../ui';
@@ -232,6 +233,9 @@ function BrandTab({ siteId, pages }: { siteId: string; pages: PageSummary[] }) {
   const [theme, setTheme] = useState<Theme | null>(null);
   const [answer, setAnswer] = useState<BrandAnswer | null>(null);
   const [mode, setMode] = useState<'light' | 'dark'>('light');
+  const [fontBusy, setFontBusy] = useState<string | null>(null);
+  const [fontError, setFontError] = useState<string | null>(null);
+  const [warnings, setWarnings] = useState<string[]>([]);
   const save = useSave();
   useEffect(() => {
     api.theme(siteId).then((a) => { setSaved(a.theme); setTheme(a.theme); setAnswer(a); }, () => undefined);
@@ -256,9 +260,44 @@ function BrandTab({ siteId, pages }: { siteId: string; pages: PageSummary[] }) {
   const setDark = (role: string, value: string) =>
     update({ darkMode: 'custom', colors: { ...theme.colors, dark: { ...theme.colors.dark, [role]: value } } });
   const fix = (m: 'light' | 'dark', p: ContrastProblem) => (m === 'light' ? setLight(p.color, p.suggestion) : setDark(p.color, p.suggestion));
-  const usePreset = (preset: BrandPreset) => update({
-    colors: { light: { ...preset.colors }, dark: {} }, darkMode: 'auto', fonts: preset.fonts, radius: preset.radius, buttons: preset.buttons,
-  });
+  // Choosing fonts: a Google font is downloaded into the site as it's chosen (so the preview shows
+  // it), and Google fonts no longer used are dropped. Saving keeps what's chosen.
+  const chooseFonts = async (fonts: Theme['fonts'], role: 'heading' | 'body' | 'both') => {
+    setFontError(null);
+    setFontBusy(role);
+    try {
+      const catalogue = await fontCatalogue();
+      let files = theme.fontFiles ?? [];
+      for (const family of new Set([fonts.heading, fonts.body])) {
+        if (files.some((f) => f.family === family) || !catalogue.some((f) => f.family === family)) continue;
+        files = [...files, ...(await api.addGoogleFont(siteId, family)).files];
+      }
+      const used = new Set([fonts.heading, fonts.body]);
+      const kept = files.filter((f) => f.source !== 'google' || used.has(f.family));
+      setTheme((t) => (t ? { ...t, fonts, fontFiles: kept } : t));
+    } catch (e) {
+      setFontError(describe(e));
+      setTheme((t) => (t ? { ...t, fonts } : t));
+    } finally {
+      setFontBusy(null);
+    }
+  };
+  const uploadFonts = async (list: FileList | null) => {
+    setFontError(null);
+    for (const file of Array.from(list ?? [])) {
+      try {
+        const added = await api.uploadFont(siteId, file);
+        setTheme((t) => (t ? { ...t, fontFiles: [...(t.fontFiles ?? []).filter((f) => f.file !== added.file), added] } : t));
+      } catch (e) {
+        setFontError(`${file.name}: ${describe(e)}`);
+      }
+    }
+  };
+  const uploaded = (theme.fontFiles ?? []).filter((f) => f.source === 'upload');
+  const usePreset = (preset: BrandPreset) => {
+    update({ colors: { light: { ...preset.colors }, dark: {} }, darkMode: 'auto', radius: preset.radius, buttons: preset.buttons });
+    void chooseFonts(preset.fonts, 'both');
+  };
   const home = pages.find((p) => p.slug === '/') ?? pages[0];
   const problems = [...answer.contrast.light.map((p) => ['light', p] as const), ...answer.contrast.dark.map((p) => ['dark', p] as const)];
 
@@ -266,6 +305,7 @@ function BrandTab({ siteId, pages }: { siteId: string; pages: PageSummary[] }) {
     <div class="theme-editor">
       <div class="card form-card brand-form">
         {save.error && <Notice tone="error">{save.error}</Notice>}
+        {warnings.map((w) => <Notice key={w} tone="error">{w}</Notice>)}
 
         <label class="field">
           <span>Start from</span>
@@ -347,14 +387,9 @@ function BrandTab({ siteId, pages }: { siteId: string; pages: PageSummary[] }) {
         <h3 class="brand__heading">Type and shape</h3>
         <div class="form-grid">
           {(['heading', 'body'] as const).map((role) => (
-            <label key={role} class="field">
-              <span>{role === 'heading' ? 'Headings font' : 'Text font'}</span>
-              <select value={theme.fonts[role]} onChange={(e) => update({ fonts: { ...theme.fonts, [role]: e.currentTarget.value } })}>
-                {[...new Set([theme.fonts[role], ...(theme.fontFiles ?? []).map((f) => f.family), ...answer.fonts])].map((f) => (
-                  <option key={f} value={f}>{f}{theme.fontFiles?.some((x) => x.family === f) ? ' (included)' : ''}</option>
-                ))}
-              </select>
-            </label>
+            <FontPicker key={role} siteId={siteId} label={role === 'heading' ? 'Headings font' : 'Text font'} value={theme.fonts[role]}
+                        files={theme.fontFiles ?? []} busy={fontBusy === role || fontBusy === 'both'}
+                        onPick={(family) => void chooseFonts({ ...theme.fonts, [role]: family }, role)} />
           ))}
           <label class="field">
             <span>Corners</span>
@@ -385,7 +420,28 @@ function BrandTab({ siteId, pages }: { siteId: string; pages: PageSummary[] }) {
             ))}
           </div>
         </div>
-        <p class="hint">Fonts marked "included" come with the template and work for every visitor. Others are used when the visitor's computer has them.</p>
+        {fontError && <Notice tone="error">{fontError}</Notice>}
+        <details class="brand__more" open={uploaded.length > 0}>
+          <summary>Your own fonts</summary>
+          <p class="hint">Upload your brand's typeface: WOFF2, WOFF, TTF or OTF (TTF and OTF are converted to WOFF2). Upload each weight and italic you have; only upload fonts your licence lets you use on a website. They then appear at the top of the font lists.</p>
+          {uploaded.length > 0 && (
+            <ul class="font-files">
+              {uploaded.map((f) => (
+                <li key={f.file}>
+                  <span><strong>{f.family}</strong> <span class="muted small">{f.weight.includes(' ') ? `weights ${f.weight.replace(' ', '–')}` : `weight ${f.weight}`}{f.style === 'italic' ? ', italic' : ''}</span></span>
+                  <button type="button" class="btn btn--small" disabled={(f.family === theme.fonts.heading || f.family === theme.fonts.body) && uploaded.filter((x) => x.family === f.family).length === 1}
+                          title="A font in use can't be removed; choose another first"
+                          onClick={() => update({ fontFiles: (theme.fontFiles ?? []).filter((x) => x.file !== f.file) })}>Remove</button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <label class="btn btn--small font-files__add">
+            Upload fonts…
+            <input type="file" class="visually-hidden" multiple accept=".woff2,.woff,.ttf,.otf,font/woff2,font/woff,font/ttf,font/otf"
+                   onChange={(e) => { void uploadFonts(e.currentTarget.files); e.currentTarget.value = ''; }} />
+          </label>
+        </details>
 
         <h3 class="brand__heading">Visitors</h3>
         <label class="check">
@@ -399,7 +455,7 @@ function BrandTab({ siteId, pages }: { siteId: string; pages: PageSummary[] }) {
 
         <div class="save-bar">
           <button type="button" class="btn btn--primary" disabled={save.busy || !dirty}
-                  onClick={() => void save.run(async () => { const a = await api.saveTheme(siteId, theme); setSaved(a.theme); setTheme(a.theme); setAnswer(a); })}>
+                  onClick={() => void save.run(async () => { const a = await api.saveTheme(siteId, theme); setSaved(a.theme); setTheme(a.theme); setAnswer(a); setWarnings(a.warnings ?? []); })}>
             {save.busy ? 'Saving…' : 'Save brand'}
           </button>
           <button type="button" class="btn" disabled={!dirty} onClick={() => setTheme(saved)}>Undo changes</button>

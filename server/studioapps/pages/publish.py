@@ -31,6 +31,7 @@ from . import hooks, redirects, versions
 from .config import Settings
 from .db import now, site_folder, transaction
 from .editing import Conflict
+from .fonts import unused_font_file
 from .ids import new_id
 from .render.components import Library
 from .render.fields import safe_url
@@ -375,6 +376,9 @@ def build(
 
     for folder, prefix in ((assets_dir(settings, site_id), "assets"), (media_dir(settings, site_id), "media")):
         for file in sorted(folder.rglob("*")) if folder.is_dir() else []:
+            rel = file.relative_to(folder).as_posix()
+            if prefix == "assets" and unused_font_file(site.theme, rel):
+                continue  # a font picked and changed again before saving
             if file.is_file() and not file.name.startswith("."):
                 writer.copy(f"{prefix}/{file.relative_to(folder).as_posix()}", file)
 
