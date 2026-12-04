@@ -33,6 +33,8 @@ The first polish release: fonts, icons and layers.
   levels open. A part tied to a field or list says which: `Text ‹heading›`, `Li ‹list: cards›`.
 - Icons and the font catalogue are sent gzipped (about 0.3 MB and 26 KB).
 - New dependency: fontTools (MIT), for reading and converting uploaded fonts.
+- OpenTelemetry's API is held below 1.46: its 1.46.0 release (5 December) changed a call FastAPI's
+  built-in telemetry makes, so every request failed with a 500.
 
 ## 0.20.5 — 4 December 2026
 
