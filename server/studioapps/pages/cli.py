@@ -51,8 +51,10 @@ def _serve(args: argparse.Namespace) -> int:
         factory=True,
         host=args.host,
         port=args.port,
-        proxy_headers=True,
-        forwarded_allow_ips=",".join(settings.gateway_ips) if settings.hub else settings.trusted_proxies,
+        # Behind StudioHub the app checks the gateway's own address first (hub.GatewayOnly), then
+        # believes its X-Forwarded-For, so uvicorn mustn't swap in the browser's address before that.
+        proxy_headers=not settings.hub,
+        forwarded_allow_ips=settings.trusted_proxies,
         server_header=False,
     )
     return 0
