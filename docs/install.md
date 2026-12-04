@@ -87,14 +87,14 @@ Pages meets the Studio Apps contract, the same as Campaign:
 
 Sites' own domains aren't available behind StudioHub yet. The domain card says so. Publishing works, and the files can be copied anywhere.
 
-**Adding Pages to the hub's catalogue.** After the first release image is on GHCR, run `scripts/catalog-entry.sh ghcr.io/studioappsorg/pages:0.8.0` in studio_hub. Then add this to `catalog/catalog.json`, with the digest it prints:
+**In the hub's catalogue.** Pages is in studio_hub's `catalog/catalog.json` as `pages` (from 0.20.4). For each new release, put its version and the digest from the release run in that entry:
 
 ```json
 {
-  "slug": "publish",
+  "slug": "pages",
   "name": "Pages",
   "description": "Websites built from templates and sections: a blog, downloads, forms from Forms and newsletter signups from Campaign.",
-  "version": "0.8.0",
+  "version": "0.20.4",
   "image": "ghcr.io/studioappsorg/pages@sha256:<digest>",
   "port": 8080,
   "env": {
