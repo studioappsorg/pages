@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.20.5 — 4 December 2026
+
+- **Pages opens from StudioHub.** Behind the hub every page answered *403: This address only
+  answers StudioHub's gateway*. uvicorn put the browser's address (from the gateway's
+  X-Forwarded-For) in place of the gateway's before Pages checked who was asking, so even the
+  gateway's own requests were turned away. Behind the hub uvicorn now leaves the address alone;
+  Pages checks the gateway's address, then believes its X-Forwarded-For, as Campaign does.
+
 ## 0.20.4 — 4 December 2026
 
 - **Text no longer jumps when the brand's fonts arrive.** On machines without fonts like the site's

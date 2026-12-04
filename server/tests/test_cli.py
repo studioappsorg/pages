@@ -109,3 +109,25 @@ def test_template_install(env: Settings, capsys: Any) -> None:
     assert "Installed" in capsys.readouterr().out
     zip_path.write_bytes(b"not a zip")
     assert cli.main(["template", "install", str(zip_path)]) == 1
+
+
+@pytest.mark.parametrize("hub", [False, True])
+def test_serve_leaves_the_gateway_check_its_address(hub: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Behind StudioHub uvicorn mustn't put X-Forwarded-For's address in place of the gateway's,
+    or GatewayOnly sees the browser and turns every request away."""
+    import argparse
+
+    import uvicorn
+
+    from studioapps.pages import cli
+
+    monkeypatch.setenv("PAGES_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("STUDIO_GATEWAY_IPS", "172.31.250.2")
+    if hub:
+        monkeypatch.setenv("STUDIO_HUB", "on")
+    else:
+        monkeypatch.delenv("STUDIO_HUB", raising=False)
+    seen: dict[str, Any] = {}
+    monkeypatch.setattr(uvicorn, "run", lambda *a, **kw: seen.update(kw))
+    cli._serve(argparse.Namespace(host="127.0.0.1", port=8080))
+    assert seen["proxy_headers"] is (not hub)
