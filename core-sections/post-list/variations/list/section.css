@@ -1,7 +1,7 @@
 & .pl__items { grid-template-columns: 1fr; gap: 0; }
 & .pl__post { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: var(--ps-space-m); align-items: start; padding-block: var(--ps-space-s); background: none; border: 0; border-bottom: 1px solid var(--ps-border); border-radius: 0; overflow: visible; }
 & .pl__post:not(:has(.pl__cover)) { grid-template-columns: 1fr; }
-& .pl__cover img { aspect-ratio: 4 / 3; border-radius: var(--ps-radius); }
+& .pl__cover img { aspect-ratio: 4 / 3; border-radius: var(--ps-image-radius, var(--ps-radius)); }
 & .pl__body { padding: 0; gap: 0.3rem; }
 & .pl__more { padding-top: 0.25rem; }
 @media (max-width: 40rem) { & .pl__post { grid-template-columns: 5.5rem minmax(0, 1fr); gap: var(--ps-space-s); } }

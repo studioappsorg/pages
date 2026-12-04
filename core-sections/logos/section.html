@@ -1,0 +1,8 @@
+<section class="logos logos--{{colour}}">
+  <div class="ps-container">
+    {{#if heading}}<p class="logos__head ps-muted">{{heading}}</p>{{/if}}
+    <ul class="logos__list" role="list">
+      {{#each logos}}<li class="logos__item">{{#if link}}<a class="logos__link" href="{{link}}">{{#if image}}<img class="logos__img" src="{{image}}" alt="{{name}}" loading="lazy">{{else}}<span class="logos__name">{{name}}</span>{{/if}}</a>{{else}}{{#if image}}<img class="logos__img" src="{{image}}" alt="{{name}}" loading="lazy">{{else}}<span class="logos__name">{{name}}</span>{{/if}}{{/if}}</li>{{/each}}
+    </ul>
+  </div>
+</section>

@@ -845,3 +845,23 @@ button.image-input__thumb:hover { border-color: var(--ui-accent); }
 .hook__foot { display: flex; align-items: center; gap: 14px; margin-top: 10px; flex-wrap: wrap; }
 .hook__actions { margin-left: auto; display: flex; gap: 10px; align-items: center; }
 @media (max-width: 700px) { .people-add, .hook__grid { grid-template-columns: 1fr; } }
+
+/* Ready-made brands on the Brand screen: each card is drawn in its own brand. */
+.presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.preset { display: grid; gap: 8px; padding: 8px 8px 10px; border: 1px solid var(--ui-border); border-radius: 12px; text-align: left; cursor: pointer; font: inherit; }
+.preset:hover { border-color: var(--ui-muted); }
+.preset[aria-pressed="true"] { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+.preset:focus-visible { outline: 3px solid var(--ui-focus); outline-offset: 2px; }
+.preset__top { display: grid; gap: 4px; padding: 12px; border-radius: 8px; }
+.preset__label { font-size: 9px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.preset__heading { font-size: 17px; line-height: 1.1; }
+.preset__buttons { display: flex; gap: 5px; margin-top: 4px; }
+.preset__buttons span { width: 42px; height: 14px; }
+.preset__card { display: flex; align-items: center; gap: 8px; padding: 8px; }
+.preset__chip { width: 20px; height: 20px; flex: none; }
+.preset__lines { display: grid; gap: 4px; flex: 1; }
+.preset__lines span { height: 4px; border-radius: 2px; }
+.preset__lines span:first-child { width: 70%; }
+.preset__name { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; padding-inline: 2px; font-family: system-ui, sans-serif; font-size: 13px; }
+.preset__name em { font-style: normal; font-size: 11px; font-weight: 600; opacity: .75; }
+.preset__about { padding-inline: 2px; font-family: system-ui, sans-serif; font-size: 11px; line-height: 1.35; opacity: .8; }

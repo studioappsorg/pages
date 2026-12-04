@@ -42,6 +42,80 @@ DEFAULT_THEME: dict[str, Any] = {
     "reveal": False,
 }
 
+# The brand's style: how every section draws headings, the small labels above them, cards, pictures,
+# icons and its feature sections (hero, call to action). The first choice of each is the look sections
+# had before these settings, so a brand without them looks exactly as it did.
+STYLE_CHOICES: dict[str, tuple[str, ...]] = {
+    "headings": ("semibold", "regular", "bold", "heavy"),
+    "tracking": ("normal", "tight", "tighter"),
+    "labels": ("accent", "muted", "second", "off"),
+    "cards": ("outlined", "filled", "plain"),
+    "images": ("brand", "square", "soft", "rounded"),
+    "icons": ("circle", "tinted", "neutral", "plain"),
+    "feature": ("light", "dark"),
+}
+_WEIGHTS = {"regular": "400", "semibold": "600", "bold": "700", "heavy": "800"}
+_TRACKING = {"normal": "-0.015em", "tight": "-0.03em", "tighter": "-0.045em"}
+_CARDS = {
+    "outlined": "--ps-card-bg: var(--ps-surface); --ps-card-border: var(--ps-border);",
+    "filled": "--ps-card-bg: var(--ps-surface); --ps-card-border: transparent;",
+    "plain": "--ps-card-bg: transparent; --ps-card-border: transparent;",
+}
+_IMAGES = {"brand": "var(--ps-radius)", "square": "0px", "soft": "calc(var(--ps-radius) * 0.6)",
+           "rounded": "calc(var(--ps-radius) * 1.6)"}  # fmt: skip
+_ICONS = {
+    "circle": "--ps-icon-bg: color-mix(in oklab, var(--ps-accent) 14%, transparent); --ps-icon-fg: var(--ps-accent-text); "
+    "--ps-icon-radius: 50%; --ps-icon-ring: transparent;",
+    "tinted": "--ps-icon-bg: color-mix(in oklab, var(--ps-label) 13%, transparent); --ps-icon-fg: var(--ps-label); "
+    "--ps-icon-radius: 28%; --ps-icon-ring: transparent;",
+    "neutral": "--ps-icon-bg: var(--ps-bg); --ps-icon-fg: var(--ps-text); --ps-icon-radius: 28%; "
+    "--ps-icon-ring: var(--ps-border);",
+    "plain": "--ps-icon-bg: transparent; --ps-icon-fg: var(--ps-accent-text); --ps-icon-radius: 0; "
+    "--ps-icon-ring: transparent;",
+}
+
+
+def style(theme: Mapping[str, Any] | None) -> dict[str, str]:
+    """The brand's style settings, each one of STYLE_CHOICES (the first when missing or unknown)."""
+    value = (theme or {}).get("style")
+    value = value if isinstance(value, Mapping) else {}
+    return {k: (str(value.get(k)) if value.get(k) in choices else choices[0]) for k, choices in STYLE_CHOICES.items()}
+
+
+def _style_css(theme: Mapping[str, Any], light: Mapping[str, str], dark: Mapping[str, str]) -> str:
+    """The style settings as variables. They're declared on the page and again on feature sections,
+    so inside a dark feature section they're worked out from its dark colours."""
+    s = style(theme)
+    label = {"muted": "var(--ps-muted)", "second": "var(--ps-label-2)"}.get(s["labels"], "var(--ps-accent-text)")
+    out = (
+        f":root, .ps-feature {{ --ps-heading-weight: {_WEIGHTS[s['headings']]}; "
+        f"--ps-heading-tracking: {_TRACKING[s['tracking']]}; --ps-label: {label}; "
+        f"{_CARDS[s['cards']]} --ps-image-radius: {_IMAGES[s['images']]}; {_ICONS[s['icons']]} }}\n"
+    )
+    if s["labels"] == "second":
+        # Labels in the second accent, made readable on each background (text needs 4.5:1).
+        def second(colors: Mapping[str, str]) -> str:
+            return brand.readable(colors.get("accent-2", colors["accent"]), colors["bg"], 4.5)
+
+        out += (
+            f":root {{ --ps-label-2: {second(light)}; }}\n"
+            f"@media (prefers-color-scheme: dark) {{ :root:not([data-theme='light']) {{ --ps-label-2: {second(dark)}; }} }}\n"
+            f":root[data-theme='dark'] {{ --ps-label-2: {second(dark)}; }}\n"
+        )
+    if s["labels"] == "off":
+        out += ".ps-eyebrow { display: none; }\n"
+    if s["feature"] == "dark":
+        # Feature sections (a hero, a call to action) take the brand's dark colours, contrast-checked,
+        # over a glow of its second accent, in light mode and dark alike.
+        label2 = f" --ps-label-2: {brand.readable(dark.get('accent-2', dark['accent']), dark['bg'], 4.5)};"
+        out += (
+            f".ps-feature {{ {_color_vars(dark)}{label2} color-scheme: dark; color: var(--ps-text); "
+            "background: radial-gradient(120% 110% at 85% 0%, color-mix(in oklab, var(--ps-accent-2) 34%, var(--ps-bg)) 0%, "
+            "var(--ps-bg) 62%); }\n"
+        )
+    return out
+
+
 # Fallbacks so a site looks composed before (or without) any web font loading.
 _SERIF = '"Iowan Old Style", "Palatino Linotype", Palatino, Georgia, ui-serif, serif'
 _SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif'
@@ -228,11 +302,15 @@ def theme_css(theme: Mapping[str, Any] | None, resolve: Callable[[str], str] = l
         f"--ps-radius: {radius}; --ps-button-radius: {buttons}; --ps-max-width: {width}; "
         f"--ps-space-scale: {scale};"
     )
-    return _font_faces(font_files(theme.get("fontFiles")), resolve, _preloaded(theme)) + (
-        f":root {{ {common} {_color_vars(light)} color-scheme: light; }}\n"
-        f"@media (prefers-color-scheme: dark) {{ :root:not([data-theme='light']) "
-        f"{{ {_color_vars(dark)} color-scheme: dark; }} }}\n"
-        f":root[data-theme='dark'] {{ {_color_vars(dark)} color-scheme: dark; }}\n"
+    return (
+        _font_faces(font_files(theme.get("fontFiles")), resolve, _preloaded(theme))
+        + (
+            f":root {{ {common} {_color_vars(light)} color-scheme: light; }}\n"
+            f"@media (prefers-color-scheme: dark) {{ :root:not([data-theme='light']) "
+            f"{{ {_color_vars(dark)} color-scheme: dark; }} }}\n"
+            f":root[data-theme='dark'] {{ {_color_vars(dark)} color-scheme: dark; }}\n"
+        )
+        + _style_css(theme, light, dark)
     )
 
 
@@ -276,6 +354,7 @@ def normalise_theme(theme: Any) -> dict[str, Any]:
         "logo": logo(theme),
         "modeSwitch": mode_switch(theme),
         "reveal": reveal(theme),
+        "style": style(theme),
     }
 
 

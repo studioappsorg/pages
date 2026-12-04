@@ -1,0 +1,71 @@
+{
+  "id": "core/logos",
+  "version": "1.0.0",
+  "name": "Logos",
+  "category": "Content",
+  "icon": "gallery-horizontal",
+  "fields": [
+    {
+      "key": "heading",
+      "type": "text",
+      "label": "A line above",
+      "default": "Trusted by businesses like yours"
+    },
+    {
+      "key": "logos",
+      "type": "list",
+      "label": "Logos",
+      "max": 24,
+      "fields": [
+        {
+          "key": "image",
+          "type": "image",
+          "label": "Logo",
+          "help": "A wide logo with a clear background works best"
+        },
+        {
+          "key": "name",
+          "type": "text",
+          "label": "Name",
+          "help": "Read out to people using screen readers, and shown when there's no logo"
+        },
+        {
+          "key": "link",
+          "type": "link",
+          "label": "Link (optional)"
+        }
+      ],
+      "default": [
+        {
+          "name": "[Client]"
+        },
+        {
+          "name": "[Client]"
+        },
+        {
+          "name": "[Client]"
+        },
+        {
+          "name": "[Client]"
+        },
+        {
+          "name": "[Client]"
+        }
+      ]
+    },
+    {
+      "key": "colour",
+      "type": "select",
+      "label": "Logos in",
+      "options": [
+        "grey",
+        "colour"
+      ],
+      "help": "Grey: in grey, in colour on hover. Colour: their own colours."
+    }
+  ],
+  "variations": [
+    "strip",
+    "grid"
+  ]
+}

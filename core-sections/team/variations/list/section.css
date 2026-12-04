@@ -1,0 +1,10 @@
+& .team__inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: var(--ps-space-l); align-items: start; }
+& .team__inner:not(:has(.team__head)) { grid-template-columns: 1fr; }
+& .team__head { margin: 0; text-align: left; position: sticky; top: 6rem; }
+& .team__people { grid-template-columns: 1fr; gap: 0; text-align: left; }
+& .team__person { flex-direction: row; align-items: center; gap: var(--ps-space-s); padding-block: var(--ps-space-s); border-top: 1px solid var(--ps-border); }
+& .team__person:last-child { border-bottom: 1px solid var(--ps-border); }
+& .team__photo { width: 4.5rem; height: 4.5rem; border-radius: var(--ps-image-radius, var(--ps-radius)); flex: none; }
+& .team__photo--empty { font-size: 1.4rem; }
+& .team__text { max-width: none; }
+@media (max-width: 52rem) { & .team__inner { grid-template-columns: 1fr; } & .team__head { position: static; } }

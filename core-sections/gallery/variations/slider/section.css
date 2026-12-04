@@ -11,4 +11,4 @@
 & .slider__dots { position: static !important; width: auto !important; display: flex; gap: 6px; }
 & .slider__dots .swiper-pagination-bullet { width: 8px; height: 8px; margin: 0 !important; background: var(--ps-text); opacity: .3; }
 & .slider__dots .swiper-pagination-bullet-active { background: var(--ps-accent); opacity: 1; }
-& .swiper-slide img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--ps-radius); }
+& .swiper-slide img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--ps-image-radius, var(--ps-radius)); }

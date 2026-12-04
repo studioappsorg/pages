@@ -1,0 +1,4 @@
+& .stats__grid { gap: var(--ps-space-m) 0; }
+& .stats__item { background: none; border: 0; border-radius: 0; padding: 0 var(--ps-space-m); border-left: 1px solid var(--ps-border); }
+& .stats__item:first-child { border-left-color: transparent; padding-left: 0; }
+@media (max-width: 40rem) { & .stats__item { border-left: 0; padding-left: 0; } }

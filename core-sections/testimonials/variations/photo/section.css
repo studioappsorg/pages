@@ -1,0 +1,11 @@
+& .tm__list { grid-template-columns: 1fr; gap: var(--ps-space-l); }
+& .tm__card { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); grid-template-areas: "photo logo" "photo quote" "photo who"; gap: var(--ps-space-s) var(--ps-space-l); align-content: center; background: none; border: 0; padding: 0; }
+& .tm__item:nth-child(even) .tm__card { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); grid-template-areas: "logo photo" "quote photo" "who photo"; }
+& .tm__card:not(:has(.tm__photo)) { grid-template-columns: 1fr; grid-template-areas: "logo" "quote" "who"; }
+& .tm__logo { grid-area: logo; }
+& .tm__quote { grid-area: quote; font-family: var(--ps-font-heading); font-weight: var(--ps-heading-weight, 600); letter-spacing: var(--ps-heading-tracking, -0.015em); font-size: var(--ps-step-2); line-height: 1.3; }
+& .tm__who { grid-area: who; }
+& .tm__who:has(.tm__photo) { display: contents; }
+& .tm__who:has(.tm__photo) > span { grid-area: who; }
+& .tm__photo { grid-area: photo; width: 100%; height: auto; aspect-ratio: 4 / 5; border-radius: var(--ps-image-radius, var(--ps-radius)); }
+@media (max-width: 48rem) { & .tm__card, & .tm__item:nth-child(even) .tm__card { grid-template-columns: 1fr; grid-template-areas: "photo" "logo" "quote" "who"; } }

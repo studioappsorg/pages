@@ -1,0 +1,11 @@
+& .team { padding-block: var(--ps-space-l); }
+& .team__head { max-width: 40rem; margin: 0 auto var(--ps-space-m); text-align: center; }
+& .team__people { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ps-space-m) var(--ps-space-s); grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); text-align: center; }
+& .team__person { display: flex; flex-direction: column; align-items: center; gap: var(--ps-space-xs); }
+& .team__photo { width: 8rem; height: 8rem; border-radius: 50%; object-fit: cover; background: var(--ps-surface); }
+& .team__photo--empty { display: grid; place-items: center; color: var(--ps-muted); font-size: 2rem; border: 1px solid var(--ps-border); }
+& .team__name { font-size: var(--ps-step-1); margin: 0; }
+& .team__name a { color: inherit; text-decoration: none; }
+& .team__name a:hover { text-decoration: underline; }
+& .team__role { margin: 0; }
+& .team__text { margin: 0.4em 0 0; font-size: var(--ps-step--1); color: var(--ps-muted); max-width: 30ch; }

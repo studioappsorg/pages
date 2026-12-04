@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.22.0 — 5 December 2026
+
+Polish 2: the brand's style, the Studio brands and four new section types.
+
+- **Ready-made brands you choose by looking.** The Brand screen's ready-made brands are now cards,
+  each drawn in its own colours, fonts, corners and style. One click restyles the preview of your
+  own site; nothing is kept until you save, so you can try them all.
+- **Three Studio brands**, calm, modern and monochrome, after the sites made with Ycode:
+  - **Studio Ink** (suggested, listed first): a dark gradient hero and call to action, extra-bold
+    Manrope headings, outlined cards, a cool blue accent for labels and icons.
+  - **Studio Mono:** neutral greys, bold tight Inter headings, filled cards, icons in chips.
+  - **Studio Stone:** warm stone, Inter Tight, pill buttons, softer corners, rust labels.
+- **The brand's style**, new settings on the Brand screen that every section follows:
+  - heading weight (regular to heavy) and spacing (normal, tight, tighter);
+  - the small labels above headings: accent, second accent, muted or hidden;
+  - cards: outlined, filled or plain;
+  - picture corners: as the brand, square, soft or rounded;
+  - icons: in a circle, a tinted chip, a plain chip, or on their own;
+  - hero and call to action: light, or dark (the brand's own dark colours, contrast-checked, over a
+    glow of its accent, in light and dark mode).
+
+  A brand without these settings looks exactly as it did. Every ready-made brand sets all of them.
+- **New section types:**
+  - **Stats:** cards in a row, numbers with dividers, or a bento grid with a picture.
+  - **Team:** a centred grid of round photos, or a list beside the intro.
+  - **Testimonials:** cards in a row, one quote at a time centred, a wall of cards, or a photo
+    beside each quote; with photos and logos.
+  - **Logos:** a strip of client logos (grey, in colour on hover, or their own colours) or tiles.
+- A near-black accent (a monochrome brand's buttons) now turns near-white in dark mode instead of
+  a middling grey.
+- Second-accent labels are made readable (4.5:1) on each background.
+
 ## 0.21.0 — 4 December 2026
 
 The first polish release: fonts, icons and layers.

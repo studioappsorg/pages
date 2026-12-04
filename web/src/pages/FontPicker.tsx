@@ -22,7 +22,7 @@ export function fontCatalogue(): Promise<CatalogueFont[]> {
 
 const faces = new Map<string, Promise<void>>();
 /** Loads a font file under its own private name, so a sample can be drawn in it. */
-function useFace(url: string | null, visible: boolean): string | undefined {
+export function useFace(url: string | null, visible: boolean): string | undefined {
   const key = (url ?? '').replace(/[^A-Za-z0-9]+/g, '-').slice(-80);
   const [readyKey, setReadyKey] = useState('');
   useEffect(() => {
@@ -40,7 +40,7 @@ function useFace(url: string | null, visible: boolean): string | undefined {
   return url && readyKey === key ? `"ps-pick-${key}", system-ui, sans-serif` : undefined;
 }
 
-function useVisible<T extends Element>(): [preact.RefObject<T | null>, boolean] {
+export function useVisible<T extends Element>(): [preact.RefObject<T | null>, boolean] {
   const ref = useRef<T>(null);
   const [visible, setVisible] = useState(false);
   useEffect(() => {

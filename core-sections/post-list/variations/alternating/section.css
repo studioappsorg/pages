@@ -2,7 +2,7 @@
 & .pl__post { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--ps-space-l); align-items: center; background: none; border: 0; border-radius: 0; overflow: visible; }
 & .pl__post:not(:has(.pl__cover)) { grid-template-columns: 1fr; }
 & .pl__post:nth-child(even) .pl__cover { order: 2; }
-& .pl__cover img { border-radius: var(--ps-radius); }
+& .pl__cover img { border-radius: var(--ps-image-radius, var(--ps-radius)); }
 & .pl__body { padding: 0; }
 & .pl__title { font-size: var(--ps-step-2); }
 & .pl__more { margin-top: 0.5rem; }

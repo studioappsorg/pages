@@ -1,0 +1,2 @@
+& .logos__list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: var(--ps-space-xs); }
+& .logos__item { min-height: 6rem; padding: var(--ps-space-s); background: var(--ps-card-bg, var(--ps-surface)); border: 1px solid var(--ps-card-border, var(--ps-border)); border-radius: var(--ps-radius); }

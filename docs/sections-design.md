@@ -53,6 +53,22 @@ One screen, with a live preview of a few sample sections beside it.
 Everything becomes the same CSS variables as today (`--ps-bg`, `--ps-accent`…), plus `--ps-accent-2` and
 the logo addresses. Nothing in a section needs to know which colours or which mode it's in.
 
+**The brand's style (0.22).** Settings for how every section draws its parts, each a variable a
+section uses with today's look as the fallback:
+
+| Variable | Set by | Use it for |
+|---|---|---|
+| `--ps-heading-weight`, `--ps-heading-tracking` | Heading weight and spacing | Big numbers or quotes set like headings (`h1`–`h4` already follow them) |
+| `--ps-label` | Labels above headings | `.ps-eyebrow` already follows it; hidden labels hide `.ps-eyebrow` |
+| `--ps-card-bg`, `--ps-card-border` | Cards | Any card or tile: `background: var(--ps-card-bg, var(--ps-surface)); border: 1px solid var(--ps-card-border, var(--ps-border))` |
+| `--ps-image-radius` | Picture corners | Photos and pictures (not avatars, which stay round) |
+| `--ps-icon-bg`, `--ps-icon-fg`, `--ps-icon-radius`, `--ps-icon-ring` | Icons | An icon's box; or put the icon in `.ps-icon-box`, which uses all four |
+
+**Feature sections.** A section's outermost band, or a panel in it, can carry the class
+`ps-feature` (the hero and the call to action do). When the brand's hero and call to action are
+set to dark, that element takes the brand's dark colours (every `--ps-` colour, contrast-checked)
+over a glow of its second accent, in light and dark mode. Nothing inside needs to change.
+
 ## 2. Section types and variations
 
 ### A section type

@@ -267,6 +267,18 @@ export interface Theme {
   modeSwitch?: boolean;
   /** Sections gently appear as they scroll into view. */
   reveal?: boolean;
+  /** How every section draws headings, labels, cards, pictures, icons and feature sections. */
+  style?: BrandStyle;
+}
+
+export interface BrandStyle {
+  headings: 'semibold' | 'regular' | 'bold' | 'heavy';
+  tracking: 'normal' | 'tight' | 'tighter';
+  labels: 'accent' | 'muted' | 'second' | 'off';
+  cards: 'outlined' | 'filled' | 'plain';
+  images: 'brand' | 'square' | 'soft' | 'rounded';
+  icons: 'circle' | 'tinted' | 'neutral' | 'plain';
+  feature: 'light' | 'dark';
 }
 
 /** One of the brand's font files: from the template, a Google font chosen here, or the brand's own upload. */
@@ -308,6 +320,9 @@ export interface BrandPreset {
   fonts: { heading: string; body: string };
   radius: string;
   buttons: 'rounded' | 'pill' | 'square';
+  /** A line saying what it looks like (the Studio brands). */
+  about?: string;
+  style: BrandStyle;
 }
 
 export interface ContrastProblem {

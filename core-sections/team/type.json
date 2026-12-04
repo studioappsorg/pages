@@ -1,0 +1,82 @@
+{
+  "id": "core/team",
+  "version": "1.0.0",
+  "name": "Team",
+  "category": "Content",
+  "icon": "users",
+  "fields": [
+    {
+      "key": "eyebrow",
+      "type": "text",
+      "label": "Small line above"
+    },
+    {
+      "key": "heading",
+      "type": "text",
+      "label": "Heading"
+    },
+    {
+      "key": "intro",
+      "type": "text",
+      "label": "Intro",
+      "multiline": true
+    },
+    {
+      "key": "people",
+      "type": "list",
+      "label": "People",
+      "max": 24,
+      "fields": [
+        {
+          "key": "photo",
+          "type": "image",
+          "label": "Photo"
+        },
+        {
+          "key": "name",
+          "type": "text",
+          "label": "Name"
+        },
+        {
+          "key": "role",
+          "type": "text",
+          "label": "Role"
+        },
+        {
+          "key": "text",
+          "type": "text",
+          "label": "A line about them (optional)",
+          "multiline": true
+        },
+        {
+          "key": "link",
+          "type": "link",
+          "label": "Link (optional)",
+          "help": "Their profile, or a page about them"
+        }
+      ],
+      "default": [
+        {
+          "name": "[Name]",
+          "role": "[Role]"
+        },
+        {
+          "name": "[Name]",
+          "role": "[Role]"
+        },
+        {
+          "name": "[Name]",
+          "role": "[Role]"
+        },
+        {
+          "name": "[Name]",
+          "role": "[Role]"
+        }
+      ]
+    }
+  ],
+  "variations": [
+    "grid",
+    "list"
+  ]
+}

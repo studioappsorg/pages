@@ -1,6 +1,6 @@
 & .slides { padding-block: var(--ps-space-l); }
 & .slides__heading { margin-bottom: var(--ps-space-m); }
-& .slide { height: 100%; display: grid; grid-template-rows: auto 1fr; border: 1px solid var(--ps-border); border-radius: var(--ps-radius); background: var(--ps-surface); overflow: hidden; }
+& .slide { height: 100%; display: grid; grid-template-rows: auto 1fr; border: 1px solid var(--ps-card-border, var(--ps-border)); border-radius: var(--ps-radius); background: var(--ps-card-bg, var(--ps-surface)); overflow: hidden; }
 & .slide__image { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
 & .slide__body { padding: var(--ps-space-s) var(--ps-space-m) var(--ps-space-m); }
 & .slide__title { font-size: var(--ps-step-1); margin-bottom: .35em; }

@@ -1,0 +1,82 @@
+{
+  "id": "core/testimonials",
+  "version": "1.0.0",
+  "name": "Testimonials",
+  "category": "Content",
+  "icon": "message-square-quote",
+  "fields": [
+    {
+      "key": "eyebrow",
+      "type": "text",
+      "label": "Small line above"
+    },
+    {
+      "key": "heading",
+      "type": "text",
+      "label": "Heading"
+    },
+    {
+      "key": "intro",
+      "type": "text",
+      "label": "Intro",
+      "multiline": true
+    },
+    {
+      "key": "quotes",
+      "type": "list",
+      "label": "Quotes",
+      "max": 24,
+      "fields": [
+        {
+          "key": "quote",
+          "type": "text",
+          "label": "What they said",
+          "multiline": true
+        },
+        {
+          "key": "name",
+          "type": "text",
+          "label": "Who said it"
+        },
+        {
+          "key": "role",
+          "type": "text",
+          "label": "Their role or business"
+        },
+        {
+          "key": "photo",
+          "type": "image",
+          "label": "Photo (optional)"
+        },
+        {
+          "key": "logo",
+          "type": "image",
+          "label": "Their logo (optional)"
+        }
+      ],
+      "default": [
+        {
+          "quote": "[A short quote from a client about what changed for them.]",
+          "name": "[Client name]",
+          "role": "[Business], [Town]"
+        },
+        {
+          "quote": "[A second quote: what it is like to work with you.]",
+          "name": "[Client name]",
+          "role": "[Business], [Town]"
+        },
+        {
+          "quote": "[A third quote, about a result they care about.]",
+          "name": "[Client name]",
+          "role": "[Business], [Town]"
+        }
+      ]
+    }
+  ],
+  "variations": [
+    "row",
+    "single",
+    "wall",
+    "photo"
+  ]
+}
