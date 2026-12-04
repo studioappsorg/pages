@@ -408,10 +408,34 @@ function BuilderCanvas({ siteId, opened, newType }: { siteId: string; opened: Bu
           && model.components().every((c: GComponent) => c.get('type') === 'textnode' || ['b', 'strong', 'em', 'i', 'span', 'br', 'a'].includes(String(c.get('tagName')).toLowerCase())),
       });
     };
+    // Layers: only the inside of the section (its outer wrapper is fixed), and each element tied
+    // to a field or a list says which, so content is easy to tell from structure.
+    const badge = (model: GComponent) => {
+      const a = model.getAttributes() as Record<string, string>;
+      const tie = a['data-psb-each'] ? `list: ${a['data-psb-each']}` : a['data-psb-text'] ? a['data-psb-text']
+        : a['data-psb-a-src'] ? a['data-psb-a-src'] : a['data-psb-a-href'] ? `link: ${a['data-psb-a-href']}`
+          : a['data-psb-if'] ? `if ${a['data-psb-if']}` : a['data-psb-unless'] ? `unless ${a['data-psb-unless']}` : '';
+      const auto = model.get('psbAutoName') as string | undefined;
+      const own = model.get('name') as string | undefined;
+      if (own && own !== auto) return; // renamed in the layers: keep it
+      model.set({ name: undefined }, { silent: true });
+      const label = tie ? `${model.getName()} ‹${tie}›` : undefined;
+      model.set({ name: label, psbAutoName: label });
+    };
+    const badgeAll = () => editor.getWrapper()?.find('*').forEach(badge);
     editor.on('load', () => {
       linkedNotEditable();
+      const root = editor.getWrapper()?.find('[data-psb-root]')[0];
+      if (root) {
+        editor.Layers.setRoot(root);
+        // Open the first levels, so the section's parts show at once.
+        [root, ...root.components().models, ...root.components().models.flatMap((c: GComponent) => c.components().models)]
+          .forEach((c: GComponent) => editor.Layers.setOpen(c, true));
+      }
+      badgeAll();
       refreshPreview();
     });
+    editor.on('component:add', badge);
     // Everything goes inside the section: the page around it isn't part of the layout.
     editor.on('block:drag:stop', (added: GComponent | undefined) => {
       const root = editor.getWrapper()?.find('[data-psb-root]')[0];
@@ -422,7 +446,10 @@ function BuilderCanvas({ siteId, opened, newType }: { siteId: string; opened: Bu
     });
     editor.on('component:selected', describeSelected);
     editor.on('component:deselected', () => describeSelected(editor.getSelected()));
-    editor.on('component:update:attributes', (model: GComponent) => { if (model === editor.getSelected()) describeSelected(model); });
+    editor.on('component:update:attributes', (model: GComponent) => {
+      badge(model);
+      if (model === editor.getSelected()) describeSelected(model);
+    });
     const onUpdate = () => { setDirty(true); refreshPreview(); };
     editor.on('update', onUpdate);
     return () => {
@@ -603,7 +630,8 @@ function BuilderCanvas({ siteId, opened, newType }: { siteId: string; opened: Bu
           <button type="button" role="tab" aria-selected={left === 'blocks'} onClick={() => setLeft('blocks')}>Blocks</button>
           <button type="button" role="tab" aria-selected={left === 'layers'} onClick={() => setLeft('layers')}>Layers</button>
         </div>
-        <p class="muted small visual__hint">{left === 'blocks' ? 'Drag into the section. Fields come linked to their content.' : 'Everything in the section, in order. Drag to move.'}</p>
+        <p class="muted small visual__hint">{left === 'blocks' ? 'Drag into the section. Fields come linked to their content.'
+            : 'Everything in the section, in order. Drag to move or nest, double-click to rename, the eye hides one while you work. ‹Names› are the fields and lists an element shows.'}</p>
         <div class="visual__scroll" hidden={left !== 'blocks'} ref={blocksEl} />
         <div class="visual__scroll" hidden={left !== 'layers'} ref={layersEl} />
       </aside>

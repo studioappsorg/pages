@@ -15,7 +15,7 @@ import re
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from . import brand
+from . import brand, webfonts
 
 _HEX = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
 _LENGTH = re.compile(r"^(?:0|\d{1,4}(?:\.\d{1,3})?(?:px|rem|em|ch|%))$")
@@ -45,12 +45,21 @@ DEFAULT_THEME: dict[str, Any] = {
 # Fallbacks so a site looks composed before (or without) any web font loading.
 _SERIF = '"Iowan Old Style", "Palatino Linotype", Palatino, Georgia, ui-serif, serif'
 _SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif'
+_MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace'
 _SERIF_FONTS = {
     "fraunces", "playfair display", "lora", "merriweather", "source serif", "georgia", "eb garamond", "gelasio",
     "crimson text", "cardo", "bitter",
 }  # fmt: skip
 _FONT_FILE = re.compile(r"^assets/fonts/[A-Za-z0-9][A-Za-z0-9._-]{0,80}\.(?:woff2|woff)$")
 _WEIGHT = re.compile(r"^[1-9]00(?: [1-9]00| 1000)?$")
+# A Google font's files are split by alphabet: Latin, and Latin Extended (ā, ł, ő, ş…), which the
+# browser fetches only for a page that uses those letters.
+_SUBSETS = ("latin", "latin-ext")
+_RANGE = re.compile(
+    r"^U\+[0-9A-Fa-f?]{1,6}(?:-[0-9A-Fa-f]{1,6})?(?:,\s*U\+[0-9A-Fa-f?]{1,6}(?:-[0-9A-Fa-f]{1,6})?){0,80}$"
+)
+FONT_SOURCES = ("google", "upload")
+MAX_FONT_FILES = 24
 
 _SPACING = {"compact": 0.8, "comfortable": 1.0, "airy": 1.25}
 
@@ -60,7 +69,13 @@ def _font_stack(name: Any, fallback: str) -> str:
         return fallback
     if name == "System":
         return fallback
-    stack = _SERIF if name.lower() in _SERIF_FONTS else fallback
+    kind = webfonts.kind(name)
+    if kind == "serif" or (kind is None and name.lower() in _SERIF_FONTS):
+        stack = _SERIF
+    elif kind == "mono":
+        stack = _MONO
+    else:
+        stack = fallback
     return f'"{name}", {stack}'
 
 
@@ -124,15 +139,25 @@ def mode_switch(theme: Mapping[str, Any] | None) -> bool:
 
 
 def font_files(value: Any) -> list[dict[str, str]]:
-    """Web fonts a template brings (WOFF2/WOFF in its assets/fonts/ folder), checked."""
+    """The brand's web font files (WOFF2/WOFF in the site's assets/fonts/ folder), checked: ones a
+    template brings, Google fonts chosen on the Brand screen (`"source": "google"`, one file per
+    alphabet with its `range`) and the brand's own uploaded fonts (`"source": "upload"`)."""
     out: list[dict[str, str]] = []
     for item in value if isinstance(value, list) else []:
-        if not isinstance(item, Mapping) or len(out) >= 8:
+        if not isinstance(item, Mapping) or len(out) >= MAX_FONT_FILES:
             continue
         family, file = str(item.get("family", "")), str(item.get("file", ""))
         weight, style = str(item.get("weight", "400")), str(item.get("style", "normal"))
         if _FONT.match(family) and _FONT_FILE.match(file) and _WEIGHT.match(weight) and style in ("normal", "italic"):
-            out.append({"family": family, "file": file, "weight": weight, "style": style})
+            entry = {"family": family, "file": file, "weight": weight, "style": style}
+            subset, rng, source = item.get("subset"), item.get("range"), item.get("source")
+            if subset in _SUBSETS:
+                entry["subset"] = str(subset)
+            if isinstance(rng, str) and len(rng) <= 2000 and _RANGE.match(rng):
+                entry["range"] = rng
+            if source in FONT_SOURCES:
+                entry["source"] = str(source)
+            out.append(entry)
     return out
 
 
@@ -147,12 +172,28 @@ def font_preloads(theme: Mapping[str, Any] | None, resolve: Callable[[str], str]
     )
 
 
+def _covers(weight: str, wanted: int) -> int:
+    """How far a file's weight (or range, "100 900") is from `wanted`: 0 when it covers it."""
+    low, _, high = weight.partition(" ")
+    lo, hi = int(low), int(high or low)
+    return 0 if lo <= wanted <= hi else min(abs(lo - wanted), abs(hi - wanted))
+
+
 def _preloaded(theme: Mapping[str, Any]) -> list[dict[str, str]]:
+    """One file each for the heading font (at the headings' weight, 600) and the text font (400):
+    upright WOFF2 with Latin letters, the closest weight there is."""
     fonts = theme.get("fonts") if isinstance(theme.get("fonts"), Mapping) else {}
     assert isinstance(fonts, Mapping)
-    used = {str(fonts.get("heading", "")), str(fonts.get("body", ""))}
-    return [f for f in font_files(theme.get("fontFiles"))
-            if f["family"] in used and f["style"] == "normal" and f["file"].endswith(".woff2")][:3]  # fmt: skip
+    files = [f for f in font_files(theme.get("fontFiles"))
+             if f["style"] == "normal" and f["file"].endswith(".woff2") and f.get("subset", "latin") == "latin"]  # fmt: skip
+    out: list[dict[str, str]] = []
+    for role, wanted in (("heading", 600), ("body", 400)):
+        mine = [f for f in files if f["family"] == str(fonts.get(role, ""))]
+        if mine:
+            best = min(mine, key=lambda f: _covers(f["weight"], wanted))
+            if best not in out:
+                out.append(best)
+    return out
 
 
 def _font_faces(files: list[dict[str, str]], resolve: Callable[[str], str], early: list[dict[str, str]]) -> str:
@@ -163,7 +204,9 @@ def _font_faces(files: list[dict[str, str]], resolve: Callable[[str], str], earl
     return "".join(
         f'@font-face {{ font-family: "{f["family"]}"; src: url("{resolve(f["file"])}") '
         f'format("{"woff2" if f["file"].endswith(".woff2") else "woff"}"); font-weight: {f["weight"]}; '
-        f"font-style: {f['style']}; font-display: {'optional' if f in early else 'swap'}; }}\n"
+        f"font-style: {f['style']}; font-display: {'optional' if f in early else 'swap'};"
+        + (f" unicode-range: {f['range']};" if f.get("range") else "")
+        + " }\n"
         for f in files
     )
 

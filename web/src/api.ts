@@ -262,11 +262,43 @@ export interface Theme {
   buttons?: 'rounded' | 'pill' | 'square';
   maxWidth: string;
   spacing: 'compact' | 'comfortable' | 'airy';
-  fontFiles?: { family: string; file: string; weight: string; style: string }[];
+  fontFiles?: FontFile[];
   logo?: { main?: string; dark?: string; mark?: string };
   modeSwitch?: boolean;
   /** Sections gently appear as they scroll into view. */
   reveal?: boolean;
+}
+
+/** One of the brand's font files: from the template, a Google font chosen here, or the brand's own upload. */
+export interface FontFile {
+  family: string;
+  file: string;
+  weight: string;
+  style: string;
+  /** Google fonts: which alphabet the file has ("latin", "latin-ext") and its characters. */
+  subset?: string;
+  range?: string;
+  source?: 'google' | 'upload';
+}
+
+/** A Google font in the catalogue (the font picker). */
+export interface CatalogueFont {
+  id: string;
+  family: string;
+  kind: 'serif' | 'sans' | 'display' | 'hand' | 'mono';
+  weights: number[];
+  italic: boolean;
+  /** A variable font's weight range ("100 900"), or "". */
+  variable: string;
+  licence: string;
+}
+
+/** The icon picker's sets: Lucide's shapes, the brand icons' [viewBox, shapes], search words, brand names. */
+export interface IconSets {
+  icons: Record<string, string>;
+  brands: Record<string, [string, string]>;
+  tags: Record<string, string>;
+  labels: Record<string, string>;
 }
 
 export interface BrandPreset {
@@ -293,6 +325,8 @@ export interface BrandAnswer {
   /** Every colour in each mode, chosen and worked out. */
   colors: { light: Record<string, string>; dark: Record<string, string> };
   contrast: { light: ContrastProblem[]; dark: ContrastProblem[] };
+  /** Said when saving: a chosen font that couldn't be downloaded, say. */
+  warnings?: string[];
 }
 
 export interface TemplateSummary {
@@ -637,7 +671,28 @@ export const api = {
 
   theme: (site: string) => get<BrandAnswer>(`/sites/${enc(site)}/theme`),
   saveTheme: (site: string, theme: Theme) => send<BrandAnswer>('PUT', `/sites/${enc(site)}/theme`, { value: theme }),
-  icons: () => get<Record<string, string>>('/icons'),
+  icons: () => get<IconSets>('/icons'),
+  fontCatalogue: () => get<{ fonts: CatalogueFont[] }>('/fonts'),
+  fontSampleUrl: (id: string) => `${BASE}/api/v1/fonts/${enc(id)}/sample.woff2`,
+  addGoogleFont: (site: string, family: string) => send<{ files: FontFile[] }>('POST', `/sites/${enc(site)}/fonts`, { family }),
+  uploadFont: async (site: string, file: File): Promise<FontFile> => {
+    const form = new FormData();
+    form.append('file', file);
+    const response = await fetch(`${BASE}/api/v1/sites/${enc(site)}/fonts/upload`, {
+      method: 'POST', body: form, headers: { 'X-CSRF-Token': csrf, Accept: 'application/json' }, credentials: 'same-origin',
+    });
+    if (!response.ok) {
+      let message = `${response.status} ${response.statusText}`;
+      try {
+        const problem = (await response.json()) as { detail?: string };
+        if (typeof problem.detail === 'string') message = problem.detail;
+      } catch {
+        // keep the status line
+      }
+      throw new ApiError(response.status, message);
+    }
+    return ((await response.json()) as { file: FontFile }).file;
+  },
   builderOpen: (site: string, body: { type?: string | null; layout?: string | null; newType?: BuilderNewType | null }) =>
     withProblems<BuilderOpened>(`/sites/${enc(site)}/builder/open`, body),
   builderPreview: (site: string, draft: BuilderDraft) => send<BuilderPreview>('POST', `/sites/${enc(site)}/builder/preview`, draft),

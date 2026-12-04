@@ -5,10 +5,10 @@ from __future__ import annotations
 import json
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from pydantic import BaseModel
 
-from .. import sites
+from .. import fonts, sites
 from ..access import SiteUser, site_access
 from ..config import Settings
 from ..db import now, transaction
@@ -31,8 +31,9 @@ def _read(cfg: Settings, site_id: str) -> dict[str, Any]:
     return {k: json.loads(row[k] or "{}") for k in ("theme", "globals", "settings")}
 
 
-def _theme_answer(theme: dict[str, Any]) -> dict[str, Any]:
-    return {"theme": theme, "fonts": list(FONT_CHOICES), "presets": list(PRESETS), **brand_report(theme)}
+def _theme_answer(theme: dict[str, Any], warnings: list[str] | None = None) -> dict[str, Any]:
+    answer = {"theme": theme, "fonts": list(FONT_CHOICES), "presets": list(PRESETS), **brand_report(theme)}
+    return answer | ({"warnings": warnings} if warnings else {})
 
 
 @router.get("/sites/{site_id}/theme")
@@ -42,10 +43,38 @@ def get_theme(site_id: str, cfg: Cfg) -> dict[str, Any]:
 
 @router.put("/sites/{site_id}/theme")
 def put_theme(site_id: str, body: Body, cfg: Cfg, _: SiteUser) -> dict[str, Any]:
-    theme = normalise_theme(body.value)
+    before = _read(cfg, site_id)["theme"]
+    theme, warnings = fonts.settle(cfg, site_id, body.value if isinstance(body.value, dict) else {}, before)
     with sites.site_db(cfg, site_id) as conn, transaction(conn):
         conn.execute("UPDATE site SET theme = ?, updated_at = ?", (json.dumps(theme), now()))
-    return _theme_answer(theme)
+    fonts.tidy(cfg, site_id, theme)
+    return _theme_answer(theme, warnings)
+
+
+class FontChoice(BaseModel):
+    family: str
+
+
+@router.post("/sites/{site_id}/fonts")
+def add_google_font(site_id: str, body: FontChoice, cfg: Cfg) -> dict[str, Any]:
+    """Download a Google font for the brand being edited: its files go in the site's fonts, and
+    the answer is the entries to add to the brand's `fontFiles` (saved with the brand)."""
+    _read(cfg, site_id)  # the site exists
+    try:
+        return {"files": fonts.add_google(cfg, site_id, body.family)}
+    except fonts.FontError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.post("/sites/{site_id}/fonts/upload")
+async def upload_font(site_id: str, cfg: Cfg, file: UploadFile) -> dict[str, Any]:
+    """The brand's own font: checked, converted to WOFF2 and kept with the site's fonts."""
+    _read(cfg, site_id)
+    data = await file.read(fonts.MAX_FONT + 1)
+    try:
+        return {"file": fonts.add_upload(cfg, site_id, file.filename or "font", data)}
+    except fonts.FontError as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 
 @router.post("/sites/{site_id}/theme/check")

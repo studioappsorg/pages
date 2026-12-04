@@ -52,7 +52,7 @@ def test_elements_render_and_unknown_ones_are_refused() -> None:
     for wrong in ("{{> nope}}", "{{> icon 'Bad Name'}}", "{{>}}", "{{> buttons a b}}"):
         with pytest.raises(TemplateError):
             validate(wrong)
-    assert len(icons()) == 104 and {"check", "star", "arrow-right", "moon", "orbit"} <= set(icons())
+    assert len(icons()) > 3000 and {"check", "star", "arrow-right", "moon", "orbit", "brand-facebook"} <= set(icons())
 
 
 def test_icon_fields_take_built_in_icons_or_symbols(client: TestClient, site_id: str) -> None:
@@ -196,8 +196,15 @@ def test_templates_cannot_bring_scripts_yet(client: TestClient) -> None:
 
 
 def test_the_editor_lists_icons_and_libraries(client: TestClient) -> None:
-    got = client.get("/api/v1/icons").json()
-    assert len(got) == 104 and got["check"].startswith('<svg class="ps-icon"')
+    reply = client.get("/api/v1/icons", headers={"Accept-Encoding": "gzip"})
+    assert reply.headers["content-encoding"] == "gzip"  # about 1.5 MB, sent as 0.3 MB
+    got = reply.json()
+    assert len(got["icons"]) > 2400 and got["icons"]["check"] == '<path d="M20 6 9 17l-5-5" />'
+    assert "home" in got["tags"]["house"] and "fb" in got["tags"]["brand-facebook"]
+    view_box, shapes = got["brands"]["brand-facebook"]
+    assert (
+        view_box == "0 0 512 512" and shapes.startswith("<path d=") and got["labels"]["brand-instagram"] == "Instagram"
+    )
     libs = {x["id"]: x for x in client.get("/api/v1/libraries").json()}
     assert libs["swiper"]["version"] == "14.5.0" and libs["motion"]["license"] == "MIT"
 

@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.21.0 — 4 December 2026
+
+The first polish release: fonts, icons and layers.
+
+- **Every Google font.** The Brand screen's font lists are now a searchable picker of the whole
+  Google Fonts catalogue (1,892 families with Latin letters), filtered by kind and showing each font
+  in a sample sentence.
+  - A chosen font is downloaded once from Fontsource into the install and published with the site.
+    Visitors never contact Google or a font service: better for their privacy, faster, and the site
+    works on any host.
+  - Only what's needed: one file per style for a variable font (every weight), otherwise regular,
+    semibold, bold and an italic; Latin, plus Latin Extended (ā, ł, ő…) which browsers fetch only for
+    pages that use those letters.
+  - Files come from jsDelivr's copy of Fontsource, or from the npm registry when that can't be
+    reached (PAGES_FONTS_CDN points elsewhere).
+  - Ready-made brands download their fonts as they're chosen, and a font that can't be downloaded
+    still saves, with a note, using a similar fallback.
+  - Fallbacks follow the kind of font (serif, sans serif, monospace) while it loads.
+  - Fonts chosen before 0.21 stay exactly as they were until someone picks a new one.
+- **Your own fonts.** Upload a brand's licensed typeface on the Brand screen: WOFF2 or WOFF, or TTF
+  and OTF converted to WOFF2. Each file is opened and checked; its family, weight (or weight range)
+  and style are read from the font itself.
+- **Tidy font files.** Font files the brand no longer uses are deleted when it's saved and never
+  published.
+- **All of Lucide and the brand logos.** Icon fields offer all 2,502 Lucide icons and Font Awesome
+  Free's 609 brand icons (Facebook, Instagram, LinkedIn, WhatsApp…, named `brand-…`), as plain SVG
+  in the page: no icon font, no script. The picker searches names and keywords ("home" finds house),
+  with Icons and Brand logos tabs. Each brand icon carries Font Awesome's credit (CC BY 4.0) as a
+  comment.
+- **Layers in the section builder** start at the section, its outer wrapper fixed, with the first
+  levels open. A part tied to a field or list says which: `Text ‹heading›`, `Li ‹list: cards›`.
+- Icons and the font catalogue are sent gzipped (about 0.3 MB and 26 KB).
+- New dependency: fontTools (MIT), for reading and converting uploaded fonts.
+
 ## 0.20.5 — 4 December 2026
 
 - **Pages opens from StudioHub.** Behind the hub every page answered *403: This address only

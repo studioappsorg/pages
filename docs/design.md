@@ -284,6 +284,7 @@ The JSON template format maps almost one-to-one onto these tables, so import and
 - **Publish:** the server renders every published page and collection item to static HTML, one combined CSS file (theme tokens plus the components in use) and optimised images (WebP plus a fallback). Output goes to `/data/<account>/pages/<site-id>/public/`, served by the shared Caddy edge.
 - **Incremental:** only pages whose sections, globals or theme changed are re-rendered.
 - **Extras generated:** `sitemap.xml`, `robots.txt`, RSS for collections, Open Graph tags, and 404 page.
+- **Fonts:** a brand's fonts are files in the site's `assets/fonts/`, listed in the theme's `fontFiles`: a template's own, Google fonts chosen on the Brand screen (downloaded from Fontsource into the install once, then copied to the site: one file per alphabet and style for a variable font, else regular, semibold, bold and an italic) and the brand's own uploads. Each becomes an `@font-face` (with `unicode-range` for Google fonts, so Latin Extended is fetched only by pages that use it); the heading and text fonts' Latin files are preloaded. Visitors never contact Google or a font service. Font files the brand no longer lists are deleted when it's saved and never published.
 - **Dynamic bits** (forms, signup, booking availability) are small first-party JS widgets that call the relevant Studio app's API, so pages stay static.
 
 ### 8b. Writing, drafts and history (0.18)
@@ -620,6 +621,7 @@ Each iteration ends with passing tests, a tagged release, a zip and a short chan
 | 0.18 | Writing editor for posts (Milkdown Crepe, MIT; Markdown stored); posts named as posts; Publish lists changes to choose from; drafts held back from publishing; history of pages and posts with see and restore |
 | 0.19 | Redirects (automatic when live addresses change, your own in Settings; 301s, `_redirects` and forwarding pages); Contact form section, Messages, email through any SMTP server |
 | 0.20 | The new name, Pages (`studioapps.pages`, StudioApps.org naming); Search section with an index written at publish; per-site roles (manager, editor, author) and Settings → People; hooks (published, message, saved; signed; a zip of the published site); packs add field types and hooks |
+| 0.21 | Polish 1: the Google Fonts catalogue from Fontsource (searchable picker with samples; chosen fonts downloaded once and published with the site, Latin and Latin Extended, variable where there is one); the brand's own fonts uploaded (TTF and OTF converted to WOFF2); all 2,502 Lucide icons and Font Awesome Free's 609 brand icons as plain SVG, with a searchable picker; layers in the section builder rooted in the section, with field badges |
 | 1.0 | astrologystudio.online live; 3 starter templates; docs (template format, component reference, user guide) |
 
 ---

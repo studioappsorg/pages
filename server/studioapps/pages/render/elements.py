@@ -11,7 +11,8 @@ write them itself.
     {{> icon field}}      a built-in icon by name, or the field's own short text (a symbol)
     {{> icon 'check'}}    a built-in icon, named in the HTML
 
-Icons are from Lucide (ISC licence, see ICONS-LICENSE.txt), drawn in the current text colour.
+Icons are the whole Lucide set (ISC licence) and Font Awesome Free's brand icons ("brand-facebook";
+icons CC BY 4.0, see ICONS-LICENSE.txt), drawn as plain SVG in the current text colour.
 """
 
 from __future__ import annotations
@@ -43,18 +44,37 @@ MODE = (
 )
 
 
+def _load(name: str) -> dict[str, Any]:
+    data: dict[str, Any] = json.loads(resources.files(__package__).joinpath(name).read_text(encoding="utf-8"))
+    return data
+
+
+@cache
+def icon_data() -> dict[str, Any]:
+    """Both sets as stored: Lucide's {icons, tags} and the brands' {icons, labels, tags, credit}."""
+    return {"lucide": _load("icons.json"), "brands": _load("brand-icons.json")}
+
+
 @cache
 def icons() -> dict[str, str]:
-    """The built-in icons: name → the SVG's shapes."""
-    data = json.loads(resources.files(__package__).joinpath("icons.json").read_text(encoding="utf-8"))
-    return dict(data["icons"])
+    """Every built-in icon's name → its SVG (Lucide's line icons, then the brand logos)."""
+    lucide = icon_data()["lucide"]["icons"]
+    return {name: icon_svg(name) for name in [*lucide, *icon_data()["brands"]["icons"]]}
 
 
 def icon_svg(name: str) -> str:
+    brand = icon_data()["brands"]["icons"].get(name)
+    if brand is not None:
+        # Font Awesome's licence asks for its credit alongside its icons.
+        return (
+            f'<svg class="ps-icon ps-icon--brand" viewBox="{brand["viewBox"]}" width="24" height="24" '
+            'fill="currentColor" aria-hidden="true" focusable="false">'
+            f"<!-- Font Awesome Free, CC BY 4.0: fontawesome.com/license/free -->{brand['shapes']}</svg>"
+        )
     return (
         '<svg class="ps-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" '
         'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
-        f"{icons()[name]}</svg>"
+        f"{icon_data()['lucide']['icons'][name]}</svg>"
     )
 
 
@@ -64,7 +84,7 @@ def icon(value: Any) -> str:
         return ""
     name = value.strip()
     if name in icons():
-        return Markup(icon_svg(name))
+        return Markup(icons()[name])
     return html.escape(name[:4])
 
 

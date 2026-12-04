@@ -42,6 +42,7 @@ MANAGER_ONLY: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/connections/{name}/try"), ("PUT", "/connections-options"),
         ("PUT", "/domain"), ("DELETE", "/domain"), ("POST", "/domain/check"),
         ("PUT", "/globals/schema"), ("PUT", "/theme"), ("POST", "/theme/check"),
+        ("POST", "/fonts"), ("POST", "/fonts/upload"),
         ("PUT", "/integrations/{app}"), ("POST", "/integrations/{app}/check"),
         ("PUT", "/mail"), ("POST", "/mail/test"),
         ("PUT", "/packs/{pack_id}"), ("PUT", "/publishing"),

@@ -69,12 +69,10 @@ Each gap gives what Ycode has, what Pages has, a suggestion and an effort. Effor
 ### 5. Fonts
 
 - **Ycode:** the whole Google Fonts catalogue with a live preview in the picker, uploaded fonts (TTF, OTF, WOFF, WOFF2), and system font stacks.
-- **Pages:** a short built-in list, plus fonts a template brings.
-- **Suggestion:**
-  - The whole Google catalogue from Fontsource (MIT), served from the site itself, not Google's servers, for privacy and speed.
-  - A searchable picker with samples.
-  - Uploaded WOFF2 fonts for a brand's own licensed typeface.
-- **Effort:** 1, together with icons (the full Lucide set and Font Awesome Free's brand icons). Already on the polish list.
+- **Pages (0.21):** done.
+  - The whole Google catalogue (1,892 families) from Fontsource, in a searchable picker that shows each font in a sample. A chosen font is downloaded once into the install and published with the site, never loaded from Google.
+  - Uploaded fonts: WOFF2 and WOFF, with TTF and OTF converted to WOFF2.
+  - Icons: the whole Lucide set (2,502) and Font Awesome Free's 609 brand icons, as plain SVG, with a searchable picker.
 
 ### 6. Custom code and embeds
 
@@ -332,7 +330,7 @@ These come from who Pages is for (small businesses, tradies, consultants and sid
 
 | Release | Work | From this list |
 |---|---|---|
-| Polish 1 | Google fonts and uploads, Lucide and Font Awesome brand icons | 5 |
+| Polish 1 (0.21, done) | Google fonts and uploads, Lucide and Font Awesome brand icons; layers in the section builder | 5 |
 | Polish 2–3 | The design strand: brand settings, the Studio preset, Stats, Team, Testimonials and Logos, new layouts, motion, starters | Design strand |
 | 1.1 | Several websites, like Ledger's companies; the business profile and local SEO | (design.md §11), small business 1–2 |
 | 1.2–1.3 | Editing on the canvas, and on a phone; shareable preview links | 1, small business 3–4 |

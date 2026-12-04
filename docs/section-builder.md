@@ -20,7 +20,7 @@ Layouts you've made show **Edit** instead, which changes them in place.
 | Part | What it does |
 |---|---|
 | **Blocks** (left) | **Fields:** the type's content, already linked (Heading, Text, a list of People…). **Elements:** buttons, logo, menu, the light/dark switch, an icon. **Parts:** containers, columns, a card, fixed text. Drag them into the section. |
-| **Layers** (left) | Everything in the section, in order. Drag to move. |
+| **Layers** (left) | Everything inside the section, in order (its outer wrapper is fixed). Drag to move or nest, double-click to rename, the eye hides a part while you work. A part tied to a field or a list shows it in ‹ ›: `Text ‹heading›`, `Li ‹list: cards›`, `Span ‹if icon›`. |
 | **Canvas** | The section in your brand. **Desktop / Tablet / Phone** set the width; **Light / Dark** set the colours. |
 | **As published** (below) | The section as it will appear on a page, light and dark side by side, with sample content. Anything that would stop it saving is listed here. |
 | **Content** (right) | What the selected part shows (see below). |
