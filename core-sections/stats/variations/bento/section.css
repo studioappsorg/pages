@@ -1,0 +1,5 @@
+& .stats__bento { display: grid; gap: var(--ps-space-s); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
+& .stats__image { width: 100%; height: 100%; min-height: 18rem; object-fit: cover; border-radius: var(--ps-image-radius, var(--ps-radius)); background: var(--ps-surface); }
+& .stats__bento .stats__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+& .stats__bento .stats__item { justify-content: flex-end; min-height: 9rem; }
+@media (max-width: 48rem) { & .stats__bento { grid-template-columns: 1fr; } }

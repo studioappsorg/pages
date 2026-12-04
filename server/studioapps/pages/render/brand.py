@@ -160,6 +160,10 @@ def dark_from(light: Mapping[str, str]) -> dict[str, str]:
 
     def accent(color: str) -> str:
         lightness, chroma, hue = to_oklch(color)
+        if chroma < 0.02 and lightness < 0.35:
+            # A near-black accent (a monochrome brand's buttons) turns near-white, like the text,
+            # rather than a middling grey.
+            return text
         return readable(from_oklch((min(0.82, max(lightness, 0.7)), chroma, hue)), bg, 4.5)
 
     out = {"bg": bg, "text": text, "accent": accent(light["accent"])}
@@ -214,7 +218,53 @@ def contrast_report(colors: Mapping[str, str], chosen: Mapping[str, str]) -> lis
 
 # --------------------------------------------------------------------------- presets
 
-PRESETS: tuple[dict[str, Any], ...] = (
+_PLAIN_STYLE = {
+    "headings": "semibold", "tracking": "normal", "labels": "accent", "cards": "outlined",
+    "images": "brand", "icons": "circle", "feature": "light",
+}  # fmt: skip
+
+# The Studio brands: calm, modern and monochrome, after the sites made with Ycode. Each sets every
+# style setting too, so one click gives the whole look. Studio Ink is the suggested start.
+_STUDIO: tuple[dict[str, Any], ...] = (
+    {
+        "id": "studio-ink",
+        "name": "Studio Ink",
+        "about": "Dark gradient hero, extra-bold headings, outlined cards, a cool blue accent",
+        "colors": {"bg": "#FFFFFF", "text": "#0E1014", "accent": "#0E1014", "accent-2": "#3B5BDB",
+                   "muted": "#4B5260", "surface": "#F6F7F9", "border": "#DADDE3"},
+        "fonts": {"heading": "Manrope", "body": "Inter"},
+        "radius": "12px",
+        "buttons": "rounded",
+        "style": {"headings": "heavy", "tracking": "tighter", "labels": "second", "cards": "outlined",
+                  "images": "soft", "icons": "tinted", "feature": "dark"},
+    },
+    {
+        "id": "studio-mono",
+        "name": "Studio Mono",
+        "about": "Neutral greys, bold tight headings, filled cards, icons in chips",
+        "colors": {"bg": "#FFFFFF", "text": "#09090B", "accent": "#18181B",
+                   "muted": "#52525B", "surface": "#F4F4F5", "border": "#E4E4E7"},
+        "fonts": {"heading": "Inter", "body": "Inter"},
+        "radius": "14px",
+        "buttons": "rounded",
+        "style": {"headings": "bold", "tracking": "tighter", "labels": "muted", "cards": "filled",
+                  "images": "rounded", "icons": "neutral", "feature": "light"},
+    },
+    {
+        "id": "studio-stone",
+        "name": "Studio Stone",
+        "about": "Warm stone, softer and rounder, pill buttons, rust labels",
+        "colors": {"bg": "#FAF9F6", "text": "#1C1B19", "accent": "#1C1B19", "accent-2": "#8A3F22",
+                   "muted": "#5C5850", "surface": "#F0EDE7", "border": "#E3DFD6"},
+        "fonts": {"heading": "Inter Tight", "body": "Inter"},
+        "radius": "18px",
+        "buttons": "pill",
+        "style": {"headings": "semibold", "tracking": "tight", "labels": "second", "cards": "filled",
+                  "images": "rounded", "icons": "neutral", "feature": "light"},
+    },
+)  # fmt: skip
+
+_CLASSIC: tuple[dict[str, Any], ...] = (
     {
         "id": "clay",
         "name": "Clay",
@@ -263,4 +313,9 @@ PRESETS: tuple[dict[str, Any], ...] = (
         "radius": "12px",
         "buttons": "rounded",
     },
+)
+
+PRESETS: tuple[dict[str, Any], ...] = (
+    *_STUDIO,
+    *({**p, "style": _PLAIN_STYLE} for p in _CLASSIC),
 )

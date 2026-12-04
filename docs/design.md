@@ -622,6 +622,7 @@ Each iteration ends with passing tests, a tagged release, a zip and a short chan
 | 0.19 | Redirects (automatic when live addresses change, your own in Settings; 301s, `_redirects` and forwarding pages); Contact form section, Messages, email through any SMTP server |
 | 0.20 | The new name, Pages (`studioapps.pages`, StudioApps.org naming); Search section with an index written at publish; per-site roles (manager, editor, author) and Settings → People; hooks (published, message, saved; signed; a zip of the published site); packs add field types and hooks |
 | 0.21 | Polish 1: the Google Fonts catalogue from Fontsource (searchable picker with samples; chosen fonts downloaded once and published with the site, Latin and Latin Extended, variable where there is one); the brand's own fonts uploaded (TTF and OTF converted to WOFF2); all 2,502 Lucide icons and Font Awesome Free's 609 brand icons as plain SVG, with a searchable picker; layers in the section builder rooted in the section, with field badges |
+| 0.22 | Polish 2: the brand's style (heading weight and spacing, labels, cards, picture corners, icons, light or dark feature sections) as variables every section follows; ready-made brands as cards drawn in their own style; the Studio Ink, Mono and Stone brands; Stats, Team, Testimonials and Logos section types |
 | 1.0 | astrologystudio.online live; 3 starter templates; docs (template format, component reference, user guide) |
 
 ---

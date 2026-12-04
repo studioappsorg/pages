@@ -1,0 +1,14 @@
+<section class="tm">
+  <div class="ps-container">
+    {{#if heading}}<header class="tm__head">{{#if eyebrow}}<p class="ps-eyebrow">{{eyebrow}}</p>{{/if}}<h2>{{heading}}</h2>{{#if intro}}<p class="ps-lead">{{intro}}</p>{{/if}}</header>{{/if}}
+    <ul class="tm__list" role="list">
+      {{#each quotes}}<li class="tm__item">
+        <figure class="tm__card">
+          {{#if logo}}<img class="tm__logo" src="{{logo}}" alt="" loading="lazy">{{/if}}
+          <blockquote class="tm__quote"><p>{{quote}}</p></blockquote>
+          <figcaption class="tm__who">{{#if photo}}<img class="tm__photo" src="{{photo}}" alt="" loading="lazy">{{/if}}<span><strong>{{name}}</strong>{{#if role}}<span class="ps-muted">{{role}}</span>{{/if}}</span></figcaption>
+        </figure>
+      </li>{{/each}}
+    </ul>
+  </div>
+</section>

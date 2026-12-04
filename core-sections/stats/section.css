@@ -1,0 +1,7 @@
+& .stats { padding-block: var(--ps-space-l); }
+& .stats__head { max-width: 40rem; margin-bottom: var(--ps-space-m); }
+& .stats__grid { margin: 0; display: grid; gap: var(--ps-space-s); grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+& .stats__item { display: flex; flex-direction: column; gap: 0.3rem; padding: var(--ps-space-m); background: var(--ps-card-bg, var(--ps-surface)); border: 1px solid var(--ps-card-border, var(--ps-border)); border-radius: var(--ps-radius); }
+& .stats__value { order: -1; margin: 0; font-family: var(--ps-font-heading); font-weight: var(--ps-heading-weight, 600); letter-spacing: var(--ps-heading-tracking, -0.015em); font-size: var(--ps-step-4); line-height: 1; }
+& .stats__label { color: var(--ps-muted); }
+& .stats__text { margin: 0; font-size: var(--ps-step--1); }

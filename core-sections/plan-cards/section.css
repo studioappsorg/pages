@@ -2,7 +2,7 @@
 & .plans__head { text-align: center; margin-bottom: var(--ps-space-m); }
 & .plans__head .ps-lead { margin: 0.5em auto 0; max-width: 46ch; }
 & .plans__grid { display: grid; gap: var(--ps-space-m); grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); max-width: 62rem; margin-inline: auto; }
-& .plans__card { display: flex; flex-direction: column; gap: var(--ps-space-s); padding: var(--ps-space-m); border-radius: calc(var(--ps-radius) * 1.25); border: 1px solid var(--ps-border); background: var(--ps-surface); }
+& .plans__card { display: flex; flex-direction: column; gap: var(--ps-space-s); padding: var(--ps-space-m); border-radius: calc(var(--ps-radius) * 1.25); border: 1px solid var(--ps-card-border, var(--ps-border)); background: var(--ps-card-bg, var(--ps-surface)); }
 & .plans__card--featured { border-color: var(--ps-accent); box-shadow: 0 0 0 1px var(--ps-accent), 0 24px 48px -32px rgb(0 0 0 / .35); }
 & .plans__name { font-size: var(--ps-step-2); }
 & .plans__price { display: flex; align-items: baseline; gap: 0.3em; }

@@ -1,0 +1,82 @@
+{
+  "id": "core/stats",
+  "version": "1.0.0",
+  "name": "Stats",
+  "category": "Content",
+  "icon": "chart-column",
+  "fields": [
+    {
+      "key": "eyebrow",
+      "type": "text",
+      "label": "Small line above"
+    },
+    {
+      "key": "heading",
+      "type": "text",
+      "label": "Heading"
+    },
+    {
+      "key": "intro",
+      "type": "text",
+      "label": "Intro",
+      "multiline": true
+    },
+    {
+      "key": "stats",
+      "type": "list",
+      "label": "Numbers",
+      "max": 8,
+      "fields": [
+        {
+          "key": "value",
+          "type": "text",
+          "label": "Number",
+          "help": "As it should read: 120+, 98%, 15 years"
+        },
+        {
+          "key": "label",
+          "type": "text",
+          "label": "What it counts"
+        },
+        {
+          "key": "text",
+          "type": "text",
+          "label": "A line more (optional)"
+        }
+      ],
+      "default": [
+        {
+          "value": "[120+]",
+          "label": "Clients we look after"
+        },
+        {
+          "value": "[15]",
+          "label": "Years in business"
+        },
+        {
+          "value": "[98%]",
+          "label": "Who come back"
+        },
+        {
+          "value": "[2 days]",
+          "label": "Usual reply time"
+        }
+      ]
+    },
+    {
+      "key": "image",
+      "type": "image",
+      "label": "Picture (Bento layout)"
+    },
+    {
+      "key": "imageAlt",
+      "type": "text",
+      "label": "Picture description"
+    }
+  ],
+  "variations": [
+    "cards",
+    "columns",
+    "bento"
+  ]
+}

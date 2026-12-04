@@ -1,0 +1,11 @@
+<section class="team">
+  <div class="ps-container team__inner">
+    {{#if heading}}<header class="team__head">{{#if eyebrow}}<p class="ps-eyebrow">{{eyebrow}}</p>{{/if}}<h2>{{heading}}</h2>{{#if intro}}<p class="ps-lead">{{intro}}</p>{{/if}}</header>{{/if}}
+    <ul class="team__people" role="list">
+      {{#each people}}<li class="team__person">
+        {{#if photo}}<img class="team__photo" src="{{photo}}" alt="" loading="lazy">{{else}}<span class="team__photo team__photo--empty" aria-hidden="true">{{> icon 'user'}}</span>{{/if}}
+        <div class="team__who"><h3 class="team__name">{{#if link}}<a href="{{link}}">{{name}}</a>{{else}}{{name}}{{/if}}</h3>{{#if role}}<p class="team__role ps-muted">{{role}}</p>{{/if}}{{#if text}}<p class="team__text">{{text}}</p>{{/if}}</div>
+      </li>{{/each}}
+    </ul>
+  </div>
+</section>

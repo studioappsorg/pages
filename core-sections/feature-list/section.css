@@ -4,6 +4,6 @@
 & .fl__head { position: sticky; top: 6rem; }
 & .fl__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ps-space-m) var(--ps-space-l); grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
 & .fl__item { display: flex; gap: 0.9rem; }
-& .fl__icon { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: color-mix(in oklab, var(--ps-accent) 14%, transparent); color: var(--ps-accent-text); font-size: 0.95rem; }
+& .fl__icon { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: var(--ps-icon-radius, 50%); background: var(--ps-icon-bg, color-mix(in oklab, var(--ps-accent) 14%, transparent)); color: var(--ps-icon-fg, var(--ps-accent-text)); box-shadow: inset 0 0 0 1px var(--ps-icon-ring, transparent); font-size: 0.95rem; }
 & .fl__title { font-size: var(--ps-step-0); font-family: var(--ps-font-body); font-weight: 650; letter-spacing: 0; margin-bottom: 0.25em; }
 @media (max-width: 52rem) { & .fl__inner { grid-template-columns: 1fr; } & .fl__head { position: static; } }

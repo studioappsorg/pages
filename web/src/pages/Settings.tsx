@@ -4,13 +4,14 @@
  */
 
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { api, type DnsCheck, type DomainInfo, type Integration, type StudioApp, type Analytics, type CustomField, type Globals, type NavItem, type PageSummary, type Publishing, type Theme, type BrandAnswer, type BrandPreset, type ContrastProblem } from '../api';
+import { api, type DnsCheck, type DomainInfo, type Integration, type StudioApp, type Analytics, type CustomField, type Globals, type NavItem, type PageSummary, type Publishing, type Theme, type BrandAnswer, type BrandPreset, type BrandStyle, type ContrastProblem } from '../api';
 import { MediaPicker } from '../media/Picker';
 import { ConnectionsTab } from './Connections';
 import { RedirectsTab } from './Redirects';
 import { EmailTab } from './EmailSettings';
 import { oneOf, usePref } from '../prefs';
 import { can, useCurrentSite } from '../site';
+import { BrandPresets } from './BrandPresets';
 import { FontPicker, fontCatalogue } from './FontPicker';
 import { HooksTab } from './Hooks';
 import { PeopleTab } from './People';
@@ -220,6 +221,19 @@ const CHOSEN: [string, string, string][] = [
 const FINE_TUNE: [string, string][] = [['muted', 'Quiet text'], ['surface', 'Panels'], ['border', 'Lines']];
 const DARK_SHOWN = ['bg', 'text', 'accent', 'accent-2', 'muted'];
 const COLOR_LABEL: Record<string, string> = Object.fromEntries([...CHOSEN.map(([k, l]) => [k, l]), ...FINE_TUNE]);
+const STYLE_DEFAULT: BrandStyle = {
+  headings: 'semibold', tracking: 'normal', labels: 'accent', cards: 'outlined', images: 'brand', icons: 'circle', feature: 'light',
+};
+const STYLE_ROWS: [keyof BrandStyle, string, [string, string][], string?][] = [
+  ['headings', 'Heading weight', [['regular', 'Regular'], ['semibold', 'Semibold'], ['bold', 'Bold'], ['heavy', 'Heavy']]],
+  ['tracking', 'Heading spacing', [['normal', 'Normal'], ['tight', 'Tight'], ['tighter', 'Tighter']]],
+  ['labels', 'Small labels above headings', [['accent', 'Accent'], ['second', 'Second accent'], ['muted', 'Muted'], ['off', 'Hidden']]],
+  ['cards', 'Cards', [['outlined', 'Outlined'], ['filled', 'Filled'], ['plain', 'Plain']]],
+  ['images', 'Picture corners', [['brand', 'As the brand'], ['square', 'Square'], ['soft', 'Soft'], ['rounded', 'Rounded']]],
+  ['icons', 'Icons', [['circle', 'In a circle'], ['tinted', 'Tinted chip'], ['neutral', 'Plain chip'], ['plain', 'On their own']]],
+  ['feature', 'Hero and call to action', [['light', 'Light'], ['dark', 'Dark']],
+    "Dark gives them the brand's dark colours over a glow of its accent, in light and dark mode."],
+];
 const RADII = ['0px', '6px', '10px', '14px', '20px'];
 const WIDTHS = ['960px', '1120px', '1160px', '1280px'];
 const LOGOS: [keyof NonNullable<Theme['logo']>, string, string][] = [
@@ -234,6 +248,7 @@ function BrandTab({ siteId, pages }: { siteId: string; pages: PageSummary[] }) {
   const [answer, setAnswer] = useState<BrandAnswer | null>(null);
   const [mode, setMode] = useState<'light' | 'dark'>('light');
   const [fontBusy, setFontBusy] = useState<string | null>(null);
+  const [presetId, setPresetId] = useState<string | null>(null);
   const [fontError, setFontError] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
   const save = useSave();
@@ -295,9 +310,12 @@ function BrandTab({ siteId, pages }: { siteId: string; pages: PageSummary[] }) {
   };
   const uploaded = (theme.fontFiles ?? []).filter((f) => f.source === 'upload');
   const usePreset = (preset: BrandPreset) => {
-    update({ colors: { light: { ...preset.colors }, dark: {} }, darkMode: 'auto', radius: preset.radius, buttons: preset.buttons });
+    setPresetId(preset.id);
+    update({ colors: { light: { ...preset.colors }, dark: {} }, darkMode: 'auto', radius: preset.radius, buttons: preset.buttons, style: { ...preset.style } });
     void chooseFonts(preset.fonts, 'both');
   };
+  const look: BrandStyle = { ...STYLE_DEFAULT, ...theme.style };
+  const setLook = (change: Partial<BrandStyle>) => update({ style: { ...look, ...change } });
   const home = pages.find((p) => p.slug === '/') ?? pages[0];
   const problems = [...answer.contrast.light.map((p) => ['light', p] as const), ...answer.contrast.dark.map((p) => ['dark', p] as const)];
 
@@ -307,14 +325,7 @@ function BrandTab({ siteId, pages }: { siteId: string; pages: PageSummary[] }) {
         {save.error && <Notice tone="error">{save.error}</Notice>}
         {warnings.map((w) => <Notice key={w} tone="error">{w}</Notice>)}
 
-        <label class="field">
-          <span>Start from</span>
-          <select value="" onChange={(e) => { const p = answer.presets.find((x) => x.id === e.currentTarget.value); if (p) usePreset(p); }}>
-            <option value="">Choose a ready-made brand…</option>
-            {answer.presets.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
-          <small class="hint">Sets the colours, fonts and shape. Your logo stays.</small>
-        </label>
+        <BrandPresets presets={answer.presets} currentId={presetId} onPick={usePreset} />
 
         <h3 class="brand__heading">Logo</h3>
         <div class="logo-grid">
@@ -442,6 +453,21 @@ function BrandTab({ siteId, pages }: { siteId: string; pages: PageSummary[] }) {
                    onChange={(e) => { void uploadFonts(e.currentTarget.files); e.currentTarget.value = ''; }} />
           </label>
         </details>
+
+        <h3 class="brand__heading">Style</h3>
+        <p class="hint">How every section draws its headings, labels, cards, pictures and icons.</p>
+        {STYLE_ROWS.map(([key, label, choices, help]) => (
+          <div class="field" key={key}>
+            <span id={`brand-style-${key}`}>{label}</span>
+            <div class="segmented segmented--field" role="group" aria-labelledby={`brand-style-${key}`}>
+              {choices.map(([value, name]) => (
+                <button key={value} type="button" aria-pressed={look[key] === value}
+                        onClick={() => setLook({ [key]: value } as Partial<BrandStyle>)}>{name}</button>
+              ))}
+            </div>
+            {help && <small class="hint">{help}</small>}
+          </div>
+        ))}
 
         <h3 class="brand__heading">Visitors</h3>
         <label class="check">

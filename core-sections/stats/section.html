@@ -1,0 +1,8 @@
+<section class="stats">
+  <div class="ps-container">
+    {{#if heading}}<header class="stats__head">{{#if eyebrow}}<p class="ps-eyebrow">{{eyebrow}}</p>{{/if}}<h2>{{heading}}</h2>{{#if intro}}<p class="ps-lead">{{intro}}</p>{{/if}}</header>{{/if}}
+    <dl class="stats__grid">
+      {{#each stats}}<div class="stats__item"><dt class="stats__label">{{label}}</dt><dd class="stats__value">{{value}}</dd>{{#if text}}<dd class="stats__text ps-muted">{{text}}</dd>{{/if}}</div>{{/each}}
+    </dl>
+  </div>
+</section>

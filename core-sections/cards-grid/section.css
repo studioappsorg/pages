@@ -1,8 +1,8 @@
 & .cards { padding-block: var(--ps-space-l); }
 & .cards__head { max-width: 40rem; margin-bottom: var(--ps-space-m); }
 & .cards__grid { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ps-space-s); grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
-& .card { position: relative; padding: var(--ps-space-m); background: var(--ps-surface); border: 1px solid var(--ps-border); border-radius: var(--ps-radius); }
-& .card__icon { display: inline-grid; place-items: center; width: 2.6rem; height: 2.6rem; margin-bottom: var(--ps-space-s); border-radius: 50%; background: color-mix(in oklab, var(--ps-accent) 14%, transparent); color: var(--ps-accent-text); font-size: 1.2rem; }
+& .card { position: relative; padding: var(--ps-space-m); background: var(--ps-card-bg, var(--ps-surface)); border: 1px solid var(--ps-card-border, var(--ps-border)); border-radius: var(--ps-radius); }
+& .card__icon { display: inline-grid; place-items: center; width: 2.6rem; height: 2.6rem; margin-bottom: var(--ps-space-s); border-radius: var(--ps-icon-radius, 50%); background: var(--ps-icon-bg, color-mix(in oklab, var(--ps-accent) 14%, transparent)); color: var(--ps-icon-fg, var(--ps-accent-text)); box-shadow: inset 0 0 0 1px var(--ps-icon-ring, transparent); font-size: 1.2rem; }
 & .card__title { margin-bottom: 0.4em; font-size: var(--ps-step-1); }
 & .card__title a { color: inherit; text-decoration: none; }
 & .card__title a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }

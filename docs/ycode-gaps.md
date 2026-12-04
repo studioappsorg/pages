@@ -331,7 +331,8 @@ These come from who Pages is for (small businesses, tradies, consultants and sid
 | Release | Work | From this list |
 |---|---|---|
 | Polish 1 (0.21, done) | Google fonts and uploads, Lucide and Font Awesome brand icons; layers in the section builder | 5 |
-| Polish 2–3 | The design strand: brand settings, the Studio preset, Stats, Team, Testimonials and Logos, new layouts, motion, starters | Design strand |
+| Polish 2 (0.22, done) | Brand style settings; the Studio Ink, Mono and Stone brands, chosen from cards; Stats, Team, Testimonials and Logos | Design strand |
+| Polish 3 | New layouts for existing types, motion, starters on the Studio brands | Design strand |
 | 1.1 | Several websites, like Ledger's companies; the business profile and local SEO | (design.md §11), small business 1–2 |
 | 1.2–1.3 | Editing on the canvas, and on a phone; shareable preview links | 1, small business 3–4 |
 | 1.4 | Collections: references, filters, sorting, next and previous | 3 |

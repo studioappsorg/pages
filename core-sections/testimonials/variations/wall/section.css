@@ -1,0 +1,2 @@
+& .tm__list { display: block; columns: 3 17rem; column-gap: var(--ps-space-s); }
+& .tm__item { break-inside: avoid; margin-bottom: var(--ps-space-s); }
