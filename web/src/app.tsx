@@ -10,6 +10,7 @@ import { Soon } from './pages/Soon';
 import { Templates } from './pages/Templates';
 import { LibraryScreen } from './pages/Library';
 import { Messages } from './pages/Messages';
+import { Visits } from './pages/Visits';
 
 export function App() {
   const path = usePath();
@@ -44,6 +45,7 @@ export function App() {
   else if (path === '/templates') screen = <Templates />;
   else if (path === '/library') screen = <LibraryScreen />;
   else if (path === '/messages') screen = <Messages />;
+  else if (path === '/visits') screen = <Visits />;
   else if (path === '/builder') screen = <LazyBuilder />;
   else if (path === '/settings') screen = <Settings />;
   else if (path === '/collections' || path.startsWith('/collections/')) {

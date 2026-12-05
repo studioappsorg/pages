@@ -24,7 +24,7 @@ import anyio
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 
-from . import __version__
+from . import __version__, visits
 from .config import Settings
 from .db import connect, transaction
 from .domains import Lookup
@@ -214,7 +214,18 @@ class PublishedSites:
                 await response(scope, receive, send)
                 return
             if found is not None:
-                response = serve(found[0], found[1], scope["method"], scope.get("path") or "/")
+                path = scope.get("path") or "/"
+                response = serve(found[0], found[1], scope["method"], path)
+                if (
+                    scope["method"] == "GET"
+                    and response.status_code == 200
+                    and isinstance(response, FileResponse)
+                    and str(response.path).endswith(".html")
+                    and "/dl/" not in path
+                ):
+                    agent = next((v.decode("latin-1") for k, v in scope.get("headers") or [] if k == b"user-agent"), "")
+                    client = scope.get("client") or ("", 0)
+                    visits.later(Path(found[0]) / "sites" / found[1] / "site.db", path, str(client[0]), agent)
                 await response(scope, receive, send)
                 return
         await self.app(scope, receive, send)

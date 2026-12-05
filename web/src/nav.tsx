@@ -18,6 +18,7 @@ export const NAV: { href: string; label: string; needs: 'write' | 'edit' | 'mana
   { href: '/collections', label: 'Collections', needs: 'write' },
   { href: '/media', label: 'Media', needs: 'write' },
   { href: '/messages', label: 'Messages', needs: 'edit' },
+  { href: '/visits', label: 'Visits', needs: 'edit' },
   { href: '/templates', label: 'Templates', needs: 'manage' },
   { href: '/settings', label: 'Settings', needs: 'edit' },
 ];

@@ -144,6 +144,11 @@ def handle(database: Path, data_root: Path, site_id: str, form: Mapping[str, str
                 if row is not None:
                     hooks.fire(c, "message", {"message": {"id": outcome.stored, "page": row["page_path"],
                                                           "fields": json.loads(row["fields"])}})  # fmt: skip
+                    fields = json.loads(row["fields"])
+                    site_id = Path(database).parent.name
+                    hooks.tell_hub(c, "message.received", f"message-{outcome.stored}",
+                                   {"from": fields.get("name") or fields.get("email") or "Someone",
+                                    "page": row["page_path"]}, link=f"/messages?site={site_id}")  # fmt: skip
             finally:
                 c.close()
 

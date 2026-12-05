@@ -11,6 +11,18 @@ export function rememberSite(siteId: string): void {
   setPref('site', siteId);
 }
 
+/** A link from StudioHub's Home names the site it's about (?site=…): open that one. */
+function siteFromLink(): void {
+  const params = new URLSearchParams(location.search);
+  const linked = params.get('site');
+  if (!linked) return;
+  setPref('site', linked);
+  params.delete('site');
+  const rest = params.toString();
+  history.replaceState(history.state, '', location.pathname + (rest ? `?${rest}` : '') + location.hash);
+}
+siteFromLink();
+
 export function useCurrentSite(): {
   siteId: string | null; sites: SiteSummary[] | null; error: string | null; role: SiteRole | null;
 } {

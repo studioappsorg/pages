@@ -780,6 +780,7 @@ export const api = {
     send<PublishResult>('POST', `/sites/${enc(site)}/publish`, choice),
   changes: (site: string) => get<Change[]>(`/sites/${enc(site)}/changes`),
   messages: (site: string) => get<{ messages: Message[]; unread: number; mail: boolean }>(`/sites/${enc(site)}/messages`),
+  visits: (site: string) => get<VisitSummary>(`/sites/${enc(site)}/visits`),
   unreadMessages: (site: string) => get<{ unread: number }>(`/sites/${enc(site)}/messages/unread`),
   markMessage: (site: string, id: string, read: boolean) =>
     send<{ read: boolean; unread: number }>('PATCH', `/sites/${enc(site)}/messages/${enc(id)}`, { read }),
@@ -837,3 +838,10 @@ export const api = {
   mediaUrl: (site: string, path: string) => `${BASE}/site/${enc(site)}/${path}`,
   siteUrl: (site: string, slug: string) => `${BASE}/site/${enc(site)}${slug === '/' ? '/' : slug}`,
 };
+
+export interface VisitSummary {
+  days: { day: string; views: number; visitors: number }[];
+  week: { views: number; visitors: number };
+  month: { views: number; visitors: number };
+  top: { path: string; views: number }[];
+}

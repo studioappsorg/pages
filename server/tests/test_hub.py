@@ -66,7 +66,7 @@ def person(
 
 def test_manifest_and_health(gateway: TestClient) -> None:
     m = gateway.get("/_studio/manifest").json()
-    assert m["slug"] == "pages" and [r["id"] for r in m["roles"]] == ["owner", "user"] and m["contract"] == 1
+    assert m["slug"] == "pages" and [r["id"] for r in m["roles"]] == ["owner", "user"] and m["contract"] == 2
     assert gateway.get("/_studio/health").json()["status"] == "ok"
 
 
@@ -203,3 +203,106 @@ def test_cli_needs_an_account(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, c
     monkeypatch.setenv("STUDIO_HUB", "on")
     with pytest.raises(SystemExit, match="--account"):
         cli.main(["sites"])
+
+
+def _asking(user: str, role: str) -> dict[str, str]:
+    head = _b64(json.dumps({"alg": "EdDSA", "kid": "k1"}).encode())
+    claims = {
+        "aud": "pages",
+        "exp": int(time.time() + 60),
+        "iss": "hub",
+        "sub": "studiohub",
+        "user": user,
+        "role": role,
+    }
+    body = _b64(json.dumps(claims).encode())
+    return {"Authorization": f"Bearer {head}.{body}.{_b64(KEY.sign(f'{head}.{body}'.encode()))}"}
+
+
+def test_home_figures_messages_and_activity(
+    gateway: TestClient, hub_settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Contract 2 (StudioHub's Home): the account's sites added up, unread messages for those who
+    may read them, and publishing and messages told to the hub."""
+    import sqlite3
+
+    from studioapps.pages import hooks
+
+    manifest = gateway.get("/_studio/manifest").json()
+    assert manifest["contract"] == 2 and manifest["attention"] is True
+    assert [s["id"] for s in manifest["stats"]][:3] == ["visits_week", "messages_week", "unread_messages"]
+    assert {e["type"]: e.get("roles") for e in manifest["events"]} == {
+        "site.published": None,
+        "message.received": ["owner"],
+    }
+    base = "/_studio/accounts/acme"
+    gateway.post(f"{base}/provision", json={"account_id": "acc_acme1"}, headers=_signed())
+    doc = {"id": "usr_ed", "userName": "ed@example.com", "name": {"formatted": "Ed"}, "role": "user"}
+    assert gateway.put(f"{base}/users/usr_ed", json=doc, headers=_signed()).status_code == 200
+    own = hub_settings.for_account("acme")
+    main = sqlite3.connect(own.main_database)
+    site = main.execute("SELECT id FROM sites").fetchone()[0]
+    ed = main.execute("SELECT id FROM users WHERE hub_user_id = 'usr_ed'").fetchone()[0]
+    main.close()
+    conn = sqlite3.connect(own.sites_dir / site / "site.db")
+    for n in range(3):
+        conn.execute(
+            "INSERT INTO messages (id, section_id, page_path, fields, received_at, read) VALUES (?, 's', '/', '{}', ?, ?)",
+            (f"msg_{n}", "2099-01-01T00:00:00.000Z", 1 if n == 2 else 0),
+        )
+    conn.commit()
+    conn.close()
+
+    figures = gateway.get(f"{base}/stats", headers=_signed()).json()["stats"]
+    assert figures["sites"] == 1 and figures["unread_messages"] == 2 and figures["messages_week"] == 3
+    assert figures["visits_week"] == 0
+    owner = gateway.get(f"{base}/attention?user=usr_owner", headers=_asking("usr_owner", "owner")).json()["items"]
+    assert owner == [
+        {
+            "key": f"unread-{site}",
+            "text": "2 unread messages",
+            "count": 2,
+            "level": "normal",
+            "link": f"/pages/messages?site={site}",
+        }
+    ]
+    assert gateway.get(f"{base}/attention?user=usr_ed", headers=_asking("usr_ed", "user")).json() == {"items": []}
+    main = sqlite3.connect(own.main_database)
+    main.execute(
+        "INSERT OR REPLACE INTO site_members (site_id, user_id, role, added_at) VALUES (?, ?, 'editor', 'x')",
+        (site, ed),
+    )
+    main.commit()
+    main.close()
+    assert len(gateway.get(f"{base}/attention", headers=_asking("usr_ed", "user")).json()["items"]) == 1
+    assert gateway.get(f"{base}/attention?user=usr_x", headers=_asking("usr_ed", "user")).status_code == 400
+
+    sent: list[tuple[str, dict[str, Any]]] = []
+
+    class Reply:
+        def __enter__(self) -> Reply:
+            return self
+
+        def __exit__(self, *_: Any) -> None:
+            return None
+
+        def read(self) -> bytes:
+            return b""
+
+    def urlopen(request: Any, timeout: float = 0) -> Reply:
+        sent.append((request.full_url, json.loads(request.data)))
+        return Reply()
+
+    monkeypatch.setattr(hooks.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(hooks._pool, "submit", lambda fn: fn())
+    conn = sqlite3.connect(own.sites_dir / site / "site.db")
+    conn.row_factory = sqlite3.Row
+    try:
+        assert hooks.tell_hub(conn, "message.received", "message-msg_0", {"from": "Sam"}, link=f"/messages?site={site}")
+    finally:
+        conn.close()
+    url, event = sent[0]
+    assert url == "http://studiohub-app:8090/_hub/api/apps/pages/events"
+    assert event["account"] == "acme" and event["type"] == "message.received" and event["id"] == "message-msg_0"
+    assert event["data"]["site"]["id"] == site and event["data"]["from"] == "Sam"
+    assert event["link"] == f"/pages/messages?site={site}"
