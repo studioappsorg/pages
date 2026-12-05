@@ -2,10 +2,15 @@
 
 ## 0.24.0 — 6 December 2026
 
+- **Visits:** Pages counts the people who open a published site as it serves it, day by day: no
+  cookies, no script to add, and nobody's address is kept (a visitor is recognised for one day,
+  by a hash with a salt that changes daily and is then deleted). Robots that say so aren't
+  counted. A new **Visits** screen shows the last 30 days, with the most-read pages.
+
 StudioHub's Home (contract 2):
 
-- **Figures for the Home tile:** messages this week, unread messages, pages live and sites, added
-  up across the account's sites.
+- **Figures for the Home tile:** visits this week, messages this week, unread messages, pages live
+  and sites, added up across the account's sites.
 - **Needs attention:** unread visitors' messages, site by site, for the people who may read them
   there (owners, and each site's managers and editors; never authors). The link opens that site's
   Messages.

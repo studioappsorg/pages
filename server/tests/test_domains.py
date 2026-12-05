@@ -5,7 +5,9 @@ from __future__ import annotations
 import dataclasses
 import io
 import json
+import sqlite3
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -15,6 +17,7 @@ from pypdf import PdfWriter
 from studioapps.pages import domains
 from studioapps.pages.app import create_app
 from studioapps.pages.config import Settings
+from studioapps.pages.db import site_database
 
 
 def _edge_settings(settings: Settings) -> Settings:
@@ -187,3 +190,47 @@ def test_unpublished_site_on_its_domain(owner: TestClient) -> None:
 
 def test_edge_folder_defaults(tmp_path: Path) -> None:
     assert Settings(data_dir=tmp_path).edge_folder == tmp_path / "edge"
+
+
+def test_visits_are_counted_as_the_site_is_served(
+    owner: TestClient, edge: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Pages opened and different visitors, day by day, without cookies or keeping addresses; robots,
+    files and missing pages aren't counted."""
+    from studioapps.pages import visits
+
+    monkeypatch.setattr(visits._pool, "submit", lambda fn: fn())  # count straight away
+    site = _site(owner)
+    owner.put(f"/api/v1/sites/{site}/domain", json={"domain": "lumen.example"})
+    assert owner.post(f"/api/v1/sites/{site}/publish").status_code == 200
+    visitor = TestClient(owner.app)
+    browser = {"Host": "lumen.example", "User-Agent": "Mozilla/5.0 (Macintosh) Safari/605.1"}
+    for path in ("/", "/", "/about/"):
+        assert visitor.get(path, headers=browser).status_code == 200
+    other = {**browser, "User-Agent": "Mozilla/5.0 (Windows) Firefox/140.0"}
+    visitor.get("/", headers=other)
+    visitor.get("/", headers={**browser, "User-Agent": "Googlebot/2.1"})
+    visitor.get("/assets/hero.webp", headers=browser)
+    visitor.get("/nope/", headers=browser)
+    visitor.head("/", headers=browser)
+
+    seen = owner.get(f"/api/v1/sites/{site}/visits").json()
+    assert seen["week"] == {"views": 4, "visitors": 2} and seen["month"] == seen["week"]
+    assert len(seen["days"]) == 30 and seen["days"][-1]["views"] == 4
+    assert seen["top"] == [{"path": "/", "views": 3}, {"path": "/about/", "views": 1}]
+    conn = sqlite3.connect(site_database(edge, site))
+    try:
+        stored = " ".join(str(v) for row in conn.execute("SELECT * FROM visit_seen") for v in row)
+    finally:
+        conn.close()
+    assert "testclient" not in stored and "Safari" not in stored  # only hashes
+
+    # Yesterday's hashes and salt go once a new day starts; the counts stay.
+    tomorrow = datetime.now(UTC) + timedelta(days=1)
+    visits.record(site_database(edge, site), "/", "testclient", browser["User-Agent"], at=tomorrow)
+    conn = sqlite3.connect(site_database(edge, site))
+    try:
+        assert conn.execute("SELECT COUNT(DISTINCT day) FROM visit_seen").fetchone()[0] == 1
+        assert conn.execute("SELECT COUNT(*) FROM visit_days").fetchone()[0] == 2
+    finally:
+        conn.close()

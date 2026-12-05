@@ -3,8 +3,9 @@ Pages ·
 server/studioapps/pages/home.py
 
 What StudioHub's Home shows from Pages (StudioHub design §7, contract 2): figures for an
-account's sites, and visitors' messages waiting to be read. Messages are for the people who may
-read them on a site: owners, and the site's managers and editors (authors can't).
+account's sites (visits are counted as Pages serves them: visits.py), and visitors' messages
+waiting to be read. Messages are for the people who may read them on a site: owners, and the
+site's managers and editors (authors can't).
 
 Copyright (c) 2026 Gavin Melhuish
 MIT License; see LICENSE in the project root.
@@ -21,6 +22,7 @@ from .config import Settings
 from .db import connect, site_database
 
 STATS: list[dict[str, Any]] = [
+    {"id": "visits_week", "label": "Visits this week", "format": "number", "link": "/visits"},
     {"id": "messages_week", "label": "Messages this week", "format": "number", "link": "/messages"},
     {"id": "unread_messages", "label": "Unread messages", "format": "number", "link": "/messages"},
     {"id": "live_pages", "label": "Pages live", "format": "number", "link": "/pages"},
@@ -36,7 +38,8 @@ def _sites(own: Settings, main: sqlite3.Connection) -> list[sqlite3.Row]:
 
 def stats(own: Settings, at: datetime | None = None) -> dict[str, int]:
     week = ((at or datetime.now(UTC)) - timedelta(days=7)).isoformat(timespec="milliseconds").replace("+00:00", "Z")
-    totals = {"messages_week": 0, "unread_messages": 0, "live_pages": 0, "sites": 0}
+    totals = {"visits_week": 0, "messages_week": 0, "unread_messages": 0, "live_pages": 0, "sites": 0}
+    since = ((at or datetime.now(UTC)) - timedelta(days=6)).date().isoformat()
     main = connect(own.main_database)
     try:
         sites = _sites(own, main)
@@ -46,6 +49,9 @@ def stats(own: Settings, at: datetime | None = None) -> dict[str, int]:
         conn = connect(site_database(own, site["id"]))
         try:
             totals["sites"] += 1
+            totals["visits_week"] += conn.execute(
+                "SELECT COALESCE(SUM(visitors), 0) FROM visit_days WHERE day >= ?", (since,)
+            ).fetchone()[0]
             totals["messages_week"] += conn.execute(
                 "SELECT COUNT(*) FROM messages WHERE received_at >= ?", (week,)
             ).fetchone()[0]

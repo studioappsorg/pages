@@ -31,6 +31,7 @@ from .api import (
     sites,
     system,
     templates,
+    visits,
     visual,
 )
 from .api import settings as settings_api
@@ -118,6 +119,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         history,
         redirects,
         messages,
+        visits,
         people,
         hooks,
     ):

@@ -230,7 +230,7 @@ def test_home_figures_messages_and_activity(
 
     manifest = gateway.get("/_studio/manifest").json()
     assert manifest["contract"] == 2 and manifest["attention"] is True
-    assert [s["id"] for s in manifest["stats"]][:2] == ["messages_week", "unread_messages"]
+    assert [s["id"] for s in manifest["stats"]][:3] == ["visits_week", "messages_week", "unread_messages"]
     assert {e["type"]: e.get("roles") for e in manifest["events"]} == {
         "site.published": None,
         "message.received": ["owner"],
@@ -255,6 +255,7 @@ def test_home_figures_messages_and_activity(
 
     figures = gateway.get(f"{base}/stats", headers=_signed()).json()["stats"]
     assert figures["sites"] == 1 and figures["unread_messages"] == 2 and figures["messages_week"] == 3
+    assert figures["visits_week"] == 0
     owner = gateway.get(f"{base}/attention?user=usr_owner", headers=_asking("usr_owner", "owner")).json()["items"]
     assert owner == [
         {
