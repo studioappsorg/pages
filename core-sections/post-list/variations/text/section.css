@@ -1,0 +1,5 @@
+& .pl__items { grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 0 var(--ps-space-l); }
+& .pl__post { background: none; border: 0; border-top: 1px solid var(--ps-border); border-radius: 0; padding-block: var(--ps-space-s); }
+& .pl__cover { display: none; }
+& .pl__body { padding: 0; }
+& .pl__title { font-size: var(--ps-step-2); }

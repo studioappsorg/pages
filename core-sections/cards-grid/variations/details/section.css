@@ -1,0 +1,8 @@
+& .cards__grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
+& .card { display: flex; flex-direction: column; }
+& .card .ps-muted { flex: 1; }
+& .card__more { display: inline-flex; align-items: center; gap: 0.35em; margin-top: var(--ps-space-s); font-weight: 600; font-size: var(--ps-step--1); text-decoration: none; color: var(--ps-text); }
+& .card__more:hover { color: var(--ps-accent-text); }
+& .card__more .ps-icon { transition: translate 0.15s ease; }
+& .card__more:hover .ps-icon { translate: 3px 0; }
+@media (prefers-reduced-motion: reduce) { & .card__more .ps-icon { transition: none; } }

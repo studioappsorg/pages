@@ -25,6 +25,9 @@
     }
   ],
   "variations": [
-    "standard"
+    "standard",
+    "beside",
+    "banner",
+    "image-below"
   ]
 }

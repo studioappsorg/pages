@@ -1,0 +1,5 @@
+& .ps-container { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: var(--ps-space-xs) var(--ps-space-l); align-items: end; }
+& .ps-eyebrow { grid-column: 1 / -1; }
+& .ph__heading { margin: 0; }
+& .ph__text { margin: 0; }
+@media (max-width: 48rem) { & .ps-container { grid-template-columns: 1fr; } }

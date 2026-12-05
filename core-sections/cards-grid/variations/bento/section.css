@@ -1,0 +1,5 @@
+& .cards__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: dense; }
+& .card:first-child { grid-column: span 2; grid-row: span 2; display: flex; flex-direction: column; justify-content: flex-end; min-height: 22rem; }
+& .card:first-child .card__title { font-size: var(--ps-step-3); }
+& .card:first-child .card__icon { width: 3.4rem; height: 3.4rem; font-size: 1.6rem; }
+@media (max-width: 52rem) { & .cards__grid { grid-template-columns: 1fr; } & .card:first-child { grid-column: auto; grid-row: auto; min-height: 0; } }

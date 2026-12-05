@@ -1,0 +1,19 @@
+<section class="plans" x-data="{ perYear: false }">
+  <div class="ps-container">
+    {{#if heading}}<div class="plans__head"><h2>{{heading}}</h2>{{#if intro}}<p class="ps-lead">{{intro}}</p>{{/if}}</div>{{/if}}
+    <div class="plans__switch" role="group" aria-label="Prices" x-cloak>
+      <button type="button" :aria-pressed="(!perYear).toString()" @click="perYear = false">{{monthlyLabel}}</button>
+      <button type="button" :aria-pressed="perYear.toString()" @click="perYear = true">{{yearlyLabel}}</button>
+    </div>
+    <div class="plans__grid">{{#each plans}}
+      <article class="plans__card{{#if featured}} plans__card--featured{{/if}}">
+        {{#if heading}}<h3 class="plans__name">{{name}}</h3>{{else}}<h2 class="plans__name">{{name}}</h2>{{/if}}
+        {{#if yearly}}<p class="plans__price" x-show="!perYear"><strong>{{price}}</strong>{{#if period}}<span>{{period}}</span>{{/if}}</p><p class="plans__price" x-show="perYear" x-cloak><strong>{{yearly}}</strong><span>{{yearlyPeriod}}</span></p>{{else}}{{#if price}}<p class="plans__price"><strong>{{price}}</strong>{{#if period}}<span>{{period}}</span>{{/if}}</p>{{/if}}{{/if}}
+        {{#if summary}}<p class="plans__summary">{{summary}}</p>{{/if}}
+        {{#if points}}<ul class="plans__points">{{#each points}}<li>{{text}}</li>{{/each}}</ul>{{/if}}
+        {{#if link}}<p class="plans__action"><a class="ps-btn {{#if featured}}ps-btn--primary{{else}}ps-btn--secondary{{/if}}" href="{{link}}">{{button}}</a></p>{{/if}}
+      </article>{{/each}}
+    </div>
+    {{#if note}}<p class="plans__note">{{note}}</p>{{/if}}
+  </div>
+</section>

@@ -75,6 +75,7 @@
     "image-right",
     "image-left",
     "centered",
+    "wide",
     "cover"
   ]
 }

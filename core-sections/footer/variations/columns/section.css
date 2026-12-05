@@ -1,0 +1,6 @@
+& .foot__about { max-width: 26rem; }
+& .foot__links { display: grid; grid-template-columns: repeat(2, minmax(8rem, auto)); gap: 0.6rem 2.5rem; }
+& .foot__social { list-style: none; margin: var(--ps-space-s) 0 0; padding: 0; display: flex; gap: 0.5rem; }
+& .foot__social a { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 1px solid var(--ps-border); color: var(--ps-text); }
+& .foot__social a:hover { border-color: var(--ps-text); }
+& .foot__legal { padding-top: var(--ps-space-s); border-top: 1px solid var(--ps-border); }

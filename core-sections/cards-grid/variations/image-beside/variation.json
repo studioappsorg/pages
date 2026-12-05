@@ -1,0 +1,15 @@
+{
+  "name": "A picture beside a grid of four",
+  "fields": [
+    {
+      "key": "image",
+      "type": "image",
+      "label": "Picture"
+    },
+    {
+      "key": "imageAlt",
+      "type": "text",
+      "label": "Picture description"
+    }
+  ]
+}

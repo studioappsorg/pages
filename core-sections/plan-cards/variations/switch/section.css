@@ -1,0 +1,6 @@
+& [x-cloak] { display: none !important; }
+& .plans__switch { display: inline-flex; gap: 0.25rem; padding: 0.25rem; margin: 0 auto var(--ps-space-m); border: 1px solid var(--ps-border); border-radius: 999px; background: var(--ps-surface); }
+& .plans .ps-container:has(.plans__switch) { display: flex; flex-direction: column; }
+& .plans__switch { align-self: center; }
+& .plans__switch button { font: inherit; font-size: var(--ps-step--1); font-weight: 600; padding: 0.45em 1.1em; border: 0; border-radius: 999px; background: transparent; color: var(--ps-muted); cursor: pointer; }
+& .plans__switch button[aria-pressed="true"] { background: var(--ps-bg); color: var(--ps-text); box-shadow: 0 1px 2px color-mix(in oklab, var(--ps-text) 18%, transparent); }

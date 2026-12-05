@@ -1,0 +1,11 @@
+{
+  "name": "Cards with a link to each",
+  "fields": [
+    {
+      "key": "linkLabel",
+      "type": "text",
+      "label": "Link words",
+      "default": "View details"
+    }
+  ]
+}

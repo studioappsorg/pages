@@ -1,0 +1,709 @@
+{
+ "format": "studiosite/1",
+ "id": "org.studioapps.templates.consultant",
+ "name": "Consultant",
+ "version": "0.1.0",
+ "author": {
+  "name": "Gavin Melhuish",
+  "url": "https://getstudioapps.com"
+ },
+ "license": "MIT",
+ "derivedFrom": null,
+ "description": "For consultants, coaches and advisors: a calm centred hero, the problems you solve, how you work in numbered steps, client quotes, offers with a monthly or yearly switch, and a booking form. On the Studio Stone brand.",
+ "screenshot": "screenshot.webp",
+ "tags": [
+  "consulting",
+  "coaching",
+  "services",
+  "dark-mode"
+ ],
+ "theme": {
+  "colors": {
+   "light": {
+    "bg": "#FAF9F6",
+    "text": "#1C1B19",
+    "accent": "#1C1B19",
+    "accent-2": "#8A3F22",
+    "muted": "#5C5850",
+    "surface": "#F0EDE7",
+    "border": "#E3DFD6"
+   },
+   "dark": {}
+  },
+  "darkMode": "auto",
+  "fonts": {
+   "heading": "Inter Tight",
+   "body": "Inter"
+  },
+  "radius": "18px",
+  "buttons": "pill",
+  "maxWidth": "1120px",
+  "spacing": "comfortable",
+  "style": {
+   "headings": "semibold",
+   "tracking": "tight",
+   "labels": "second",
+   "cards": "filled",
+   "images": "rounded",
+   "icons": "neutral",
+   "feature": "light",
+   "motion": "rise"
+  },
+  "fontFiles": [
+   {
+    "family": "Inter Tight",
+    "file": "assets/fonts/inter-tight-latin-wght-normal.woff2",
+    "weight": "100 900",
+    "style": "normal",
+    "subset": "latin",
+    "range": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+   },
+   {
+    "family": "Inter Tight",
+    "file": "assets/fonts/inter-tight-latin-ext-wght-normal.woff2",
+    "weight": "100 900",
+    "style": "normal",
+    "subset": "latin-ext",
+    "range": "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF"
+   },
+   {
+    "family": "Inter Tight",
+    "file": "assets/fonts/inter-tight-latin-wght-italic.woff2",
+    "weight": "100 900",
+    "style": "italic",
+    "subset": "latin",
+    "range": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+   },
+   {
+    "family": "Inter Tight",
+    "file": "assets/fonts/inter-tight-latin-ext-wght-italic.woff2",
+    "weight": "100 900",
+    "style": "italic",
+    "subset": "latin-ext",
+    "range": "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF"
+   },
+   {
+    "family": "Inter",
+    "file": "assets/fonts/inter-latin-wght-normal.woff2",
+    "weight": "100 900",
+    "style": "normal",
+    "subset": "latin",
+    "range": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+   },
+   {
+    "family": "Inter",
+    "file": "assets/fonts/inter-latin-ext-wght-normal.woff2",
+    "weight": "100 900",
+    "style": "normal",
+    "subset": "latin-ext",
+    "range": "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF"
+   },
+   {
+    "family": "Inter",
+    "file": "assets/fonts/inter-latin-wght-italic.woff2",
+    "weight": "100 900",
+    "style": "italic",
+    "subset": "latin",
+    "range": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+   },
+   {
+    "family": "Inter",
+    "file": "assets/fonts/inter-latin-ext-wght-italic.woff2",
+    "weight": "100 900",
+    "style": "italic",
+    "subset": "latin-ext",
+    "range": "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF"
+   }
+  ]
+ },
+ "globals": {
+  "siteName": "Rowan Ellis Advisory",
+  "description": "Strategy and operations advice for growing small businesses.",
+  "copyright": "Rowan Ellis Advisory",
+  "nav": [
+   {
+    "label": "Work with me",
+    "page": "work-with-me"
+   },
+   {
+    "label": "About",
+    "page": "about"
+   },
+   {
+    "label": "Book a call",
+    "page": "contact",
+    "style": "button"
+   }
+  ]
+ },
+ "requiresPages": ">=0.23.0",
+ "requires": [
+  "core/cards-grid@^1",
+  "core/contact-form@^1",
+  "core/cta@^1",
+  "core/faq@^1",
+  "core/feature-list@^1",
+  "core/footer@^1",
+  "core/hero@^1",
+  "core/image-text@^1",
+  "core/logos@^1",
+  "core/nav@^1",
+  "core/page-header@^1",
+  "core/plan-cards@^1",
+  "core/stats@^1",
+  "core/testimonials@^1"
+ ],
+ "pages": [
+  {
+   "id": "home",
+   "slug": "/",
+   "title": "Home",
+   "seo": {
+    "description": "Clear advice for owners of growing small businesses: strategy, pricing and operations."
+   },
+   "sections": [
+    {
+     "component": "core/nav",
+     "values": {
+      "sticky": true
+     }
+    },
+    {
+     "component": "core/hero",
+     "values": {
+      "eyebrow": "Advice for growing small businesses",
+      "heading": "Grow without the chaos.",
+      "text": "I help owners of businesses with 5 to 50 people find their focus, price with confidence and build a team that runs without them.",
+      "buttons": [
+       {
+        "label": "Book a free call",
+        "link": "/contact",
+        "style": "primary"
+       },
+       {
+        "label": "How I work",
+        "link": "/work-with-me",
+        "style": "secondary"
+       }
+      ]
+     },
+     "variant": "centered"
+    },
+    {
+     "component": "core/logos",
+     "values": {
+      "heading": "Owners I've worked with run",
+      "colour": "grey",
+      "logos": [
+       {
+        "name": "[Client]"
+       },
+       {
+        "name": "[Client]"
+       },
+       {
+        "name": "[Client]"
+       },
+       {
+        "name": "[Client]"
+       }
+      ]
+     },
+     "variant": "strip"
+    },
+    {
+     "component": "core/feature-list",
+     "values": {
+      "eyebrow": "Sound familiar?",
+      "heading": "When it's time to get help",
+      "items": [
+       {
+        "title": "You're the bottleneck",
+        "text": "Every decision waits for you."
+       },
+       {
+        "title": "Busy but not profitable",
+        "text": "Revenue grows and the bank balance doesn't."
+       },
+       {
+        "title": "Pricing by guesswork",
+        "text": "You're not sure you charge enough, or what to say when you don't."
+       },
+       {
+        "title": "Hiring feels risky",
+        "text": "You know you need people but not who, or when."
+       }
+      ]
+     },
+     "variant": "ticks"
+    },
+    {
+     "component": "core/cards-grid",
+     "values": {
+      "eyebrow": "How it works",
+      "heading": "Three steps, at your pace",
+      "cards": [
+       {
+        "title": "A free first call",
+        "text": "Thirty minutes to see where you are and whether I can help."
+       },
+       {
+        "title": "A focused plan",
+        "text": "Two working sessions, then a one-page plan with the few things that matter most."
+       },
+       {
+        "title": "Support while you do it",
+        "text": "Monthly sessions and a message away between them, for as long as it's useful."
+       }
+      ]
+     },
+     "variant": "numbered"
+    },
+    {
+     "component": "core/testimonials",
+     "values": {
+      "quotes": [
+       {
+        "quote": "[A client quote about what changed in their business after working together.]",
+        "name": "[Client name]",
+        "role": "[Role], [Business]"
+       }
+      ]
+     },
+     "variant": "single"
+    },
+    {
+     "component": "core/stats",
+     "values": {
+      "stats": [
+       {
+        "value": "[60+]",
+        "label": "Owners advised"
+       },
+       {
+        "value": "[12 years]",
+        "label": "Running and advising businesses"
+       },
+       {
+        "value": "[3×]",
+        "label": "Typical return in the first year"
+       }
+      ]
+     },
+     "variant": "columns"
+    },
+    {
+     "component": "core/cta",
+     "values": {
+      "heading": "Let's see where you are",
+      "text": "A free 30-minute call. No pitch, just an honest view of what would help most.",
+      "buttons": [
+       {
+        "label": "Book a free call",
+        "link": "/contact",
+        "style": "primary"
+       }
+      ]
+     },
+     "variant": "standard"
+    },
+    {
+     "component": "core/footer",
+     "values": {
+      "text": "Strategy and operations advice for growing small businesses.",
+      "links": [
+       {
+        "label": "Work with me",
+        "link": "/work-with-me"
+       },
+       {
+        "label": "About",
+        "link": "/about"
+       },
+       {
+        "label": "Contact",
+        "link": "/contact"
+       },
+       {
+        "label": "Privacy",
+        "link": "#"
+       }
+      ],
+      "social": [
+       {
+        "icon": "brand-instagram",
+        "label": "Instagram",
+        "link": "#"
+       },
+       {
+        "icon": "brand-facebook",
+        "label": "Facebook",
+        "link": "#"
+       },
+       {
+        "icon": "brand-linkedin",
+        "label": "LinkedIn",
+        "link": "#"
+       }
+      ]
+     },
+     "variant": "columns"
+    }
+   ]
+  },
+  {
+   "id": "work-with-me",
+   "slug": "/work-with-me",
+   "title": "Work with me",
+   "seo": {
+    "description": "Advice sessions, a focused plan, or ongoing support."
+   },
+   "sections": [
+    {
+     "component": "core/nav",
+     "values": {
+      "sticky": true
+     }
+    },
+    {
+     "component": "core/page-header",
+     "values": {
+      "eyebrow": "Work with me",
+      "heading": "Ways to work together",
+      "text": "Start small. Most owners begin with a plan and keep going with monthly support."
+     },
+     "variant": "split"
+    },
+    {
+     "component": "core/plan-cards",
+     "values": {
+      "heading": "Choose what fits",
+      "monthlyLabel": "Monthly",
+      "yearlyLabel": "Yearly",
+      "yearlyPeriod": "/year",
+      "plans": [
+       {
+        "name": "Focus plan",
+        "price": "[$1,500]",
+        "summary": "Two sessions and a one-page plan of what to do next.",
+        "points": [
+         {
+          "text": "Two 90-minute sessions"
+         },
+         {
+          "text": "A one-page plan"
+         },
+         {
+          "text": "A follow-up call a month later"
+         }
+        ],
+        "button": "Start with a plan",
+        "link": "/contact"
+       },
+       {
+        "name": "Ongoing support",
+        "price": "[$600]",
+        "period": "/month",
+        "yearly": "[$6,000]",
+        "summary": "A monthly session and help between them.",
+        "points": [
+         {
+          "text": "A monthly 90-minute session"
+         },
+         {
+          "text": "Messages answered within a day"
+         },
+         {
+          "text": "Pause or stop any month"
+         }
+        ],
+        "button": "Talk about it",
+        "link": "/contact",
+        "featured": true
+       },
+       {
+        "name": "Team workshop",
+        "price": "[$2,200]",
+        "summary": "A day with your leadership team on one big question.",
+        "points": [
+         {
+          "text": "Prepared with you"
+         },
+         {
+          "text": "A written summary"
+         }
+        ],
+        "button": "Ask about a date",
+        "link": "/contact"
+       }
+      ],
+      "note": "Prices exclude GST. [Your terms]."
+     },
+     "variant": "switch"
+    },
+    {
+     "component": "core/faq",
+     "values": {
+      "heading": "Questions",
+      "items": [
+       {
+        "question": "Who do you work with?",
+        "answer": "Owners of service and product businesses with roughly 5 to 50 people."
+       },
+       {
+        "question": "Do you work remotely?",
+        "answer": "Yes, by video, and in person in [City]."
+       },
+       {
+        "question": "What if it's not working?",
+        "answer": "Monthly support can stop at any month. No lock-in."
+       }
+      ]
+     },
+     "variant": "centred"
+    },
+    {
+     "component": "core/footer",
+     "values": {
+      "text": "Strategy and operations advice for growing small businesses.",
+      "links": [
+       {
+        "label": "Work with me",
+        "link": "/work-with-me"
+       },
+       {
+        "label": "About",
+        "link": "/about"
+       },
+       {
+        "label": "Contact",
+        "link": "/contact"
+       },
+       {
+        "label": "Privacy",
+        "link": "#"
+       }
+      ],
+      "social": [
+       {
+        "icon": "brand-instagram",
+        "label": "Instagram",
+        "link": "#"
+       },
+       {
+        "icon": "brand-facebook",
+        "label": "Facebook",
+        "link": "#"
+       },
+       {
+        "icon": "brand-linkedin",
+        "label": "LinkedIn",
+        "link": "#"
+       }
+      ]
+     },
+     "variant": "columns"
+    }
+   ]
+  },
+  {
+   "id": "about",
+   "slug": "/about",
+   "title": "About",
+   "seo": {
+    "description": "About Rowan Ellis: business owner turned advisor."
+   },
+   "sections": [
+    {
+     "component": "core/nav",
+     "values": {
+      "sticky": true
+     }
+    },
+    {
+     "component": "core/page-header",
+     "values": {
+      "eyebrow": "About",
+      "heading": "I've been where you are",
+      "text": "[Twelve years] running a [business] taught me what advice actually helps."
+     },
+     "variant": "split"
+    },
+    {
+     "component": "core/image-text",
+     "values": {
+      "heading": "Why I do this",
+      "body": "[Your story: the business you ran, what you learned, and why you now help other owners.]\n\n[What you believe about how small businesses should grow.]",
+      "imageAlt": "Rowan at work",
+      "side": "left"
+     }
+    },
+    {
+     "component": "core/testimonials",
+     "values": {
+      "eyebrow": "Clients",
+      "heading": "In their words",
+      "quotes": [
+       {
+        "quote": "[A quote about clarity and focus.]",
+        "name": "[Client name]",
+        "role": "[Business]"
+       },
+       {
+        "quote": "[A quote about pricing with confidence.]",
+        "name": "[Client name]",
+        "role": "[Business]"
+       },
+       {
+        "quote": "[A quote about building a team.]",
+        "name": "[Client name]",
+        "role": "[Business]"
+       },
+       {
+        "quote": "[A quote about getting time back.]",
+        "name": "[Client name]",
+        "role": "[Business]"
+       }
+      ]
+     },
+     "variant": "wall"
+    },
+    {
+     "component": "core/cta",
+     "values": {
+      "heading": "Talk it through",
+      "buttons": [
+       {
+        "label": "Book a free call",
+        "link": "/contact",
+        "style": "primary"
+       }
+      ]
+     },
+     "variant": "split"
+    },
+    {
+     "component": "core/footer",
+     "values": {
+      "text": "Strategy and operations advice for growing small businesses.",
+      "links": [
+       {
+        "label": "Work with me",
+        "link": "/work-with-me"
+       },
+       {
+        "label": "About",
+        "link": "/about"
+       },
+       {
+        "label": "Contact",
+        "link": "/contact"
+       },
+       {
+        "label": "Privacy",
+        "link": "#"
+       }
+      ],
+      "social": [
+       {
+        "icon": "brand-instagram",
+        "label": "Instagram",
+        "link": "#"
+       },
+       {
+        "icon": "brand-facebook",
+        "label": "Facebook",
+        "link": "#"
+       },
+       {
+        "icon": "brand-linkedin",
+        "label": "LinkedIn",
+        "link": "#"
+       }
+      ]
+     },
+     "variant": "columns"
+    }
+   ]
+  },
+  {
+   "id": "contact",
+   "slug": "/contact",
+   "title": "Contact",
+   "seo": {
+    "description": "Book a free 30-minute call."
+   },
+   "sections": [
+    {
+     "component": "core/nav",
+     "values": {
+      "sticky": true
+     }
+    },
+    {
+     "component": "core/page-header",
+     "values": {
+      "eyebrow": "Contact",
+      "heading": "Book a free call",
+      "text": "Tell me a little about your business and I'll suggest a time."
+     },
+     "variant": "left"
+    },
+    {
+     "component": "core/contact-form",
+     "values": {
+      "heading": "About your business",
+      "intro": "A few lines is plenty.",
+      "showName": true,
+      "showPhone": false,
+      "showSubject": false,
+      "button": "Send",
+      "thanks": "Thank you. I'll reply within a day with some times."
+     }
+    },
+    {
+     "component": "core/footer",
+     "values": {
+      "text": "Strategy and operations advice for growing small businesses.",
+      "links": [
+       {
+        "label": "Work with me",
+        "link": "/work-with-me"
+       },
+       {
+        "label": "About",
+        "link": "/about"
+       },
+       {
+        "label": "Contact",
+        "link": "/contact"
+       },
+       {
+        "label": "Privacy",
+        "link": "#"
+       }
+      ],
+      "social": [
+       {
+        "icon": "brand-instagram",
+        "label": "Instagram",
+        "link": "#"
+       },
+       {
+        "icon": "brand-facebook",
+        "label": "Facebook",
+        "link": "#"
+       },
+       {
+        "icon": "brand-linkedin",
+        "label": "LinkedIn",
+        "link": "#"
+       }
+      ]
+     },
+     "variant": "columns"
+    }
+   ]
+  }
+ ]
+}

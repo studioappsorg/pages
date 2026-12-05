@@ -25,6 +25,8 @@
   ],
   "variations": [
     "left",
-    "centered"
+    "centered",
+    "buttons",
+    "split"
   ]
 }

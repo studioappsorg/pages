@@ -1,0 +1,2 @@
+& .ph__row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--ps-space-m); }
+& .ph__row .ps-buttons { margin-top: 0; }

@@ -22,7 +22,7 @@ from .placeholders import Markup, render
 from .posts import Blog, archive_base, link_archives, paging, post_index
 from .safety import clean_output, resolve_css_urls
 from .scripts import page_scripts, script_key
-from .theme import font_preloads, logo, mode_switch, reveal, theme_css
+from .theme import font_preloads, logo, mode_switch, motion, reveal, theme_css
 
 _BASE_CSS = resources.files("studioapps.pages.render").joinpath("base.css").read_text(encoding="utf-8")
 
@@ -674,8 +674,10 @@ def _assemble(
         body.append(_MODE_SCRIPT)
     if any("data-ps-copy=" in part for part in main):
         body.append(_COPY_SCRIPT)
+    entrance = motion(site.theme)
+    motion_attr = f' data-ps-motion="{entrance}"' if entrance != "none" else ""
     return (
-        f'<!doctype html>\n<html lang="{html.escape(site.lang)}">\n<head>\n'
+        f'<!doctype html>\n<html lang="{html.escape(site.lang)}"{motion_attr}>\n<head>\n'
         + "\n".join(h for h in head if h)
         + "\n</head>\n<body>\n"
         + "\n".join(body)

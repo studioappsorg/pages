@@ -1,0 +1,5 @@
+& .fl__inner { grid-template-columns: 1fr; gap: var(--ps-space-m); }
+& .fl__head { position: static; max-width: 40rem; margin-inline: auto; text-align: center; }
+& .fl__list { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); text-align: center; }
+& .fl__item { flex-direction: column; align-items: center; }
+& .fl__icon { width: 3rem; height: 3rem; font-size: 1.3rem; }

@@ -1,0 +1,7 @@
+& .art__top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--ps-space-l); align-items: center; }
+& .art__top .art__cover { margin: 0; width: 100%; }
+& .art__top .art__cover img { aspect-ratio: 4 / 3; object-fit: cover; }
+& .art__meta { flex-wrap: wrap; }
+& .art__title { font-size: var(--ps-step-3); }
+& .art__body { margin-top: var(--ps-space-l); }
+@media (max-width: 52rem) { & .art__top { grid-template-columns: 1fr; } }

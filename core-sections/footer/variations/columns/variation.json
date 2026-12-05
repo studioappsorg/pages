@@ -1,0 +1,47 @@
+{
+  "name": "Columns with social links",
+  "fields": [
+    {
+      "key": "social",
+      "type": "list",
+      "label": "Social links",
+      "max": 8,
+      "fields": [
+        {
+          "key": "icon",
+          "type": "icon",
+          "label": "Icon",
+          "help": "A brand icon, like brand-instagram"
+        },
+        {
+          "key": "label",
+          "type": "text",
+          "label": "Name",
+          "help": "Read out to screen readers: Instagram, LinkedIn…"
+        },
+        {
+          "key": "link",
+          "type": "link",
+          "label": "Link"
+        }
+      ],
+      "default": [
+        {
+          "icon": "brand-instagram",
+          "label": "Instagram",
+          "link": "#"
+        },
+        {
+          "icon": "brand-linkedin",
+          "label": "LinkedIn",
+          "link": "#"
+        },
+        {
+          "icon": "brand-facebook",
+          "label": "Facebook",
+          "link": "#"
+        }
+      ]
+    }
+  ]
+}

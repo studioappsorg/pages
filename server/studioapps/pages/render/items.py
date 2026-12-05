@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import html
+import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -76,6 +77,12 @@ def visible(collection: CollectionData, at: datetime | None = None) -> list[Item
     return shown
 
 
+def reading_time(body: Any) -> str:
+    """ "4 min read" for a post's text (about 220 words a minute), or "" when there's none."""
+    words = len(re.findall(r"[\w'\u2019]+", str(body or "")))
+    return f"{max(1, round(words / 220))} min read" if words else ""
+
+
 def prepare_item(
     collection: CollectionData, item: ItemData, resolve: Resolve, media: Mapping[str, Mapping[str, Any]]
 ) -> dict[str, Any]:
@@ -89,6 +96,7 @@ def prepare_item(
         "status": item.status,
         "downloads": item.downloads,
         "_coverPath": str(item.values.get("cover") or ""),
+        "readingTime": reading_time(item.values.get("body")),
     }
     for f in collection.fields:
         if f["type"] != "file":

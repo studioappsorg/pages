@@ -142,16 +142,26 @@ SEARCH = resources.files("studioapps.pages.render").joinpath("search.js").read_t
 
 # Sections gently appear as they scroll into view (Brand → Visitors), with Motion. Content already
 # on screen is left alone; nothing is hidden without JavaScript or with reduced motion.
-REVEAL = """/* Pages: sections appear as they scroll into view (Motion). */
+REVEAL = """/* Pages: sections enter as they scroll into view (Motion): fade, rise or slide, the items of
+   a grid or list one after another. Content already on screen is left alone; nothing is hidden
+   without JavaScript or for visitors who ask for reduced motion. */
 (function () {
   if (!window.Motion || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  var kind = document.documentElement.getAttribute('data-ps-motion') || 'rise';
+  var from = { fade: 'none', rise: 'translateY(24px)', slide: 'translateX(-32px)' }[kind] || 'translateY(24px)';
+  var ITEMS = 'ul[role="list"] > li, ol > li, dl > div';
   var below = [].filter.call(document.querySelectorAll('main .ps-section'), function (el) {
     return el.getBoundingClientRect().top > window.innerHeight;
   });
-  below.forEach(function (el) { el.style.opacity = '0'; });
   below.forEach(function (el) {
+    // A grid of cards or a list of items enters one item after another; anything else at once.
+    var items = [].slice.call(el.querySelectorAll(ITEMS), 0, 12);
+    var parts = items.length > 1 ? items : [el];
+    parts.forEach(function (p) { p.style.opacity = '0'; });
     Motion.inView(el, function () {
-      Motion.animate(el, { opacity: [0, 1], transform: ['translateY(24px)', 'none'] }, { duration: 0.6, ease: 'easeOut' });
+      if (items.length > 1) { el.style.opacity = '1'; }
+      Motion.animate(parts, { opacity: [0, 1], transform: [from, 'none'] },
+        { duration: 0.6, ease: 'easeOut', delay: items.length > 1 ? Motion.stagger(0.08) : 0 });
     }, { amount: 0.15 });
   });
 })();

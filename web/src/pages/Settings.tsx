@@ -222,7 +222,7 @@ const FINE_TUNE: [string, string][] = [['muted', 'Quiet text'], ['surface', 'Pan
 const DARK_SHOWN = ['bg', 'text', 'accent', 'accent-2', 'muted'];
 const COLOR_LABEL: Record<string, string> = Object.fromEntries([...CHOSEN.map(([k, l]) => [k, l]), ...FINE_TUNE]);
 const STYLE_DEFAULT: BrandStyle = {
-  headings: 'semibold', tracking: 'normal', labels: 'accent', cards: 'outlined', images: 'brand', icons: 'circle', feature: 'light',
+  headings: 'semibold', tracking: 'normal', labels: 'accent', cards: 'outlined', images: 'brand', icons: 'circle', feature: 'light', motion: 'none',
 };
 const STYLE_ROWS: [keyof BrandStyle, string, [string, string][], string?][] = [
   ['headings', 'Heading weight', [['regular', 'Regular'], ['semibold', 'Semibold'], ['bold', 'Bold'], ['heavy', 'Heavy']]],
@@ -311,11 +311,12 @@ function BrandTab({ siteId, pages }: { siteId: string; pages: PageSummary[] }) {
   const uploaded = (theme.fontFiles ?? []).filter((f) => f.source === 'upload');
   const usePreset = (preset: BrandPreset) => {
     setPresetId(preset.id);
-    update({ colors: { light: { ...preset.colors }, dark: {} }, darkMode: 'auto', radius: preset.radius, buttons: preset.buttons, style: { ...preset.style } });
+    update({ colors: { light: { ...preset.colors }, dark: {} }, darkMode: 'auto', radius: preset.radius, buttons: preset.buttons, style: { ...preset.style }, reveal: false });
     void chooseFonts(preset.fonts, 'both');
   };
   const look: BrandStyle = { ...STYLE_DEFAULT, ...theme.style };
   const setLook = (change: Partial<BrandStyle>) => update({ style: { ...look, ...change } });
+  const entrance = look.motion === 'none' && theme.reveal ? 'rise' : look.motion;
   const home = pages.find((p) => p.slug === '/') ?? pages[0];
   const problems = [...answer.contrast.light.map((p) => ['light', p] as const), ...answer.contrast.dark.map((p) => ['dark', p] as const)];
 
@@ -474,10 +475,15 @@ function BrandTab({ siteId, pages }: { siteId: string; pages: PageSummary[] }) {
           <input type="checkbox" checked={theme.modeSwitch ?? true} onChange={(e) => update({ modeSwitch: e.currentTarget.checked })} />
           <span>Show a light and dark switch in the menu. Without it, the site follows each visitor's own setting.</span>
         </label>
-        <label class="check">
-          <input type="checkbox" checked={theme.reveal ?? false} onChange={(e) => update({ reveal: e.currentTarget.checked })} />
-          <span>Sections gently appear as visitors scroll to them. Not for visitors who've asked their computer for less motion.</span>
-        </label>
+        <div class="field">
+          <span id="brand-motion">Sections enter as visitors scroll to them</span>
+          <div class="segmented segmented--field" role="group" aria-labelledby="brand-motion">
+            {([['none', 'Still'], ['fade', 'Fade'], ['rise', 'Rise'], ['slide', 'Slide']] as const).map(([value, name]) => (
+              <button key={value} type="button" aria-pressed={entrance === value} onClick={() => update({ style: { ...look, motion: value }, reveal: false })}>{name}</button>
+            ))}
+          </div>
+          <small class="hint">Cards and lists come in one after another. Not for visitors who've asked their computer for less motion.</small>
+        </div>
 
         <div class="save-bar">
           <button type="button" class="btn btn--primary" disabled={save.busy || !dirty}

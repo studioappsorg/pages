@@ -1,0 +1,789 @@
+{
+ "format": "studiosite/1",
+ "id": "org.studioapps.templates.service-business",
+ "name": "Service business",
+ "version": "0.1.0",
+ "author": {
+  "name": "Gavin Melhuish",
+  "url": "https://getstudioapps.com"
+ },
+ "license": "MIT",
+ "derivedFrom": null,
+ "description": "For trades and local services: a dark hero, services with details, reviews, maintenance plans with a monthly or yearly switch, the team and a contact form. On the Studio Ink brand.",
+ "screenshot": "screenshot.webp",
+ "tags": [
+  "services",
+  "trades",
+  "small-business",
+  "dark-mode"
+ ],
+ "theme": {
+  "colors": {
+   "light": {
+    "bg": "#FFFFFF",
+    "text": "#0E1014",
+    "accent": "#0E1014",
+    "accent-2": "#3B5BDB",
+    "muted": "#4B5260",
+    "surface": "#F6F7F9",
+    "border": "#DADDE3"
+   },
+   "dark": {}
+  },
+  "darkMode": "auto",
+  "fonts": {
+   "heading": "Manrope",
+   "body": "Inter"
+  },
+  "radius": "12px",
+  "buttons": "rounded",
+  "maxWidth": "1120px",
+  "spacing": "comfortable",
+  "style": {
+   "headings": "heavy",
+   "tracking": "tighter",
+   "labels": "second",
+   "cards": "outlined",
+   "images": "soft",
+   "icons": "tinted",
+   "feature": "dark",
+   "motion": "rise"
+  },
+  "fontFiles": [
+   {
+    "family": "Manrope",
+    "file": "assets/fonts/manrope-latin-wght-normal.woff2",
+    "weight": "200 800",
+    "style": "normal",
+    "subset": "latin",
+    "range": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+   },
+   {
+    "family": "Manrope",
+    "file": "assets/fonts/manrope-latin-ext-wght-normal.woff2",
+    "weight": "200 800",
+    "style": "normal",
+    "subset": "latin-ext",
+    "range": "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF"
+   },
+   {
+    "family": "Inter",
+    "file": "assets/fonts/inter-latin-wght-normal.woff2",
+    "weight": "100 900",
+    "style": "normal",
+    "subset": "latin",
+    "range": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+   },
+   {
+    "family": "Inter",
+    "file": "assets/fonts/inter-latin-ext-wght-normal.woff2",
+    "weight": "100 900",
+    "style": "normal",
+    "subset": "latin-ext",
+    "range": "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF"
+   },
+   {
+    "family": "Inter",
+    "file": "assets/fonts/inter-latin-wght-italic.woff2",
+    "weight": "100 900",
+    "style": "italic",
+    "subset": "latin",
+    "range": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+   },
+   {
+    "family": "Inter",
+    "file": "assets/fonts/inter-latin-ext-wght-italic.woff2",
+    "weight": "100 900",
+    "style": "italic",
+    "subset": "latin-ext",
+    "range": "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF"
+   }
+  ]
+ },
+ "globals": {
+  "siteName": "Fairweather Plumbing",
+  "description": "Licensed plumbing and gas in [Town].",
+  "copyright": "Fairweather Plumbing",
+  "nav": [
+   {
+    "label": "Services",
+    "page": "services"
+   },
+   {
+    "label": "About",
+    "page": "about"
+   },
+   {
+    "label": "Book a job",
+    "page": "contact",
+    "style": "button"
+   }
+  ]
+ },
+ "requiresPages": ">=0.23.0",
+ "requires": [
+  "core/cards-grid@^1",
+  "core/contact-form@^1",
+  "core/cta@^1",
+  "core/faq@^1",
+  "core/feature-list@^1",
+  "core/footer@^1",
+  "core/hero@^1",
+  "core/image-text@^1",
+  "core/logos@^1",
+  "core/nav@^1",
+  "core/page-header@^1",
+  "core/plan-cards@^1",
+  "core/stats@^1",
+  "core/team@^1",
+  "core/testimonials@^1"
+ ],
+ "pages": [
+  {
+   "id": "home",
+   "slug": "/",
+   "title": "Home",
+   "seo": {
+    "description": "Licensed plumbing and gas for homes and small businesses: on time, tidy, and priced before we start."
+   },
+   "sections": [
+    {
+     "component": "core/nav",
+     "values": {
+      "sticky": true
+     }
+    },
+    {
+     "component": "core/hero",
+     "values": {
+      "eyebrow": "Plumbing and gas, [Town] and nearby",
+      "heading": "Fixed properly, the first time.",
+      "text": "Licensed plumbers who turn up when we say, tell you the price before we start, and leave the place cleaner than we found it.",
+      "buttons": [
+       {
+        "label": "Book a job",
+        "link": "/contact",
+        "style": "primary"
+       },
+       {
+        "label": "See our services",
+        "link": "/services",
+        "style": "secondary"
+       }
+      ],
+      "note": "Same-day callouts most weekdays. [Licence number]"
+     },
+     "variant": "wide"
+    },
+    {
+     "component": "core/logos",
+     "values": {
+      "heading": "Trusted by homes and businesses around [Town]",
+      "colour": "grey",
+      "logos": [
+       {
+        "name": "[Client]"
+       },
+       {
+        "name": "[Client]"
+       },
+       {
+        "name": "[Client]"
+       },
+       {
+        "name": "[Client]"
+       },
+       {
+        "name": "[Client]"
+       }
+      ]
+     },
+     "variant": "strip"
+    },
+    {
+     "component": "core/cards-grid",
+     "values": {
+      "eyebrow": "Services",
+      "heading": "What we do",
+      "intro": "Everyday repairs to full renovations, for homes and small businesses.",
+      "linkLabel": "View details",
+      "cards": [
+       {
+        "icon": "wrench",
+        "title": "Repairs and leaks",
+        "text": "Dripping taps, burst pipes and running toilets, fixed and tested.",
+        "link": "/services"
+       },
+       {
+        "icon": "flame",
+        "title": "Hot water",
+        "text": "Repairs and replacements for gas, electric, heat pump and solar systems.",
+        "link": "/services"
+       },
+       {
+        "icon": "droplets",
+        "title": "Blocked drains",
+        "text": "Cleared with a camera inspection, so we fix the cause, not just the clog.",
+        "link": "/services"
+       },
+       {
+        "icon": "bath",
+        "title": "Bathrooms and kitchens",
+        "text": "Rough-in and fit-off for renovations, working with your builder.",
+        "link": "/services"
+       },
+       {
+        "icon": "gauge",
+        "title": "Gas fitting",
+        "text": "Appliances, leaks and compliance certificates by licensed gas fitters.",
+        "link": "/services"
+       },
+       {
+        "icon": "building",
+        "title": "Small businesses",
+        "text": "Cafés, offices and shops: maintenance on a schedule that suits you.",
+        "link": "/services"
+       }
+      ]
+     },
+     "variant": "details"
+    },
+    {
+     "component": "core/stats",
+     "values": {
+      "stats": [
+       {
+        "value": "[2,400+]",
+        "label": "Jobs done last year"
+       },
+       {
+        "value": "[18]",
+        "label": "Years in [Town]"
+       },
+       {
+        "value": "[4.9★]",
+        "label": "Average review"
+       },
+       {
+        "value": "[2 hrs]",
+        "label": "Usual callout time"
+       }
+      ]
+     },
+     "variant": "cards"
+    },
+    {
+     "component": "core/testimonials",
+     "values": {
+      "eyebrow": "Reviews",
+      "heading": "What our customers say",
+      "quotes": [
+       {
+        "quote": "[A short review: they turned up on time and fixed it first go.]",
+        "name": "[Customer name]",
+        "role": "[Suburb]"
+       },
+       {
+        "quote": "[A second review: the price was what they said it would be.]",
+        "name": "[Customer name]",
+        "role": "[Suburb]"
+       },
+       {
+        "quote": "[A third review from a business customer about reliable maintenance.]",
+        "name": "[Customer name]",
+        "role": "[Business], [Suburb]"
+       }
+      ]
+     },
+     "variant": "row"
+    },
+    {
+     "component": "core/faq",
+     "values": {
+      "heading": "Common questions",
+      "items": [
+       {
+        "question": "Do you charge a callout fee?",
+        "answer": "[Say how your callout or first-hour charge works.]"
+       },
+       {
+        "question": "Will I know the price before you start?",
+        "answer": "Yes. We look first, tell you the price, and only start when you're happy with it."
+       },
+       {
+        "question": "Are you licensed and insured?",
+        "answer": "Yes: [licence numbers] and [insurer]. Ask us for a copy any time."
+       },
+       {
+        "question": "Which areas do you cover?",
+        "answer": "[Town] and the suburbs around it: [list them]."
+       }
+      ]
+     },
+     "variant": "centred"
+    },
+    {
+     "component": "core/cta",
+     "values": {
+      "heading": "Need a plumber?",
+      "text": "Tell us what's going on and we'll give you a time and a price.",
+      "buttons": [
+       {
+        "label": "Book a job",
+        "link": "/contact",
+        "style": "primary"
+       },
+       {
+        "label": "Call [phone]",
+        "link": "tel:[phone]",
+        "style": "secondary"
+       }
+      ]
+     },
+     "variant": "standard"
+    },
+    {
+     "component": "core/footer",
+     "values": {
+      "text": "Licensed plumbing and gas in [Town]. [Licence number].",
+      "links": [
+       {
+        "label": "Services",
+        "link": "/services"
+       },
+       {
+        "label": "About",
+        "link": "/about"
+       },
+       {
+        "label": "Contact",
+        "link": "/contact"
+       },
+       {
+        "label": "Privacy",
+        "link": "#"
+       }
+      ],
+      "social": [
+       {
+        "icon": "brand-instagram",
+        "label": "Instagram",
+        "link": "#"
+       },
+       {
+        "icon": "brand-facebook",
+        "label": "Facebook",
+        "link": "#"
+       },
+       {
+        "icon": "brand-linkedin",
+        "label": "LinkedIn",
+        "link": "#"
+       }
+      ]
+     },
+     "variant": "columns"
+    }
+   ]
+  },
+  {
+   "id": "services",
+   "slug": "/services",
+   "title": "Services",
+   "seo": {
+    "description": "Repairs, hot water, drains, renovations and gas fitting."
+   },
+   "sections": [
+    {
+     "component": "core/nav",
+     "values": {
+      "sticky": true
+     }
+    },
+    {
+     "component": "core/page-header",
+     "values": {
+      "eyebrow": "Services",
+      "heading": "Everything plumbing and gas",
+      "text": "Fixed prices where we can, and always a price before we start.",
+      "buttons": [
+       {
+        "label": "Book a job",
+        "link": "/contact",
+        "style": "primary"
+       }
+      ]
+     },
+     "variant": "buttons"
+    },
+    {
+     "component": "core/feature-list",
+     "values": {
+      "heading": "Repairs",
+      "intro": "Most jobs are done in one visit.",
+      "items": [
+       {
+        "title": "Leaking taps and toilets",
+        "text": "Washers, cartridges and cisterns."
+       },
+       {
+        "title": "Burst and leaking pipes",
+        "text": "Found, fixed and pressure-tested."
+       },
+       {
+        "title": "Water pressure",
+        "text": "Low pressure traced and sorted."
+       },
+       {
+        "title": "Outdoor taps and irrigation",
+        "text": "New taps, moved taps and backflow valves."
+       }
+      ]
+     },
+     "variant": "ticks"
+    },
+    {
+     "component": "core/cards-grid",
+     "values": {
+      "eyebrow": "How it works",
+      "heading": "From call to clean-up",
+      "cards": [
+       {
+        "title": "Tell us what's wrong",
+        "text": "Call or use the form. A photo helps."
+       },
+       {
+        "title": "Get a time and a price",
+        "text": "We'll confirm when we'll be there and what it should cost."
+       },
+       {
+        "title": "We fix it",
+        "text": "On time, tidy, and tested before we leave."
+       },
+       {
+        "title": "Pay and relax",
+        "text": "Pay on the day by card or transfer. Work guaranteed for [12 months]."
+       }
+      ]
+     },
+     "variant": "numbered"
+    },
+    {
+     "component": "core/plan-cards",
+     "values": {
+      "heading": "Maintenance plans for businesses",
+      "intro": "Scheduled checks so small problems don't become closed doors.",
+      "monthlyLabel": "Monthly",
+      "yearlyLabel": "Yearly",
+      "yearlyPeriod": "/year",
+      "plans": [
+       {
+        "name": "Essentials",
+        "price": "[$49]",
+        "period": "/month",
+        "yearly": "[$490]",
+        "summary": "For a single shop or office.",
+        "points": [
+         {
+          "text": "A check every quarter"
+         },
+         {
+          "text": "Priority callouts"
+         }
+        ],
+        "button": "Ask about it",
+        "link": "/contact"
+       },
+       {
+        "name": "Café and food",
+        "price": "[$99]",
+        "period": "/month",
+        "yearly": "[$990]",
+        "summary": "Grease traps, hot water and gas, kept compliant.",
+        "points": [
+         {
+          "text": "A check every month"
+         },
+         {
+          "text": "Compliance paperwork"
+         },
+         {
+          "text": "After-hours callouts"
+         }
+        ],
+        "button": "Ask about it",
+        "link": "/contact",
+        "featured": true
+       },
+       {
+        "name": "Multi-site",
+        "price": "[Ask]",
+        "summary": "For several sites or a building.",
+        "points": [
+         {
+          "text": "A plan made for you"
+         }
+        ],
+        "button": "Talk to us",
+        "link": "/contact"
+       }
+      ],
+      "note": "Prices include GST. [Your terms]."
+     },
+     "variant": "switch"
+    },
+    {
+     "component": "core/cta",
+     "values": {
+      "heading": "Not sure what you need?",
+      "text": "Describe the problem and we'll tell you the likely fix and cost.",
+      "buttons": [
+       {
+        "label": "Get in touch",
+        "link": "/contact",
+        "style": "primary"
+       }
+      ]
+     },
+     "variant": "split"
+    },
+    {
+     "component": "core/footer",
+     "values": {
+      "text": "Licensed plumbing and gas in [Town]. [Licence number].",
+      "links": [
+       {
+        "label": "Services",
+        "link": "/services"
+       },
+       {
+        "label": "About",
+        "link": "/about"
+       },
+       {
+        "label": "Contact",
+        "link": "/contact"
+       },
+       {
+        "label": "Privacy",
+        "link": "#"
+       }
+      ],
+      "social": [
+       {
+        "icon": "brand-instagram",
+        "label": "Instagram",
+        "link": "#"
+       },
+       {
+        "icon": "brand-facebook",
+        "label": "Facebook",
+        "link": "#"
+       },
+       {
+        "icon": "brand-linkedin",
+        "label": "LinkedIn",
+        "link": "#"
+       }
+      ]
+     },
+     "variant": "columns"
+    }
+   ]
+  },
+  {
+   "id": "about",
+   "slug": "/about",
+   "title": "About",
+   "seo": {
+    "description": "A local, family-run team of licensed plumbers."
+   },
+   "sections": [
+    {
+     "component": "core/nav",
+     "values": {
+      "sticky": true
+     }
+    },
+    {
+     "component": "core/page-header",
+     "values": {
+      "eyebrow": "About",
+      "heading": "A local team you'll see again",
+      "text": "Family-run since [year], with the same faces on the tools."
+     },
+     "variant": "split"
+    },
+    {
+     "component": "core/image-text",
+     "values": {
+      "heading": "How we work",
+      "body": "We started [Business] because good tradespeople were hard to find. So we keep it simple: turn up on time, explain the job, give a price, and do it properly.\n\n[A line or two about your story.]",
+      "imageAlt": "Our team at work",
+      "side": "right"
+     }
+    },
+    {
+     "component": "core/team",
+     "values": {
+      "eyebrow": "The team",
+      "heading": "Who'll be at your door",
+      "people": [
+       {
+        "name": "[Name]",
+        "role": "Owner, licensed plumber"
+       },
+       {
+        "name": "[Name]",
+        "role": "Gas fitter"
+       },
+       {
+        "name": "[Name]",
+        "role": "Plumber"
+       },
+       {
+        "name": "[Name]",
+        "role": "Office and bookings"
+       }
+      ]
+     },
+     "variant": "grid"
+    },
+    {
+     "component": "core/cta",
+     "values": {
+      "heading": "Work with us",
+      "buttons": [
+       {
+        "label": "Book a job",
+        "link": "/contact",
+        "style": "primary"
+       }
+      ]
+     },
+     "variant": "standard"
+    },
+    {
+     "component": "core/footer",
+     "values": {
+      "text": "Licensed plumbing and gas in [Town]. [Licence number].",
+      "links": [
+       {
+        "label": "Services",
+        "link": "/services"
+       },
+       {
+        "label": "About",
+        "link": "/about"
+       },
+       {
+        "label": "Contact",
+        "link": "/contact"
+       },
+       {
+        "label": "Privacy",
+        "link": "#"
+       }
+      ],
+      "social": [
+       {
+        "icon": "brand-instagram",
+        "label": "Instagram",
+        "link": "#"
+       },
+       {
+        "icon": "brand-facebook",
+        "label": "Facebook",
+        "link": "#"
+       },
+       {
+        "icon": "brand-linkedin",
+        "label": "LinkedIn",
+        "link": "#"
+       }
+      ]
+     },
+     "variant": "columns"
+    }
+   ]
+  },
+  {
+   "id": "contact",
+   "slug": "/contact",
+   "title": "Contact",
+   "seo": {
+    "description": "Book a job or ask a question."
+   },
+   "sections": [
+    {
+     "component": "core/nav",
+     "values": {
+      "sticky": true
+     }
+    },
+    {
+     "component": "core/page-header",
+     "values": {
+      "eyebrow": "Contact",
+      "heading": "Book a job or ask a question",
+      "text": "Call [phone], or send the form and we'll reply within [two hours] on weekdays."
+     },
+     "variant": "left"
+    },
+    {
+     "component": "core/contact-form",
+     "values": {
+      "heading": "Tell us what's going on",
+      "showName": true,
+      "showPhone": true,
+      "showSubject": false,
+      "button": "Send",
+      "thanks": "Thanks. We'll be in touch soon with a time and a price."
+     }
+    },
+    {
+     "component": "core/footer",
+     "values": {
+      "text": "Licensed plumbing and gas in [Town]. [Licence number].",
+      "links": [
+       {
+        "label": "Services",
+        "link": "/services"
+       },
+       {
+        "label": "About",
+        "link": "/about"
+       },
+       {
+        "label": "Contact",
+        "link": "/contact"
+       },
+       {
+        "label": "Privacy",
+        "link": "#"
+       }
+      ],
+      "social": [
+       {
+        "icon": "brand-instagram",
+        "label": "Instagram",
+        "link": "#"
+       },
+       {
+        "icon": "brand-facebook",
+        "label": "Facebook",
+        "link": "#"
+       },
+       {
+        "icon": "brand-linkedin",
+        "label": "LinkedIn",
+        "link": "#"
+       }
+      ]
+     },
+     "variant": "columns"
+    }
+   ]
+  }
+ ]
+}

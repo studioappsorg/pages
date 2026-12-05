@@ -1,0 +1,5 @@
+& .art__head { text-align: center; }
+& .art__meta { justify-content: center; }
+& .art__title { margin-inline: auto; }
+& .art__cover { width: min(100% - 2 * var(--ps-gutter), var(--ps-max-width)); }
+& .art__cover img { aspect-ratio: 21 / 9; object-fit: cover; }
