@@ -60,6 +60,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
     # Behind StudioHub other accounts' apps share the server: hooks can't reach its private addresses.
     hooks_module.PRIVATE_OK = not settings.hub
+    # Behind StudioHub: publishing and messages are told to the hub for its activity feed.
+    hooks_module.HUB = (
+        (settings.hub_url, settings.app_credential, settings.base_path)
+        if settings.hub and settings.hub_url and settings.app_credential
+        else None
+    )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:

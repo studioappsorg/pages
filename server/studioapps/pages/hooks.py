@@ -47,6 +47,44 @@ PRIVATE_OK = True
 (other accounts' apps share the server). Set when the app starts."""
 
 _pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="hooks")
+
+HUB: tuple[str, str, str] | None = None
+"""Behind StudioHub: (its address, this install's credential, Pages' base path). Set at start."""
+
+
+def tell_hub(conn: sqlite3.Connection, event_type: str, event_id: str, data: dict[str, Any], link: str = "") -> bool:
+    """A contract 2 event for StudioHub's activity feed (StudioHub design §4.3), in the background.
+    The account is the hub's folder the site lives in: <hub root>/<account>/pages/sites/<site>/."""
+    if HUB is None:
+        return False
+    hub_url, credential, base_path = HUB
+    database = Path(conn.execute("PRAGMA database_list").fetchone()["file"])
+    site = conn.execute("SELECT name FROM site").fetchone()
+    body = json.dumps({
+        "id": event_id, "type": event_type, "account": _data_root(conn).parent.name, "occurred_at": now(),
+        "data": {"site": {"id": database.parent.name, "name": site["name"] if site else ""}, **data},
+        "link": f"{base_path}{link}" if link else None,
+    }, ensure_ascii=False).encode()  # fmt: skip
+
+    def send() -> None:
+        for attempt in range(3):
+            request = urllib.request.Request(
+                f"{hub_url}/_hub/api/apps/pages/events", data=body, method="POST",
+                headers={"Content-Type": "application/json", "Authorization": f"Bearer {credential}"},
+            )  # fmt: skip
+            try:
+                with urllib.request.urlopen(request, timeout=10) as response:  # the hub's internal address
+                    response.read()
+                return
+            except (OSError, ValueError) as exc:
+                if attempt == 2:
+                    log.info("Couldn't tell StudioHub about %s: %s", event_type, exc)
+                time.sleep(2 * (attempt + 1))
+
+    _pool.submit(send)
+    return True
+
+
 _archives: dict[str, tuple[Path, float]] = {}
 """Download tokens for published sites' zips: token → (the site's public folder, expiry)."""
 ARCHIVE_SECONDS = 3600

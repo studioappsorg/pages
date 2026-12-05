@@ -40,6 +40,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from . import __version__
 from .config import Settings
 from .db import connect, migrate, now, transaction
+from .home import STATS as HOME_STATS
 from .ids import new_id
 
 log = logging.getLogger("pages")
@@ -52,12 +53,25 @@ MANIFEST: dict[str, Any] = {
     "slug": SLUG,
     "name": "Pages",
     "version": __version__,
-    "contract": 1,
+    "contract": 2,
     "roles": [{"id": "owner", "name": "Owner"}, {"id": "user", "name": "User"}],
     "default_role": "user",
     "port": 8080,
     "public_paths": [],
     "api_paths": [],
+    # Contract 2: StudioHub's Home (design §7): figures, things needing attention, activity.
+    "stats": [{**s, "link": f"/{SLUG}{s['link']}"} for s in HOME_STATS],
+    "attention": True,
+    "events": [
+        {"type": "site.published", "summary": "{site.name} published", "feed": True},
+        # Visitors' messages are for owners here: on a site, authors can't read them.
+        {
+            "type": "message.received",
+            "summary": "New message on {site.name} from {from}",
+            "feed": True,
+            "roles": ["owner"],
+        },
+    ],
 }
 
 _USERNAME = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
@@ -326,6 +340,36 @@ def studio_router(settings: Settings, keys: HubKeys, library: Any) -> APIRouter:
     @router.get("/manifest")
     def manifest() -> dict[str, Any]:
         return MANIFEST
+
+    @router.get("/accounts/{account}/stats", dependencies=signed)
+    def stats(account: str) -> dict[str, Any]:
+        """Figures for StudioHub's Home: the account's sites added up."""
+        from . import home
+
+        return {"stats": home.stats(ensure_account(settings, account, library))}
+
+    @router.get("/accounts/{account}/attention")
+    def attention(
+        account: str,
+        user: str = "",
+        claims: dict[str, Any] = Depends(hub_call),  # noqa: B008  (a closure: Annotated can't name it)
+    ) -> dict[str, Any]:
+        """Unread messages on the sites this person may read them. The token says who's asking."""
+        from . import home
+
+        hub_id = str(claims.get("user") or "")
+        if not hub_id or (user and user != hub_id):
+            raise HTTPException(400, "The token names no person.")
+        own = ensure_account(settings, account, library)
+        main = connect(own.main_database)
+        try:
+            row = main.execute("SELECT id FROM users WHERE hub_user_id = ? AND active = 1", (hub_id,)).fetchone()
+        finally:
+            main.close()
+        owner = claims.get("role") == "owner"
+        if row is None and not owner:
+            return {"items": []}
+        return {"items": home.attention(own, row["id"] if row else None, owner, settings.base_path)}
 
     @router.get("/health")
     def health() -> dict[str, Any]:

@@ -467,6 +467,8 @@ def publish(
             versions.mark_published(conn, held, user)
         entry["heldBack"] = sum(len(v) for v in held.values())
         _tell_hooks(settings, conn, site_id, entry)
+        hooks.tell_hub(conn, "site.published", f"published-{site_id}-{started}",
+                       {"pages": entry.get("pages"), "items": entry.get("items")}, link=f"/pages/{site_id}")  # fmt: skip
         return entry
 
 

@@ -1,6 +1,6 @@
 [project]
 name = "studioapps-pages"
-version = "0.23.1"
+version = "0.24.0"
 description = "Simple, elegant websites from templates and sections"
 readme = "README.md"
 license = "MIT"
