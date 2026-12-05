@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.23.1 — 5 December 2026
+
+- **No stray scrollbar behind StudioHub.** Screens that fill the window (the editor, Collections,
+  the sign-in page) now take the StudioHub bar's height off, using the `--studiohub-bar` variable
+  the bar sets (StudioHub 0.x and later). On its own, Pages fills the window as before.
+
 ## 0.23.0 — 5 December 2026
 
 Polish 3: new layouts, entrance effects and two starters on the Studio brands.
