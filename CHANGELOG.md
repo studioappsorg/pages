@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.25.0 — 6 December 2026
+
+- **StudioHub's search everywhere:** pages by title or address, and posts by title, across the
+  account's sites, for the people who may work on each: owners everywhere, a site's managers and
+  editors its pages and posts, its authors its posts only. Each result opens the page in the
+  editor, or the post in its collection on the right site.
+
 ## 0.24.0 — 6 December 2026
 
 - **Visits:** Pages counts the people who open a published site as it serves it, day by day: no

@@ -306,3 +306,58 @@ def test_home_figures_messages_and_activity(
     assert event["account"] == "acme" and event["type"] == "message.received" and event["id"] == "message-msg_0"
     assert event["data"]["site"]["id"] == site and event["data"]["from"] == "Sam"
     assert event["link"] == f"/pages/messages?site={site}"
+
+
+def test_search_for_the_hubs_search_everywhere(gateway: TestClient, hub_settings: Settings) -> None:
+    """Contract 2 search (StudioHub design §7.4): pages and posts on the sites the person works on;
+    authors find posts but not pages, as in Pages itself."""
+    import sqlite3
+
+    base = "/_studio/accounts/acme"
+    gateway.post(f"{base}/provision", json={"account_id": "acc_acme1"}, headers=_signed())
+    doc = {"id": "usr_al", "userName": "al@example.com", "name": {"formatted": "Al"}, "role": "user"}
+    assert gateway.put(f"{base}/users/usr_al", json=doc, headers=_signed()).status_code == 200
+    own = hub_settings.for_account("acme")
+    main = sqlite3.connect(own.main_database)
+    site = main.execute("SELECT id FROM sites").fetchone()[0]
+    al = main.execute("SELECT id FROM users WHERE hub_user_id = 'usr_al'").fetchone()[0]
+    main.close()
+    conn = sqlite3.connect(own.sites_dir / site / "site.db")
+    page = conn.execute("SELECT id, title FROM pages WHERE is_item_template = 0 ORDER BY title LIMIT 1").fetchone()
+    collection = conn.execute("SELECT id FROM collections LIMIT 1").fetchone()
+    if collection is None:
+        conn.execute("INSERT INTO collections (id, name, definition) VALUES ('col_t', 'Journal', '{}')")
+        collection = ("col_t",)
+    conn.execute(
+        'INSERT INTO items (id, collection_id, slug, "values", status, published_at) VALUES (?, ?, ?, ?, ?, ?)',
+        ("itm_t", collection[0], "winter-solstice", '{"title": "Winter solstice notes"}', "published", "2026-12-01"),
+    )
+    conn.commit()
+    conn.close()
+
+    path = f"{base}/search?q="
+    found = gateway.get(path + page[1].split()[0], headers=_asking("usr_owner", "owner")).json()["results"]
+    hit = next(r for r in found if r["type"] == "page")
+    assert hit["title"] == page[1] and hit["link"] == f"/pages/pages/{site}/{page[0]}"
+    posts = gateway.get(path + "solstice", headers=_asking("usr_owner", "owner")).json()["results"]
+    assert posts == [
+        {
+            "type": "post",
+            "title": "Winter solstice notes",
+            "subtitle": posts[0]["subtitle"],
+            "link": f"/pages/collections/{collection[0]}/itm_t?site={site}",
+        }
+    ]
+    assert posts[0]["subtitle"].endswith("2026-12-01")
+
+    # Not on the site: nothing. An author: posts, not pages.
+    assert gateway.get(path + "solstice", headers=_asking("usr_al", "user")).json() == {"results": []}
+    main = sqlite3.connect(own.main_database)
+    main.execute("INSERT INTO site_members (site_id, user_id, role, added_at) VALUES (?, ?, 'author', 'x')", (site, al))
+    main.commit()
+    main.close()
+    assert len(gateway.get(path + "solstice", headers=_asking("usr_al", "user")).json()["results"]) == 1
+    author = gateway.get(path + page[1].split()[0], headers=_asking("usr_al", "user")).json()["results"]
+    assert not any(r["type"] == "page" for r in author)
+    assert gateway.get(path + "x&user=usr_y", headers=_asking("usr_al", "user")).status_code == 400
+    assert gateway.get("/_studio/manifest").json()["search"] is True

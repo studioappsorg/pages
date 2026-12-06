@@ -62,6 +62,7 @@ MANIFEST: dict[str, Any] = {
     # Contract 2: StudioHub's Home (design §7): figures, things needing attention, activity.
     "stats": [{**s, "link": f"/{SLUG}{s['link']}"} for s in HOME_STATS],
     "attention": True,
+    "search": True,
     "events": [
         {"type": "site.published", "summary": "{site.name} published", "feed": True},
         # Visitors' messages are for owners here: on a site, authors can't read them.
@@ -347,6 +348,33 @@ def studio_router(settings: Settings, keys: HubKeys, library: Any) -> APIRouter:
         from . import home
 
         return {"stats": home.stats(ensure_account(settings, account, library))}
+
+    @router.get("/accounts/{account}/search")
+    def search(
+        account: str,
+        q: str = "",
+        user: str = "",
+        limit: int = 8,
+        claims: dict[str, Any] = Depends(hub_call),  # noqa: B008  (a closure: Annotated can't name it)
+    ) -> dict[str, Any]:
+        """StudioHub's search everywhere: pages and posts on the sites this person works on."""
+        from . import search as finding
+
+        hub_id = str(claims.get("user") or "")
+        if not hub_id or (user and user != hub_id):
+            raise HTTPException(400, "The token names no person.")
+        own = ensure_account(settings, account, library)
+        main = connect(own.main_database)
+        try:
+            row = main.execute("SELECT id FROM users WHERE hub_user_id = ? AND active = 1", (hub_id,)).fetchone()
+        finally:
+            main.close()
+        owner = claims.get("role") == "owner"
+        if row is None and not owner:
+            return {"results": []}
+        found = finding.find(own, q[:100], row["id"] if row else None, owner, max(1, min(limit, 20)),
+                             settings.base_path)  # fmt: skip
+        return {"results": found}
 
     @router.get("/accounts/{account}/attention")
     def attention(
