@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.27.0 — 6 December 2026
+
+StudioHub automations (F6, contract 2):
+
+- **`message.received` carries the whole message**: the visitor's name, email, phone, subject, what they wrote, every field and the page, so StudioHub's automations can start from a site's Contact form. The manifest has an example, and says Pages offers no actions (sales are invoiced by Ledger).
+- **Hooks send the contract 2 body**: `id`, `type` (`site.published`, `message.received`, `page.saved`), `account`, `occurred_at`, `actor`, `data` and `link`, the same event StudioHub gets. The keys from before stay alongside until 0.29.
+
 ## 0.26.0 — 6 December 2026
 
 - **Detailed visits, with consent.** This is a new setting under Settings → Site → Publishing. Once it is on, published pages ask each visitor whether they accept a cookie, with Accept and Decline side by side. For visitors who accept, Pages records each visit:

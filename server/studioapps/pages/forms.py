@@ -124,6 +124,30 @@ def unread(conn: sqlite3.Connection) -> int:
     return int(conn.execute("SELECT COUNT(*) FROM messages WHERE read = 0").fetchone()[0])
 
 
+def message_data(message_id: str, page: str, fields: dict[str, str]) -> dict[str, Any]:
+    """`message.received` (contract 2): what automations see, e.g. `{{event.email}}`."""
+    return {
+        "message_id": message_id,
+        "name": fields.get("name", ""),
+        "email": fields.get("email", ""),
+        "phone": fields.get("phone", ""),
+        "subject": fields.get("subject", ""),
+        "message": fields.get("message", ""),
+        "fields": fields,
+        "page": page,
+        "from": fields.get("name") or fields.get("email") or "Someone",
+    }
+
+
+MESSAGE_EXAMPLE: dict[str, Any] = {
+    "site": {"id": "site_01JEXAMPLE00", "name": "Acme Bakery"},
+    **message_data(
+        "msg_01JEXAMPLE00", "/contact",
+        {"name": "Sam Lee", "email": "sam@example.com", "phone": "", "message": "Do you do gluten-free cakes?"},
+    ),
+}  # fmt: skip
+
+
 def handle(database: Path, data_root: Path, site_id: str, form: Mapping[str, str], client: str) -> Outcome | None:
     """A posted form, start to finish: keep the message, then email it in the background."""
     from .db import connect
@@ -142,13 +166,14 @@ def handle(database: Path, data_root: Path, site_id: str, form: Mapping[str, str
                 notify(c, data_root, str(outcome.stored), name)
                 row = c.execute("SELECT fields, page_path FROM messages WHERE id = ?", (outcome.stored,)).fetchone()
                 if row is not None:
-                    hooks.fire(c, "message", {"message": {"id": outcome.stored, "page": row["page_path"],
-                                                          "fields": json.loads(row["fields"])}})  # fmt: skip
                     fields = json.loads(row["fields"])
                     site_id = Path(database).parent.name
-                    hooks.tell_hub(c, "message.received", f"message-{outcome.stored}",
-                                   {"from": fields.get("name") or fields.get("email") or "Someone",
-                                    "page": row["page_path"]}, link=f"/messages?site={site_id}")  # fmt: skip
+                    data = message_data(str(outcome.stored), row["page_path"], fields)
+                    link = f"/messages?site={site_id}"
+                    hooks.fire(c, "message", {"message": {"id": outcome.stored, "page": row["page_path"],
+                                                          "fields": fields}},
+                               contract=(f"message-{outcome.stored}", data, link))  # fmt: skip
+                    hooks.tell_hub(c, "message.received", f"message-{outcome.stored}", data, link=link)
             finally:
                 c.close()
 
