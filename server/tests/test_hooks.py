@@ -127,6 +127,13 @@ def test_messages_and_changes_are_told_too(
     by = {c["headers"]["X-Pages-Event"]: json.loads(c["body"]) for c in calls}
     assert by["message"]["message"]["fields"]["email"] == "ana@example.com" and by["message"]["message"]["page"] == "/"
     assert by["saved"] == {**by["saved"], "what": "page", "id": home["id"]}
+    # The contract 2 event, the same one StudioHub gets (StudioHub design §6.8).
+    message = by["message"]
+    assert message["type"] == "message.received" and message["id"].startswith("message-msg")
+    assert message["data"]["email"] == "ana@example.com" and message["data"]["message"] == "Hi there"
+    assert message["data"]["name"] == "Ana" and message["data"]["site"]["id"] == site_id
+    assert message["actor"] == {"type": "visitor", "email": "ana@example.com", "name": "Ana"}
+    assert message["account"] is None and by["saved"]["type"] == "page.saved"
     # A ping from Settings → Hooks says how it went.
     hook = client.get(f"{api}/hooks").json()["hooks"][0]
     receiver.answer = 500

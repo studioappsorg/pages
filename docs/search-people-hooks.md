@@ -56,11 +56,25 @@ X-Pages-Delivery: dlv_…
 X-Pages-Signature: sha256=<hex HMAC-SHA256 of the body, keyed with the hook's secret>
 ```
 
+From 0.27 the body is the Studio Apps event (contract 2), the same one StudioHub receives: `id`,
+`type` (`site.published`, `message.received` or `page.saved`), `account` (the StudioHub account
+behind the hub, `null` on its own), `occurred_at`, `actor` (the visitor, for a message), `data`
+and `link`. The keys from before 0.27 (`event`, `site`, `at` and the event's own) stay alongside
+until 0.29:
+
 ```json
-{"event": "published", "site": {"id": "site_…", "name": "Lumen"}, "at": "2026-12-01T12:00:00Z",
+{"id": "evt_…", "type": "site.published", "account": null, "occurred_at": "2026-12-01T12:00:00Z",
+ "actor": null, "data": {"site": {"id": "site_…", "name": "Lumen"}, "address": "https://lumen.example", …},
+ "link": null,
+ "event": "published", "site": {"id": "site_…", "name": "Lumen"}, "at": "2026-12-01T12:00:00Z",
  "address": "https://lumen.example", "pages": 12, "items": 3,
  "archive": "https://pages.example.com/_ps/archive/….zip", "archiveExpires": 3600}
 ```
+
+A message's `data` has `message_id`, `name`, `email`, `phone`, `subject`, `message`, `fields`,
+`page` and `site`, and its `id` (`message-msg_…`) is the same one StudioHub gets, so StudioHub's
+automations can start from `message.received`. Pages offers automations no actions: a sale made
+on a site is invoiced by Ledger, so automations start from Ledger's `invoice.paid`.
 
 To check a message, work out the HMAC of the raw body with the secret and compare it with the header in constant time. In Python:
 

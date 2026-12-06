@@ -40,6 +40,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from . import __version__
 from .config import Settings
 from .db import connect, migrate, now, transaction
+from .forms import MESSAGE_EXAMPLE
 from .home import STATS as HOME_STATS
 from .ids import new_id
 
@@ -71,8 +72,12 @@ MANIFEST: dict[str, Any] = {
             "summary": "New message on {site.name} from {from}",
             "feed": True,
             "roles": ["owner"],
+            "example": MESSAGE_EXAMPLE,
         },
     ],
+    # Contract 2: no actions. Pages is where people arrive; a sale made on a site is invoiced
+    # by Ledger, so automations start from Ledger's invoice.paid (design §6.5).
+    "actions": [],
 }
 
 _USERNAME = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
