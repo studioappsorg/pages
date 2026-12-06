@@ -66,6 +66,13 @@ class Settings:
     server_ips: tuple[str, ...] = ()
     """This server's public addresses (PAGES_SERVER_IPS), for checking a domain's DNS."""
 
+    geo_dir: Path | None = None
+    """Where the location database for detailed visits is kept (PAGES_GEO_DIR); <data>/geo."""
+
+    geo_download: bool = True
+    """Whether to download that database from DB-IP each month (PAGES_GEO_DOWNLOAD=off to stop;
+    then put dbip-city-lite.mmdb there yourself, or locations stay blank)."""
+
     trusted_proxies: str = "127.0.0.1"
     """Whose X-Forwarded-For to believe (PAGES_TRUSTED_PROXIES): the edge, 172.31.250.2."""
 
@@ -106,6 +113,10 @@ class Settings:
         return self.edge_dir or self.data_dir / "edge"
 
     @property
+    def geo_folder(self) -> Path:
+        return self.geo_dir or self.data_dir / "geo"
+
+    @property
     def main_database(self) -> Path:
         return self.data_dir / "pages.db"
 
@@ -128,6 +139,8 @@ class Settings:
             edge_dir=_path("PAGES_EDGE_DIR", own / "edge"),
             edge_upstream=os.environ.get("PAGES_EDGE_UPSTREAM", "pages-app:8080").strip(),
             server_ips=_list("PAGES_SERVER_IPS"),
+            geo_dir=_path("PAGES_GEO_DIR", own / "geo"),
+            geo_download=os.environ.get("PAGES_GEO_DOWNLOAD", "on").strip().lower() not in ("off", "0", "false", "no"),
             trusted_proxies=os.environ.get("PAGES_TRUSTED_PROXIES", "127.0.0.1").strip() or "127.0.0.1",
             hub=hub,
             hub_root=data if hub else None,

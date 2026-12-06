@@ -49,6 +49,7 @@ ANALYTICS = {"none", "goatcounter", "plausible", "umami"}
 _HTTPS = re.compile(r"^https://[A-Za-z0-9.-]+(?::\d{1,5})?(?:/[A-Za-z0-9._~/-]*)?$")
 _ORIGIN = re.compile(r"^https?://[A-Za-z0-9.-]+(?::\d{1,5})?$")
 _DOMAIN = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$")
+_SITE_PATH = re.compile(r"^/[A-Za-z0-9._~/-]*(?:#[A-Za-z0-9_-]+)?$")
 _UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 MANIFEST = ".pages-manifest.json"
 
@@ -87,10 +88,25 @@ def normalise_settings(value: Any) -> dict[str, Any]:
         if not _HTTPS.match(script) or not _UUID.match(website):
             raise Conflict("Umami needs its script address and the website id it gave you.")
         analytics |= {"script": script, "website": website}
-    return {"url": url, "shareImage": share, "analytics": analytics}
+    raw_visitors = value.get("visitors")
+    visitors_in: dict[str, Any] = raw_visitors if isinstance(raw_visitors, dict) else {}
+    privacy = str(visitors_in.get("privacy") or "").strip()
+    if privacy and not (_SITE_PATH.match(privacy) or _HTTPS.match(privacy)):
+        raise Conflict("The privacy page is one of the site's pages (/privacy/) or a full https:// address.")
+    visitors = {"detailed": bool(visitors_in.get("detailed")), "privacy": privacy}
+    return {"url": url, "shareImage": share, "analytics": analytics, "visitors": visitors}
 
 
 def analytics_snippet(settings_json: dict[str, Any]) -> str:
+    """The site's analytics tag, and the cookie question when detailed visits are on (tracking.py)."""
+    v = settings_json.get("visitors") or {}
+    if not v.get("detailed"):
+        return _provider_snippet(settings_json)
+    tag = f'<script defer src="/_ps/visits.js" data-privacy="{html.escape(v.get("privacy") or "")}"></script>'
+    return "\n".join(part for part in (_provider_snippet(settings_json), tag) if part)
+
+
+def _provider_snippet(settings_json: dict[str, Any]) -> str:
     a = settings_json.get("analytics") or {}
     esc = html.escape
     if a.get("provider") == "goatcounter":
@@ -108,7 +124,8 @@ def read_settings(conn: sqlite3.Connection) -> dict[str, Any]:
     raw = json.loads(conn.execute("SELECT settings FROM site").fetchone()["settings"] or "{}")
     publishing = raw.get("publishing") or {}
     return {"url": publishing.get("url", ""), "shareImage": publishing.get("shareImage", ""),
-            "analytics": publishing.get("analytics") or {"provider": "none"}}  # fmt: skip
+            "analytics": publishing.get("analytics") or {"provider": "none"},
+            "visitors": publishing.get("visitors") or {"detailed": False, "privacy": ""}}  # fmt: skip
 
 
 def save_settings(conn: sqlite3.Connection, value: Any) -> dict[str, Any]:

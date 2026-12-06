@@ -6,6 +6,8 @@ other request goes on to the app. Only three things are dynamic:
 
 - `/dl/<item>/`: counts the download, then sends the visitor to the file;
 - `/_ps/health`: for uptime checks;
+- `/_ps/hit`, `/_ps/leave`, `/_ps/forget`: detailed visits, for people who accepted the site's
+  cookie question (tracking.py);
 - a missing page: the site's 404.html, with status 404.
 
 Nothing else of the app is reachable at a site's domain: not the editor, not the API.
@@ -19,12 +21,13 @@ import re
 import sqlite3
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import anyio
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 
-from . import __version__, visits
+from . import __version__, geo, tracking, visits
 from .config import Settings
 from .db import connect, transaction
 from .domains import Lookup
@@ -194,6 +197,109 @@ async def form_post(folder: str, site_id: str, scope: Any, receive: Any) -> Resp
     return RedirectResponse(f"{page}#{outcome.anchor}", status_code=303, headers=_HEADERS)
 
 
+_VISITOR_PATHS = ("/_ps/hit", "/_ps/leave", "/_ps/forget")
+
+
+def _detailed(database: Path) -> bool:
+    conn = connect(database)
+    try:
+        row = conn.execute("SELECT settings FROM site").fetchone()
+    finally:
+        conn.close()
+    raw = json.loads((row["settings"] if row else None) or "{}")
+    return bool(((raw.get("publishing") or {}).get("visitors") or {}).get("detailed"))
+
+
+def _cookie(response: Response, value: str | None, secure: bool) -> None:
+    """The visitor's id cookie: HttpOnly, and Secure whenever the site is reached over https (it is
+    behind the edge; plain http is only ever a local trial)."""
+    if value is None:
+        response.delete_cookie(tracking.VISITOR, path="/", secure=secure, httponly=True, samesite="lax")
+    else:
+        response.set_cookie(tracking.VISITOR, value, max_age=tracking.VISITOR_DAYS * 86400, path="/",
+                            secure=secure, httponly=True, samesite="lax")  # fmt: skip
+
+
+async def visitor_post(folder: str, site_id: str, scope: Any, receive: Any, settings: Settings) -> Response:
+    """`/_ps/hit` (a page opened), `/_ps/leave` (how long it was in view) and `/_ps/forget` (they
+    declined after accepting). Nothing is kept without the visitor's yes (tracking.py)."""
+    request = Request(scope, receive)
+    headers = {**_HEADERS, "Cache-Control": "no-store"}
+    nothing = Response(status_code=204, headers=headers)
+    if request.method != "POST" or not _ID.match(site_id):
+        return PlainTextResponse("Not found.", status_code=404)
+    host = _host(scope)
+    origin = request.headers.get("origin")
+    if origin and origin != "null" and (urlsplit(origin).hostname or "").lower() != host:
+        return PlainTextResponse("Not from this site.", status_code=403, headers=headers)
+    raw = await request.body()
+    try:
+        body = json.loads(raw[:4096] or b"{}") if len(raw) <= 4096 else {}
+    except ValueError:
+        body = {}
+    if not isinstance(body, dict):
+        body = {}
+    database = Path(folder) / "sites" / site_id / "site.db"
+    visitor = request.cookies.get(tracking.VISITOR, "")
+    path = (scope.get("path") or "").rstrip("/")
+    secure = request.url.scheme == "https" or request.headers.get("x-forwarded-proto", "").lower() == "https"
+
+    if path == "/_ps/forget":
+        if visitor:
+            await anyio.to_thread.run_sync(lambda: _with(database, lambda c: tracking.forget(c, visitor)))
+        _cookie(nothing, None, secure)
+        return nothing
+
+    allowed = request.cookies.get(tracking.CONSENT) == "yes" and request.headers.get("sec-gpc") != "1"
+    if not allowed:
+        if visitor:
+            _cookie(nothing, None, secure)
+        return nothing
+
+    if path == "/_ps/leave":
+        try:
+            view, seconds = int(body.get("view") or 0), float(body.get("seconds") or 0)
+        except (TypeError, ValueError):
+            return nothing
+        if visitor:
+            await anyio.to_thread.run_sync(lambda: _with(database, lambda c: tracking.leave(c, visitor, view, seconds)))
+        return nothing
+
+    address = request.client.host if request.client else ""
+    agent = request.headers.get("user-agent", "")
+    folder_geo = settings.geo_folder
+
+    def record(conn: sqlite3.Connection) -> tuple[str, int] | None:
+        if not _detailed(database):
+            return None
+        geo.keep_fresh(folder_geo, settings.geo_download)
+        return tracking.hit(
+            conn, visitor, path=str(body.get("path") or "/")[:300], title=str(body.get("title") or ""),
+            referrer=str(body.get("referrer") or "")[:500], host=host, address=address, user_agent=agent,
+            locate=lambda ip: geo.locate(folder_geo, ip),
+        )  # fmt: skip
+
+    try:
+        done = await anyio.to_thread.run_sync(lambda: _with(database, record))
+    except sqlite3.Error:
+        return nothing
+    if done is None:
+        return nothing
+    response = JSONResponse({"view": done[1]}, headers=headers)
+    _cookie(response, done[0], secure)
+    return response
+
+
+def _with(database: Path, fn: Any) -> Any:
+    if not database.is_file():
+        return None
+    conn = connect(database)
+    try:
+        return fn(conn)
+    finally:
+        conn.close()
+
+
 class PublishedSites:
     """ASGI layer: requests for a site's domain are answered from its published files."""
 
@@ -201,12 +307,17 @@ class PublishedSites:
         self.app = app
         self.lookup = Lookup(settings)
         self.private_ok = not settings.hub
+        self.settings = settings
 
     async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
         if scope["type"] == "http":
             found = self.lookup(_host(scope))
             if found is not None and (scope.get("path") or "").rstrip("/") == "/_ps/form":
                 response = await form_post(found[0], found[1], scope, receive)
+                await response(scope, receive, send)
+                return
+            if found is not None and (scope.get("path") or "").rstrip("/") in _VISITOR_PATHS:
+                response = await visitor_post(found[0], found[1], scope, receive, self.settings)
                 await response(scope, receive, send)
                 return
             if found is not None and (scope.get("path") or "").startswith("/_ps/api/"):

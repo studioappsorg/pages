@@ -720,6 +720,34 @@ function PublishingCard({ siteId }: { siteId: string }) {
         </div>
       )}
       {a.provider !== 'none' && <p class="hint">Added to published pages only, never to the editor's preview.</p>}
+      <label class="check">
+        <input type="checkbox" checked={value.visitors.detailed}
+               onChange={(e) => setValue({ ...value, visitors: { ...value.visitors, detailed: e.currentTarget.checked } })} />
+        <span>Detailed visits: ask visitors to accept a cookie, then record where they came from, the pages they open and how long they stay.</span>
+      </label>
+      {value.visitors.detailed && (
+        <>
+          <label class="field">
+            <span>Privacy page</span>
+            <input value={value.visitors.privacy} placeholder="/privacy/" spellcheck={false}
+                   onInput={(e) => setValue({ ...value, visitors: { ...value.visitors, privacy: e.currentTarget.value } })} />
+            <small class="hint">Linked from the cookie question. A page of this site (/privacy/) or a full https:// address.</small>
+          </label>
+          <details class="hint">
+            <summary>What to say on your privacy page</summary>
+            <p>
+              "With your permission, this site sets a cookie (ps_vid) to recognise your visits for six months. It records the
+              pages you open, how long you stay, the site you came from, your browser and device, and your approximate
+              location worked out from your IP address. Your IP address is deleted after 30 days and everything else
+              after 400 days. It's used only to understand how this site is used and is never shared or sold. You can
+              change your answer at any time with the Cookie settings link."
+            </p>
+            <p>Add a link to <code>#cookie-settings</code> (in your footer, say) so visitors can change their answer.
+              People whose browser sends Global Privacy Control are never asked and never recorded.</p>
+          </details>
+        </>
+      )}
+      <p class="hint">Changes reach the live site the next time you publish.</p>
       <SaveBar {...save} dirty={JSON.stringify(value) !== JSON.stringify(saved)}
                onSave={() => void save.run(async () => { const p = await api.savePublishing(siteId, value); setSaved(p); setValue(p); })} />
     </div>

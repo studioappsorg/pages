@@ -476,6 +476,8 @@ export interface Publishing {
   url: string;
   shareImage: string;
   analytics: Analytics;
+  /** Detailed visits (0.26): asks visitors about a cookie; records only for those who accept. */
+  visitors: { detailed: boolean; privacy: string };
 }
 
 export interface Message {
@@ -781,6 +783,9 @@ export const api = {
   changes: (site: string) => get<Change[]>(`/sites/${enc(site)}/changes`),
   messages: (site: string) => get<{ messages: Message[]; unread: number; mail: boolean }>(`/sites/${enc(site)}/messages`),
   visits: (site: string) => get<VisitSummary>(`/sites/${enc(site)}/visits`),
+  recentVisits: (site: string, before?: number) =>
+    get<{ visits: DetailedVisit[]; more: boolean }>(`/sites/${enc(site)}/visits/recent${before ? `?before=${before}` : ''}`),
+  forgetVisitor: (site: string, visitor: string) => send<void>('DELETE', `/sites/${enc(site)}/visitors/${enc(visitor)}`),
   unreadMessages: (site: string) => get<{ unread: number }>(`/sites/${enc(site)}/messages/unread`),
   markMessage: (site: string, id: string, read: boolean) =>
     send<{ read: boolean; unread: number }>('PATCH', `/sites/${enc(site)}/messages/${enc(id)}`, { read }),
@@ -844,4 +849,36 @@ export interface VisitSummary {
   week: { views: number; visitors: number };
   month: { views: number; visitors: number };
   top: { path: string; views: number }[];
+  detailed: DetailedSummary;
+}
+
+export interface Ranked { name: string; visits: number }
+
+export interface DetailedSummary {
+  on: boolean;
+  visits: number;
+  visitors: number;
+  averageSeconds: number;
+  pagesPerVisit: number;
+  countries: Ranked[];
+  cities: Ranked[];
+  referrers: Ranked[];
+  devices: Ranked[];
+  browsers: Ranked[];
+}
+
+export interface DetailedVisit {
+  id: number;
+  visitor: string;
+  startedAt: string;
+  seconds: number;
+  pages: number;
+  /** Kept 30 days, then null. */
+  ip: string | null;
+  countryCode: string; country: string; region: string; city: string;
+  browser: string; os: string; device: string;
+  referrer: string;
+  landing: string;
+  returning: boolean;
+  journey: { path: string; title: string; at: string; seconds: number }[];
 }

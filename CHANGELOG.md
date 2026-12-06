@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.26.0 — 6 December 2026
+
+- **Detailed visits, with consent.** This is a new setting under Settings → Site → Publishing. Once it is on, published pages ask each visitor whether they accept a cookie, with Accept and Decline side by side. For visitors who accept, Pages records each visit:
+  - roughly where they are (country, region and city);
+  - their IP address, for 30 days;
+  - their browser and device;
+  - the site they came from;
+  - each page they opened, in order, and how long it was in view;
+  - their time on the site.
+
+  A visit ends after 30 minutes away. Everything except the address is kept for 400 days.
+- **Privacy controls.** A visitor's browser that sends Global Privacy Control is never asked and never recorded. A `#cookie-settings` link anywhere on the site opens the question again. Declining after accepting deletes what was recorded. Settings has a field for a privacy page and suggested wording for it.
+- **The Visits screen** now also shows:
+  - detailed visits and visitors;
+  - average time on site and pages per visit;
+  - top places, countries, referring sites, devices and browsers;
+  - the latest visits, each with the pages it went through.
+
+  Managers can forget a visitor. Authors don't see detailed visits.
+- **Locations** come from DB-IP's free IP to City Lite database. It is credited on the Visits screen and downloaded monthly into `<data>/geo` (`PAGES_GEO_DIR`; `PAGES_GEO_DOWNLOAD=off` to stop). See docs/visits.md.
+- The cookieless counts from 0.24 carry on for everyone.
+
 ## 0.25.0 — 6 December 2026
 
 - **StudioHub's search everywhere:** pages by title or address, and posts by title, across the
