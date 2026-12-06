@@ -489,6 +489,8 @@ export interface Message {
 export interface MailSettings {
   host: string; port: number; security: 'starttls' | 'ssl' | 'none'; username: string; hasPassword: boolean;
   from: string; to: string; configured: boolean; password?: string;
+  /** Behind StudioHub: the hub sends the email, so only `to` is needed. */
+  throughHub?: boolean;
 }
 
 export interface Redirect { from: string; to: string; kind: 'auto' | 'manual'; at: string; shadowed: boolean }

@@ -4,6 +4,11 @@ about messages from Contact form sections.
 Any SMTP server works: your host's, or a service such as Amazon SES, Postmark or Mailgun. The
 password is stored encrypted, like connection keys. Without settings, messages are still kept: they
 wait in Messages.
+
+Behind StudioHub every email goes through the hub instead (StudioHub design §5.3): only "Send
+messages to" is needed, and send() hands the message to `POST /_hub/api/apps/pages/accounts/{a}/mail`,
+which sends it with the account's sending setup. The mail server settings are kept, unused, for if
+the site leaves the hub.
 """
 
 from __future__ import annotations
@@ -35,13 +40,22 @@ def _raw(conn: sqlite3.Connection) -> dict[str, Any]:
     return raw
 
 
+def through_hub() -> bool:
+    """Behind StudioHub: every email goes through the hub."""
+    from . import hooks
+
+    return hooks.HUB is not None
+
+
 def read(conn: sqlite3.Connection) -> dict[str, Any]:
     """The settings as the editor shows them (whether a password is kept, never the password)."""
     mail = _raw(conn).get("mail") or {}
+    hub = through_hub()
+    ready = bool(mail.get("to")) if hub else bool(mail.get("host") and mail.get("to"))
     return {
         "host": mail.get("host", ""), "port": mail.get("port", 587), "security": mail.get("security", "starttls"),
         "username": mail.get("username", ""), "hasPassword": bool(mail.get("password")),
-        "from": mail.get("from", ""), "to": mail.get("to", ""), "configured": bool(mail.get("host") and mail.get("to")),
+        "from": mail.get("from", ""), "to": mail.get("to", ""), "configured": ready, "throughHub": hub,
     }  # fmt: skip
 
 
@@ -64,6 +78,13 @@ def save(conn: sqlite3.Connection, data_root: Path, value: Any) -> dict[str, Any
     for label, address in (("From", sender), ("Send messages to", to)):
         if address and not EMAIL.match(address):
             raise MailError(f"{label}: {address} isn't an email address.")
+    if through_hub():  # only where messages go; the mail server settings stay as they were
+        with transaction(conn):
+            raw = _raw(conn)
+            current = raw.get("mail") or {}
+            raw["mail"] = {**current, "to": to} if (to or current.get("host")) else {}
+            conn.execute("UPDATE site SET settings = ?, updated_at = ?", (json.dumps(raw), now()))
+        return read(conn)
     if host and not (sender and to):
         raise MailError("Fill in who it's from and where messages go.")
     with transaction(conn):
@@ -83,6 +104,11 @@ def send(
 ) -> None:
     """Send an email to the site's address. Raises MailError with a reason a person can act on."""
     mail = _raw(conn).get("mail") or {}
+    if through_hub():
+        if not mail.get("to"):
+            raise MailError("Say where messages go (Settings → Email).")
+        _to_hub(conn, to=mail["to"], subject=subject[:200], body=body, reply_to=reply_to, name=name[:80])
+        return
     if not mail.get("host") or not mail.get("to"):
         raise MailError("No mail server is set up (Settings → Email).")
     message = EmailMessage()
@@ -113,3 +139,34 @@ def send(
         raise MailError("The mail server didn't accept the username and password.") from exc
     except (smtplib.SMTPException, OSError) as exc:
         raise MailError(f"Couldn't send through {host}:{port} ({exc.__class__.__name__}: {exc}).") from exc
+
+
+HUB_OPEN: Any = None
+"""How messages reach StudioHub: urllib.request.urlopen, or a stand-in in tests."""
+
+
+def _to_hub(conn: sqlite3.Connection, *, to: str, subject: str, body: str, reply_to: str, name: str) -> None:
+    """Hand one message to StudioHub, which sends it with the account's sending setup."""
+    import urllib.error
+    import urllib.request
+    from urllib.parse import quote
+
+    from . import hooks
+
+    assert hooks.HUB is not None
+    hub_url, credential, _ = hooks.HUB
+    account = hooks._data_root(conn).parent.name  # <hub root>/<account>/pages
+    message = {"to": to, "subject": subject, "text": body, "from_name": name or "Website",
+               "reply_to": reply_to if reply_to and EMAIL.match(reply_to) else ""}  # fmt: skip
+    request = urllib.request.Request(
+        f"{hub_url}/_hub/api/apps/pages/accounts/{quote(account)}/mail",
+        data=json.dumps(message, ensure_ascii=False).encode(), method="POST",
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {credential}"},
+    )  # fmt: skip
+    try:
+        with (HUB_OPEN or urllib.request.urlopen)(request, timeout=10) as response:  # the hub's address
+            response.read()
+    except urllib.error.HTTPError as exc:
+        raise MailError(f"StudioHub didn't take the email ({exc.code}).") from exc
+    except (OSError, ValueError) as exc:
+        raise MailError(f"Couldn't reach StudioHub to send the email ({exc}).") from exc

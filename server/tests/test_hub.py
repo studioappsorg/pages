@@ -364,3 +364,42 @@ def test_search_for_the_hubs_search_everywhere(gateway: TestClient, hub_settings
     assert not any(r["type"] == "page" for r in author)
     assert gateway.get(path + "x&user=usr_y", headers=_asking("usr_al", "user")).status_code == 400
     assert gateway.get("/_studio/manifest").json()["search"] is True
+
+
+def test_emails_go_through_the_hub(gateway: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """StudioHub design §5.3: behind the hub, a site's message emails are handed to the hub, which
+    sends them with the account's sending setup. Only "Send messages to" is needed here."""
+    import io
+    import json as jsonlib
+
+    from studioapps.pages import mail
+
+    handed: list[tuple[str, dict[str, Any], dict[str, str]]] = []
+
+    def hub_open(request: Any, timeout: float) -> Any:
+        handed.append((request.full_url, jsonlib.loads(request.data), dict(request.header_items())))
+        return io.BytesIO(b'{"id": "mail_1", "status": "waiting"}')
+
+    monkeypatch.setattr(mail, "HUB_OPEN", hub_open)
+    site = gateway.get("/pages/api/v1/sites", headers=person()).json()[0]["id"]
+    api = f"/pages/api/v1/sites/{site}/mail"
+    writer = person() | {"X-CSRF-Token": "hubcsrf"}
+    shown = gateway.get(api, headers=person()).json()
+    assert shown["throughHub"] is True and shown["configured"] is False
+    saved = gateway.put(api, json={"value": {"to": "zoe@example.com"}}, headers=writer)
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["configured"] is True and saved.json()["host"] == ""
+
+    sent = gateway.post(f"{api}/test", headers=writer).json()
+    assert sent == {"sent": True, "to": "zoe@example.com"}
+    [(url, body, headers)] = handed
+    assert url == "http://studiohub-app:8090/_hub/api/apps/pages/accounts/acme/mail"
+    assert headers["Authorization"] == "Bearer shc_x"
+    assert body["to"] == "zoe@example.com" and body["subject"].endswith("A test from Pages")
+
+    def hub_down(request: Any, timeout: float) -> Any:
+        raise OSError("connection refused")
+
+    monkeypatch.setattr(mail, "HUB_OPEN", hub_down)
+    failed = gateway.post(f"{api}/test", headers=writer).json()
+    assert failed["sent"] is False and "Couldn't reach StudioHub" in failed["error"]
