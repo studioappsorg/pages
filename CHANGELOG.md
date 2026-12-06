@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.27.1 — 6 December 2026
+
+- **Behind StudioHub, every email goes through the hub** (StudioHub design §5.3). Messages from Contact form sections are handed to StudioHub, which sends them with the account's sending setup. Settings → Email asks only where messages go; the mail server settings are kept, unused, for if the site leaves the hub.
+
 ## 0.27.0 — 6 December 2026
 
 StudioHub automations (F6, contract 2):

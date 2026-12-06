@@ -43,6 +43,19 @@ export function EmailTab({ siteId }: { siteId: string }) {
         Amazon SES, Postmark or Mailgun.</p>
       {error && <Notice tone="error">{error}</Notice>}
       {message && <Notice tone="success">{message}</Notice>}
+      {value.throughHub ? (
+        <form class="form-grid" onSubmit={(e) => void save(e)}>
+          <Notice tone="info">Emails go through StudioHub, with your business's sending setup there (Business → Sending). Just say where messages go.</Notice>
+          <label class="field"><span>Send messages to</span>
+            <input type="email" value={value.to} placeholder="you@yourdomain.com" onInput={(e) => set({ to: e.currentTarget.value })} />
+            <small class="hint">Leave empty to keep messages in Messages only.</small>
+          </label>
+          <div class="actions">
+            <button type="submit" class="btn btn--primary" disabled={busy}>Save</button>
+            {value.configured && <button type="button" class="btn" disabled={busy} onClick={() => void test()}>Send a test email</button>}
+          </div>
+        </form>
+      ) : (
       <form class="form-grid" onSubmit={(e) => void save(e)}>
         <label class="field"><span>Mail server</span>
           <input value={value.host} placeholder="smtp.example.com" spellcheck={false} onInput={(e) => set({ host: e.currentTarget.value })} />
@@ -78,6 +91,7 @@ export function EmailTab({ siteId }: { siteId: string }) {
           {value.configured && <button type="button" class="btn" disabled={busy} onClick={() => void test()}>Send a test email</button>}
         </div>
       </form>
+      )}
     </div>
   );
 }
