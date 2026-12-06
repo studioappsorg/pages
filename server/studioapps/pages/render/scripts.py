@@ -140,6 +140,9 @@ POSTS = resources.files("studioapps.pages.render").joinpath("posts.js").read_tex
 SEARCH = resources.files("studioapps.pages.render").joinpath("search.js").read_text(encoding="utf-8")
 """Site search, in the browser (search.py)."""
 
+VISITS = resources.files("studioapps.pages.render").joinpath("visits.js").read_text(encoding="utf-8")
+"""The cookie question and detailed visits, for sites that turn them on (tracking.py)."""
+
 # Sections gently appear as they scroll into view (Brand → Visitors), with Motion. Content already
 # on screen is left alone; nothing is hidden without JavaScript or with reduced motion.
 REVEAL = """/* Pages: sections enter as they scroll into view (Motion): fade, rise or slide, the items of
@@ -264,6 +267,8 @@ def ps_file(path: str, library: Library) -> tuple[bytes, str] | None:
         return POSTS.encode(), "text/javascript"
     if path == "search.js":
         return SEARCH.encode(), "text/javascript"
+    if path == "visits.js":
+        return VISITS.encode(), "text/javascript"
     if path.startswith("sections/") and path.endswith(".js"):
         for component in library.all():
             for v in component.variations:
@@ -291,7 +296,8 @@ def ps_files(html: str) -> list[str]:
     return sorted(
         set(
             re.findall(
-                r'_ps/((?:lib|sections)/[A-Za-z0-9._/\-]+|ps\.js|start\.js|reveal\.js|posts\.js|search\.js)"', html
+                r'_ps/((?:lib|sections)/[A-Za-z0-9._/\-]+|ps\.js|start\.js|reveal\.js|posts\.js|search\.js|visits\.js)"',
+                html,
             )
         )
     )

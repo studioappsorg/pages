@@ -50,6 +50,7 @@ MANAGER_ONLY: frozenset[tuple[str, str]] = frozenset(
         ("PUT", "/builder/fields"), ("POST", "/builder/save"), ("DELETE", "/builder/layout"),
         ("PUT", "/hooks"), ("POST", "/hooks/try"),
         ("PUT", "/members/{user_id}"), ("DELETE", "/members/{user_id}"),
+        ("DELETE", "/visitors/{visitor_id}"),
     )
 )  # fmt: skip
 """Changes only a site's managers (and owners) can make."""
@@ -67,9 +68,9 @@ AUTHOR_MAY: frozenset[tuple[str, str]] = frozenset(
 
 AUTHOR_CANT_SEE: tuple[str, ...] = (
     _SITE + "/messages", _SITE + "/mail", _SITE + "/connections", _SITE + "/integrations", _SITE + "/domain",
-    _SITE + "/hooks", _SITE + "/members",
+    _SITE + "/hooks", _SITE + "/members", _SITE + "/visits/recent",
 )  # fmt: skip
-"""What authors can't read: visitors' messages, and settings they can't change."""
+"""What authors can't read: visitors' messages and visits, and settings they can't change."""
 
 PREVIEW_CALLS = frozenset({"/site/{site_id}/_ps/api/{name}/{path:path}", "/site/{site_id}/_ps/form"})
 """Posts the preview makes as any visitor would (a connection's data, a contact form)."""

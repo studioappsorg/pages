@@ -876,3 +876,13 @@ button.image-input__thumb:hover { border-color: var(--ui-accent); }
 .visit-chart__ends { display: flex; justify-content: space-between; margin: 4px 0 20px; }
 .visit-table { max-width: 640px; }
 .visit-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.visit-detailed { margin-top: 32px; }
+.visit-ranked-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 24px; align-items: start; }
+.visit-ranked { margin: 0; }
+.visit-recent { width: 100%; }
+.visit-recent .num { text-align: right; font-variant-numeric: tabular-nums; }
+.visit-recent .mono, .visit-journey .mono { font-family: var(--ui-mono, ui-monospace, monospace); font-size: 13px; }
+.visit-recent tr.is-open td { border-bottom-color: transparent; }
+.visit-recent__actions { text-align: right; white-space: nowrap; }
+.visit-journey { margin: 0 0 10px; padding-left: 22px; display: grid; gap: 4px; }
+.visit-credit { margin-top: 16px; }
