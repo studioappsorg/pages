@@ -460,6 +460,8 @@ Same stack as Campaign, Ledger and Forms, so code, conventions and UI carry acro
 
 The UI is the Studio standard: logo top left, one horizontal top toolbar for every section, resizable side panels, and linen (light) and navy (dark) colours. Panel widths and last-used tabs are remembered locally.
 
+**Simple at first glance (0.28, stage 1 of 3).** The top bar has five sections: **Pages · Posts · Messages · Design · Settings**. Design holds Templates, Brand, Sections (the Library) and Media as tabs; Settings holds Site, Menu, Visits, People and Email first, then Site values, Studio Apps, Connections, Redirects and Hooks. Every tab has its own address. Screens use the shared kit (`@studioapps/ui`): *What to do next* on the left, numbered *How to* on the right, and a window that doesn't scroll. Stage 2 makes each Settings and Design tab fit without scrolling; stage 3 reworks the page editor (preview and section list first, a section opens in a pop-up, page settings on demand), Posts, Messages and Media.
+
 ---
 
 ## 13. Repository and development

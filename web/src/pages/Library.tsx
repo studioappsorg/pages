@@ -46,7 +46,7 @@ export function LibraryScreen() {
   }, [siteId, reloads]);
 
   return (
-    <main class="content content--wide">
+    <div class="screen">
       <header class="page-header">
         <div>
           <h1>Library</h1>
@@ -69,7 +69,7 @@ export function LibraryScreen() {
       {siteId && tab === 'packs' && (
         <PacksTab siteId={siteId} packs={packs} owner={owner} manage={manage} onChanged={() => setReloads((n) => n + 1)} />
       )}
-    </main>
+    </div>
   );
 }
 

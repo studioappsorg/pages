@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.28.0 — 11 December 2026
+
+The first of three steps making Pages simple at first glance, with more there when you go looking, as in the other Studio apps.
+
+- **Five sections in the top bar instead of eight:** Pages, Posts, Messages, Design and Settings.
+  - **Posts** is what was Collections (the blog, guides, releases).
+  - **Design** brings the look together in tabs: Templates, Brand (moved from Settings), Sections (what was the Library) and Media.
+  - **Visits** is now a tab in Settings, and this week's visitors show in the side panel.
+  - Old addresses (`/collections`, `/templates`, `/library`, `/media`, `/visits`) still work and open the new place. StudioHub Home's "Visits this week" links straight to it.
+- **Side panels, as in the other apps.** On Messages, Design and Settings:
+  - **What to do next**, on the left, lists changes waiting to be published (click to open Publish), new messages, a site address still to set, and the everyday jobs.
+  - **How to**, on the right, gives numbered steps for the screen you're on.
+  - On narrower screens they're buttons in the top bar. The page editor and Posts get them in the next steps, when they're reworked.
+- **Settings and Design tabs have their own addresses** (`/settings/menu`, `/design/brand`, …), so links, reloads and Back work, and the window no longer scrolls: only the tab's contents do. Everyday tabs come first; Studio Apps, Connections, Redirects and Hooks are at the end. Someone opening a tab they can't use (an editor at Hooks, say) goes to one they can.
+- **The shared Studio Apps kit** (`@studioapps/ui` 0.4.1) now draws these screens, so Pages follows the look chosen in StudioHub's Appearance. When that's "Each app's own colour", Pages keeps its rust.
+- **Fixed:** the screen didn't redraw when only the part of the address after `?` changed (the section builder going from one layout to another, say).
+
 ## 0.27.1 — 6 December 2026
 
 - **Behind StudioHub, every email goes through the hub** (StudioHub design §5.3). Messages from Contact form sections are handed to StudioHub, which sends them with the account's sending setup. Settings → Email asks only where messages go; the mail server settings are kept, unused, for if the site leaves the hub.

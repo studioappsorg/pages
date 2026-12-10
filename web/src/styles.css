@@ -132,9 +132,12 @@ a.btn:not(.btn--primary) { color: var(--ui-text); }
 }
 /* Every screen's content is the same width: the .content column. */
 .form-card { display: flex; flex-direction: column; gap: 16px; margin-bottom: 24px; }
+.form-card + .form-card { margin-top: 0; } /* the kit's .card + .card spacing, on top of the margin above */
 .form-card h2 { font-size: 17px; }
 
-.notice { padding: 11px 14px; border-radius: 9px; font-size: 14px; background: var(--ui-accent-soft); }
+.notice { display: block; padding: 11px 14px; border-radius: 9px; font-size: 14px; background: var(--ui-accent-soft); }
+/* The shared kit's <Notice> (text, then an action beside it) lays out as the kit does. */
+.notice:has(> .notice__text) { display: flex; gap: 12px 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .notice--error { background: var(--ui-danger-soft); color: var(--ui-danger); }
 .notice--success { background: var(--ui-success-soft); color: var(--ui-success); }
 
@@ -182,7 +185,7 @@ a.btn:not(.btn--primary) { color: var(--ui-text); }
   .page-header { flex-direction: column; }
   .app-bar { padding: 8px 12px; gap: 4px 8px; }
   .app-bar__user { order: 2; }
-  .app-bar__nav { order: 3; flex-basis: 100%; flex-wrap: wrap; }
+  .app-bar__nav { order: 3; flex-basis: 100%; flex-wrap: wrap; overflow-x: visible; }
   .app-bar__link { padding: 6px 9px; }
 }
 
@@ -518,7 +521,7 @@ button.image-input__thumb:hover { border-color: var(--ui-accent); }
 .item-row.is-active { background: var(--ui-accent-soft); border-color: var(--ui-accent); }
 .item-row__title { font-weight: 650; font-size: 14px; }
 .item-row__meta { display: flex; gap: 6px; align-items: center; font-size: 12.5px; color: var(--ui-muted); }
-.status { padding: 0 6px; border-radius: 6px; font-size: 11.5px; font-weight: 700; }
+.status { display: inline; padding: 0 6px; border-radius: 6px; font-size: 11.5px; font-weight: 700; }
 .status--published { background: var(--ui-success-soft); color: var(--ui-success); }
 .status--draft { background: var(--ui-bg); color: var(--ui-muted); border: 1px solid var(--ui-border); }
 .status--scheduled { background: var(--ui-accent-soft); color: var(--ui-accent-text); }
@@ -886,3 +889,27 @@ button.image-input__thumb:hover { border-color: var(--ui-accent); }
 .visit-recent__actions { text-align: right; white-space: nowrap; }
 .visit-journey { margin: 0 0 10px; padding-left: 22px; display: grid; gap: 4px; }
 .visit-credit { margin-top: 16px; }
+
+/* ---- The side panels (0.28), as in the other Studio apps ------------------- */
+
+.next-list { list-style: none; margin: 0 0 22px; padding: 0; display: grid; gap: 8px; }
+.next__link { display: block; width: 100%; padding: 9px 12px; border: 1px solid var(--ui-border); border-left: 3px solid var(--ui-accent); border-radius: 8px;
+  background: none; color: var(--ui-text); text-align: left; text-decoration: none; font: inherit; cursor: pointer; overflow-wrap: anywhere; }
+.next__link:hover { background: var(--ui-surface-hover); }
+.next--urgent .next__link { border-left-color: var(--ui-danger); }
+.next__link strong { display: block; font-size: 14px; }
+.next__link span { font-size: 13px; color: var(--ui-muted); }
+.side-title { margin: 14px 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: var(--ui-muted); }
+.side-stat { display: block; padding: 9px 12px; border: 1px solid var(--ui-border); border-radius: 8px; color: var(--ui-text); text-decoration: none; font-size: 14px; }
+.side-stat:hover { background: var(--ui-surface-hover); }
+.side-stat strong { font-size: 18px; }
+.howto__steps { list-style: none; margin: 0 0 22px; padding: 0; display: grid; gap: 12px; }
+.howto__steps li { display: flex; gap: 10px; }
+.howto__n { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--ui-accent); color: var(--ui-on-accent, #fff); font-size: 13px; font-weight: 700; }
+.howto__good { margin: 0; padding-left: 18px; display: grid; gap: 8px; color: var(--ui-label); }
+
+/* A screen shown inside a Design or Settings tab: the tab already names it, so its own heading
+   goes, and its intro and buttons stay as one line above it. */
+.ui-tabpage__page .page-header { margin: 4px 0 12px; }
+.ui-tabpage__page .page-header h1 { display: none; }
+.ui-tabpage__page > .screen:first-child, .ui-tabpage__page > .settings-stack:first-child { padding-top: 6px; }

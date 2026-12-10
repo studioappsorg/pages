@@ -3,23 +3,27 @@
  * switch. Everything is one click away.
  */
 
+import { PanelButtons } from '@studioapps/ui';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api, type Change, type PublishResult } from './api';
+import { OPEN_PUBLISH } from './sides';
 import { Link, usePath } from './router';
 import { can, useCurrentSite } from './site';
 import { useSession } from './session';
 import { useTheme } from './theme';
 import { HUB } from './studio';
 
-/** The main sections, and the least a person's role on the site needs for each (0.20). */
-export const NAV: { href: string; label: string; needs: 'write' | 'edit' | 'manage' }[] = [
+/**
+ * The main sections, and the least a person's role on the site needs for each (0.20). Five, so
+ * the app is simple at first glance (0.28): Design holds templates, brand, sections and media;
+ * Settings holds visits and everything a site sets up once. `also`: addresses inside a section.
+ */
+export const NAV: { href: string; label: string; needs: 'write' | 'edit' | 'manage'; also?: string[] }[] = [
   { href: '/pages', label: 'Pages', needs: 'edit' },
-  { href: '/library', label: 'Library', needs: 'edit' },
-  { href: '/collections', label: 'Collections', needs: 'write' },
-  { href: '/media', label: 'Media', needs: 'write' },
+  { href: '/posts', label: 'Posts', needs: 'write' },
   { href: '/messages', label: 'Messages', needs: 'edit' },
-  { href: '/visits', label: 'Visits', needs: 'edit' },
-  { href: '/templates', label: 'Templates', needs: 'manage' },
+  // Authors (write) reach Design for Media only; its other tabs need more.
+  { href: '/design', label: 'Design', needs: 'write', also: ['/builder'] },
   { href: '/settings', label: 'Settings', needs: 'edit' },
 ];
 
@@ -40,7 +44,7 @@ export function AppBar() {
   const path = usePath();
   const [theme, setTheme] = useTheme();
   const { user, signOut } = useSession();
-  const current = (href: string) => path === href || path.startsWith(`${href}/`) || (href === '/library' && path === '/builder');
+  const current = (href: string, also: string[] = []) => [href, ...also].some((h) => path === h || path.startsWith(`${h}/`));
   // Messages from contact forms: how many are new, checked when the screen changes and every few minutes.
   const { siteId, role } = useCurrentSite();
   const allowed = can(role);
@@ -58,14 +62,15 @@ export function AppBar() {
       <Brand />
       <nav aria-label="Main" class="app-bar__nav">
         {NAV.filter((item) => allowed[item.needs]).map((item) => (
-          <Link key={item.href} href={item.href} class={`app-bar__link${current(item.href) ? ' is-active' : ''}`}
-                aria-current={current(item.href) ? 'page' : undefined}>
+          <Link key={item.href} href={item.href} class={`app-bar__link${current(item.href, item.also) ? ' is-active' : ''}`}
+                aria-current={current(item.href, item.also) ? 'page' : undefined}>
             {item.label}
             {item.href === '/messages' && unread > 0 && <span class="app-bar__count" aria-label={`${unread} new`}>{unread}</span>}
           </Link>
         ))}
       </nav>
       <div class="app-bar__user">
+        <PanelButtons />
         {allowed.edit && <PublishButton />}
         <button type="button" class="app-bar__link app-bar__button"
                 onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
@@ -91,6 +96,13 @@ function PublishButton() {
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  // "Publish N changes" in What to do next opens this box.
+  const opener = useRef<(() => Promise<void>) | null>(null);
+  useEffect(() => {
+    const open = () => void opener.current?.();
+    window.addEventListener(OPEN_PUBLISH, open);
+    return () => window.removeEventListener(OPEN_PUBLISH, open);
+  }, []);
   useEffect(() => {
     if (!open) return;
     const close = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
@@ -109,6 +121,7 @@ function PublishButton() {
       setError(e instanceof Error ? e.message : "Couldn't check what's changed.");
     }
   };
+  opener.current = start;
   const go = async () => {
     if (!changes) return;
     setBusy(true);

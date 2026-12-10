@@ -3,27 +3,33 @@
  * and the owner's own site values, usable as {{globals.<key>}} in any text.
  */
 
+import type { ComponentChildren } from 'preact';
+import { PageHeader, Tabs, type Tab } from '@studioapps/ui';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api, type DnsCheck, type DomainInfo, type Integration, type StudioApp, type Analytics, type CustomField, type Globals, type NavItem, type PageSummary, type Publishing, type Theme, type BrandAnswer, type BrandPreset, type BrandStyle, type ContrastProblem } from '../api';
 import { MediaPicker } from '../media/Picker';
 import { ConnectionsTab } from './Connections';
 import { RedirectsTab } from './Redirects';
 import { EmailTab } from './EmailSettings';
-import { oneOf, usePref } from '../prefs';
 import { can, useCurrentSite } from '../site';
 import { BrandPresets } from './BrandPresets';
 import { FontPicker, fontCatalogue } from './FontPicker';
 import { HooksTab } from './Hooks';
 import { PeopleTab } from './People';
+import { Visits } from './Visits';
 import { describe, humanise, Notice } from '../ui';
 
-type Tab = 'site' | 'menu' | 'theme' | 'values' | 'apps' | 'connections' | 'redirects' | 'email' | 'people' | 'hooks';
-const isTab = oneOf<Tab>('site', 'menu', 'theme', 'values', 'apps', 'connections', 'redirects', 'email', 'people', 'hooks');
+/**
+ * Settings, one tab at a time, each at its own address (/settings/site, /settings/menu, …), so
+ * nothing needs scrolling to find. Everyday tabs come first; the ones most sites never need are
+ * at the end. The brand moved to Design (0.28).
+ */
+/** Settings tabs only the site's managers and owners see (the server refuses the rest too). */
+export const MANAGER_SETTINGS = ['/settings/email', '/settings/apps', '/settings/connections', '/settings/hooks'];
 
-export function Settings() {
+export function Settings({ address }: { address: string }) {
   const { siteId, error, role } = useCurrentSite();
   const owner = can(role).manage; // the site's owners and managers (0.20)
-  const [chosen, setTab] = usePref<Tab>('settings-tab', 'site', isTab);
   const [globals, setGlobals] = useState<Globals | null>(null);
   const [schema, setSchema] = useState<CustomField[]>([]);
   const [pages, setPages] = useState<PageSummary[]>([]);
@@ -36,52 +42,35 @@ export function Settings() {
   }, [siteId]);
 
   // Editors see what they can change, and who works on the site; managers see everything.
-  const all: [Tab, string, boolean][] = [
-    ['site', 'Site', true], ['theme', 'Brand', owner], ['menu', 'Menu', true], ['values', 'Site values', true],
-    ['apps', 'Studio Apps', owner], ['connections', 'Connections', owner], ['redirects', 'Redirects', true],
-    ['email', 'Email', owner], ['hooks', 'Hooks', owner], ['people', 'People', true],
+  const all: Array<[string, string, boolean, () => ComponentChildren]> = [
+    ['/settings/site', 'Site', true, () => globals && siteId && (
+      <div class="settings-stack">
+        <SiteTab siteId={siteId} globals={globals} onSaved={setGlobals} />
+        {owner && <PublishingCard siteId={siteId} />}
+        {owner && <DomainCard siteId={siteId} />}
+      </div>
+    )],
+    ['/settings/menu', 'Menu', true, () => globals && siteId && <MenuTab siteId={siteId} globals={globals} pages={pages} onSaved={setGlobals} />],
+    ['/settings/visits', 'Visits', true, () => <Visits />],
+    ['/settings/people', 'People', true, () => siteId && <PeopleTab siteId={siteId} />],
+    ['/settings/email', 'Email', owner, () => siteId && <EmailTab siteId={siteId} />],
+    ['/settings/values', 'Site values', true, () => globals && siteId && (
+      <ValuesTab siteId={siteId} globals={globals} schema={schema} owner={owner}
+                 onSaved={(g, s) => { setGlobals(g); setSchema(s); }} />
+    )],
+    ['/settings/apps', 'Studio Apps', owner, () => siteId && <AppsTab siteId={siteId} />],
+    ['/settings/connections', 'Connections', owner, () => siteId && <ConnectionsTab siteId={siteId} />],
+    ['/settings/redirects', 'Redirects', true, () => siteId && <RedirectsTab siteId={siteId} />],
+    ['/settings/hooks', 'Hooks', owner, () => siteId && <HooksTab siteId={siteId} />],
   ];
-  const tabs = all.filter(([, , shown]) => shown).map(([key, label]) => [key, label] as [Tab, string]);
-  const tab: Tab = tabs.some(([key]) => key === chosen) ? chosen : 'site';
+  const tabs: Tab[] = all.filter(([, , shown]) => shown).map(([href, label, , render]) => [href, label, render]);
   return (
-    <main class="content content--wide">
-      <div class="page-header">
-        <div>
-          <h1>Settings</h1>
-          <p class="muted">{globals?.siteName ?? ''}</p>
-        </div>
-      </div>
-      <div class="tabs tabs--page" role="tablist">
-        {tabs.map(([key, label]) => (
-          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>{label}</button>
-        ))}
-      </div>
+    <>
+      <PageHeader title="Settings" intro={globals?.siteName ?? ''} />
       {(error || loadError) && <Notice tone="error">{error ?? loadError}</Notice>}
-      {siteId && globals && tab === 'site' && (
-        <div class="settings-stack">
-          <SiteTab siteId={siteId} globals={globals} onSaved={setGlobals} />
-          {owner && <PublishingCard siteId={siteId} />}
-          {owner && <DomainCard siteId={siteId} />}
-        </div>
-      )}
-      {siteId && globals && tab === 'menu' && <MenuTab siteId={siteId} globals={globals} pages={pages} onSaved={setGlobals} />}
-      {siteId && tab === 'theme' && (owner ? <BrandTab siteId={siteId} pages={pages} /> : <OwnersOnly />)}
-      {siteId && globals && tab === 'values' && (
-        <ValuesTab siteId={siteId} globals={globals} schema={schema} owner={owner}
-                   onSaved={(g, s) => { setGlobals(g); setSchema(s); }} />
-      )}
-      {siteId && tab === 'apps' && (owner ? <AppsTab siteId={siteId} /> : <OwnersOnly />)}
-      {siteId && tab === 'connections' && (owner ? <ConnectionsTab siteId={siteId} /> : <OwnersOnly />)}
-      {siteId && tab === 'redirects' && <RedirectsTab siteId={siteId} />}
-      {siteId && tab === 'email' && (owner ? <EmailTab siteId={siteId} /> : <OwnersOnly />)}
-      {siteId && tab === 'hooks' && (owner ? <HooksTab siteId={siteId} /> : <OwnersOnly />)}
-      {siteId && tab === 'people' && <PeopleTab siteId={siteId} />}
-    </main>
+      <Tabs label="Settings" tabs={tabs} address={address} />
+    </>
   );
-}
-
-function OwnersOnly() {
-  return <div class="card"><p>Only the site's managers can change this.</p></div>;
 }
 
 /** Save button state shared by the tabs. */
@@ -242,7 +231,7 @@ const LOGOS: [keyof NonNullable<Theme['logo']>, string, string][] = [
   ['mark', 'Small mark', 'Optional. A square version for the browser tab'],
 ];
 
-function BrandTab({ siteId, pages }: { siteId: string; pages: PageSummary[] }) {
+export function BrandTab({ siteId, pages }: { siteId: string; pages: PageSummary[] }) {
   const [saved, setSaved] = useState<Theme | null>(null);
   const [theme, setTheme] = useState<Theme | null>(null);
   const [answer, setAnswer] = useState<BrandAnswer | null>(null);
