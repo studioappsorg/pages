@@ -10,9 +10,9 @@ export function Media() {
   const { siteId, error: siteError } = useCurrentSite();
   const [items, setItems, error] = useMedia(siteId);
   const [selected, setSelected] = useState<MediaItem | null>(null);
-  if (siteError || error) return <main class="content"><Notice tone="error">{siteError ?? error}</Notice></main>;
+  if (siteError || error) return <div class="screen"><Notice tone="error">{siteError ?? error}</Notice></div>;
   return (
-    <main class="content content--wide">
+    <div class="screen">
       <div class="page-header">
         <div>
           <h1>Media</h1>
@@ -29,7 +29,7 @@ export function Media() {
                    onDeleted={() => { setItems((items ?? []).filter((i) => i.id !== selected.id)); setSelected(null); }} />
         )}
       </div>
-    </main>
+    </div>
   );
 }
 

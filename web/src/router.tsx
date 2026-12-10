@@ -41,16 +41,21 @@ export function navigate(to: string, { replace = false } = {}): void {
     .finally(go);
 }
 
+/**
+ * The app path, without the query. The screen redraws when either changes: `/builder?type=a`
+ * to `?type=b` keeps the path the same, and must still show the other one.
+ */
 export function usePath(): string {
-  const [path, setPath] = useState(appPath(location.pathname));
+  const [where, setWhere] = useState(appPath(location.pathname) + location.search);
   useEffect(() => {
-    const update = () => setPath(appPath(location.pathname));
+    const update = () => setWhere(appPath(location.pathname) + location.search);
     listeners.add(update);
     return () => {
       listeners.delete(update);
     };
   }, []);
-  return path;
+  const at = where.indexOf('?');
+  return at < 0 ? where : where.slice(0, at);
 }
 
 /** `match('/pages/:id', '/pages/home')` → `{ id: 'home' }`; null when it doesn't match. */

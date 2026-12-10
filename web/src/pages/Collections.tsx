@@ -55,7 +55,7 @@ export function Collections({ collectionId, itemId }: { collectionId?: string; i
     api.pages(siteId).then(setPages, () => setPages([]));
   }, [siteId]);
   useEffect(() => {
-    if (!collectionId && collections?.length) navigate(`/collections/${collections[0]!.id}`, { replace: true });
+    if (!collectionId && collections?.length) navigate(`/posts/${collections[0]!.id}`, { replace: true });
   }, [collectionId, collections]);
   useEffect(() => {
     setItems(null);
@@ -77,7 +77,7 @@ export function Collections({ collectionId, itemId }: { collectionId?: string; i
       const created = await api.createItem(siteId, collection.id, { title: `New ${humanise(collection.name).replace(/s$/, '').toLowerCase()}` });
       setItems([created, ...(items ?? [])]);
       void reloadCollections();
-      navigate(`/collections/${collection.id}/${created.id}`);
+      navigate(`/posts/${collection.id}/${created.id}`);
     } catch (e) {
       setError(describe(e));
     }
@@ -91,7 +91,7 @@ export function Collections({ collectionId, itemId }: { collectionId?: string; i
           {(collections ?? []).map((c) => (
             <li key={c.id}>
               <button type="button" class={`page-list__item${c.id === collectionId ? ' is-active' : ''}`}
-                      aria-current={c.id === collectionId ? 'page' : undefined} onClick={() => navigate(`/collections/${c.id}`)}>
+                      aria-current={c.id === collectionId ? 'page' : undefined} onClick={() => navigate(`/posts/${c.id}`)}>
                 <span class="page-list__title">{c.name}</span>
                 <span class="page-list__meta">{c.path} · {c.published ?? 0}/{c.items ?? 0} published</span>
               </button>
@@ -116,7 +116,7 @@ export function Collections({ collectionId, itemId }: { collectionId?: string; i
             {settings ? (
               <CollectionSettings siteId={siteId!} collection={collection} pages={pages}
                                   onSaved={(c) => setCollections((collections ?? []).map((x) => (x.id === c.id ? { ...x, ...c } : x)))}
-                                  onDeleted={() => { navigate('/collections'); void reloadCollections(); }} />
+                                  onDeleted={() => { navigate('/posts'); void reloadCollections(); }} />
             ) : (
               <>
                 <input class="search search--block" type="search" placeholder="Search" aria-label={`Search ${collection.name}`}
@@ -125,7 +125,7 @@ export function Collections({ collectionId, itemId }: { collectionId?: string; i
                   {shown.map((i) => (
                     <li key={i.id}>
                       <button type="button" class={`item-row${i.id === itemId ? ' is-active' : ''}`}
-                              onClick={() => navigate(`/collections/${collection.id}/${i.id}`)}>
+                              onClick={() => navigate(`/posts/${collection.id}/${i.id}`)}>
                         <span class="item-row__title">{String(i.values.title ?? 'Untitled')}</span>
                         <span class="item-row__meta">
                           <span class={`status status--${i.status === 'published' && i.published_at && new Date(i.published_at) > new Date() ? 'scheduled' : i.status}`}>
@@ -155,14 +155,14 @@ export function Collections({ collectionId, itemId }: { collectionId?: string; i
                       if (changed.status !== item.status) void reloadCollections();
                       setItems((list) => (list ?? []).map((i) => (i.id === changed.id ? changed : i)));
                     }}
-                    onDeleted={() => { setItems((items ?? []).filter((i) => i.id !== item.id)); navigate(`/collections/${collection.id}`); void reloadCollections(); }} />
+                    onDeleted={() => { setItems((items ?? []).filter((i) => i.id !== item.id)); navigate(`/posts/${collection.id}`); void reloadCollections(); }} />
       ) : (
         <div class="collections__empty muted">{collection && !settings ? `Choose a ${noun.one}, or press New ${noun.one}.` : ''}</div>
       )}
 
       {creating && siteId && (
         <NewCollection siteId={siteId} onClose={() => setCreating(false)}
-                       onCreated={(c) => { setCreating(false); void reloadCollections(); navigate(`/collections/${c.id}`); }} />
+                       onCreated={(c) => { setCreating(false); void reloadCollections(); navigate(`/posts/${c.id}`); }} />
       )}
     </div>
   );

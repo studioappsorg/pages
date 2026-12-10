@@ -22,7 +22,7 @@ from .config import Settings
 from .db import connect, site_database
 
 STATS: list[dict[str, Any]] = [
-    {"id": "visits_week", "label": "Visits this week", "format": "number", "link": "/visits"},
+    {"id": "visits_week", "label": "Visits this week", "format": "number", "link": "/settings/visits"},
     {"id": "messages_week", "label": "Messages this week", "format": "number", "link": "/messages"},
     {"id": "unread_messages", "label": "Unread messages", "format": "number", "link": "/messages"},
     {"id": "live_pages", "label": "Pages live", "format": "number", "link": "/pages"},

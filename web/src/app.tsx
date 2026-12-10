@@ -1,31 +1,64 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
+import { openDrawer, Workspace } from '@studioapps/ui';
 import { AppBar, NAV } from './nav';
 import { can, useCurrentSite } from './site';
 import { match, navigate, usePath } from './router';
+import { helpFor, useNextSteps } from './sides';
 import { Collections } from './pages/Collections';
+import { Design, DESIGN_TABS } from './pages/Design';
 import { Editor } from './pages/Editor';
-import { Media } from './pages/Media';
-import { Settings } from './pages/Settings';
+import { MANAGER_SETTINGS, Settings } from './pages/Settings';
 import { Soon } from './pages/Soon';
-import { Templates } from './pages/Templates';
-import { LibraryScreen } from './pages/Library';
 import { Messages } from './pages/Messages';
-import { Visits } from './pages/Visits';
+
+/**
+ * Addresses from before 0.28, when each of these had its own place in the top bar. Old links
+ * and bookmarks still arrive at the same screen.
+ */
+const MOVED: Array<[string, string]> = [
+  ['/collections', '/posts'],
+  ['/templates', '/design/templates'],
+  ['/library', '/design/sections'],
+  ['/media', '/design/media'],
+  ['/visits', '/settings/visits'],
+];
+
+function movedTo(path: string): string | null {
+  for (const [from, to] of MOVED) {
+    if (path === from) return to;
+    if (path.startsWith(`${from}/`)) return to + path.slice(from.length);
+  }
+  return null;
+}
 
 export function App() {
   const path = usePath();
   const { sites, role } = useCurrentSite();
   const allowed = can(role);
+  const moved = movedTo(path);
   useEffect(() => {
-    // Authors write posts: their screens are Collections and Media (0.20).
-    const home = role === 'author' ? '/collections' : '/pages';
+    if (moved) {
+      navigate(moved + location.search, { replace: true });
+      return;
+    }
+    // Authors write posts: their screens are Posts and Media (0.20).
+    const home = role === 'author' ? '/posts' : '/pages';
     if (path === '/' || path === '') navigate(home, { replace: true });
+    else if (path === '/settings') navigate('/settings/site', { replace: true });
+    else if (path === '/design' && role) navigate(DESIGN_TABS.find((t) => allowed[t.needs])?.href ?? home, { replace: true });
     else if (role) {
       const opens = (href: string) => path === href || path.startsWith(`${href}/`);
-      const blocked = NAV.some((n) => opens(n.href) && !allowed[n.needs]) || (opens('/builder') && !allowed.manage);
+      const tab = DESIGN_TABS.find((t) => opens(t.href));
+      const blocked = NAV.some((n) => opens(n.href) && !allowed[n.needs])
+        || (opens('/builder') && !allowed.manage)
+        || (tab !== undefined && !allowed[tab.needs]);
       if (blocked) navigate(home, { replace: true });
+      else if (!allowed.manage && MANAGER_SETTINGS.some(opens)) navigate('/settings/site', { replace: true });
     }
   }, [path, role]);
+  // A link in a side panel closes its drawer on the way (narrow screens).
+  useEffect(() => openDrawer(null), [path]);
 
   if (sites && sites.length === 0) {
     return (
@@ -35,30 +68,48 @@ export function App() {
       </div>
     );
   }
+  if (moved) return null;
 
-  let screen;
+  const address = path + location.search;
   const page = match('/pages/:site/:page', path);
   const site = match('/pages/:site', path);
-  if (page) screen = <Editor siteId={page.site!} pageId={page.page!} />;
-  else if (site) screen = <Editor siteId={site.site!} />;
-  else if (path === '/pages') screen = <Editor />;
-  else if (path === '/templates') screen = <Templates />;
-  else if (path === '/library') screen = <LibraryScreen />;
-  else if (path === '/messages') screen = <Messages />;
-  else if (path === '/visits') screen = <Visits />;
-  else if (path === '/builder') screen = <LazyBuilder />;
-  else if (path === '/settings') screen = <Settings />;
-  else if (path === '/collections' || path.startsWith('/collections/')) {
+  // The editors have panels of their own, so they fill the window as before (stage 3 reworks them).
+  let full: ComponentChildren = null;
+  if (page) full = <Editor siteId={page.site!} pageId={page.page!} />;
+  else if (site) full = <Editor siteId={site.site!} />;
+  else if (path === '/pages') full = <Editor />;
+  else if (path === '/builder') full = <LazyBuilder />;
+  else if (path === '/posts' || path.startsWith('/posts/')) {
     const [, , collection, item] = path.split('/');
-    screen = <Collections collectionId={collection} itemId={item} />;
+    full = <Collections collectionId={collection} itemId={item} />;
   }
-  else if (path === '/media') screen = <Media />;
-  else screen = <Soon title="Not found" text="There's no screen at this address." />;
+  if (full) {
+    return (
+      <div class="shell">
+        <AppBar />
+        {full}
+      </div>
+    );
+  }
 
+  // Everything else sits between the two panels, as in the other Studio apps.
+  let screen: ComponentChildren;
+  if (path === '/messages') screen = <Messages />;
+  else if (path.startsWith('/design/')) screen = <Design address={address} />;
+  else if (path.startsWith('/settings/')) screen = <Settings address={address} />;
+  else if (path === '/design' || path === '/settings') return null; // on its way to the first tab
+  else screen = <Soon title="Not found" text="There's no screen at this address." />;
+  return <Framed path={path}>{screen}</Framed>;
+}
+
+function Framed({ path, children }: { path: string; children: ComponentChildren }) {
+  const left = useNextSteps(path);
   return (
-    <div class="shell">
+    <div class="shell shell--app">
       <AppBar />
-      {screen}
+      <Workspace left={left} right={helpFor(path)}>
+        <main class="content"><div class="content__page">{children}</div></main>
+      </Workspace>
     </div>
   );
 }

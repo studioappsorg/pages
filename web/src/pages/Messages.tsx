@@ -5,7 +5,6 @@
 
 import { useEffect, useState } from 'preact/hooks';
 import { api, type Message } from '../api';
-import { setPref } from '../prefs';
 import { navigate } from '../router';
 import { useCurrentSite } from '../site';
 import { describe, Notice } from '../ui';
@@ -24,7 +23,7 @@ export function Messages() {
     if (!siteId) return;
     api.messages(siteId).then((r) => { setList(r.messages); setMail(r.mail); }, (e) => setError(describe(e)));
   }, [siteId]);
-  if (siteError) return <main class="content"><Notice tone="error">{siteError}</Notice></main>;
+  if (siteError) return <div class="screen"><Notice tone="error">{siteError}</Notice></div>;
   const shown = list?.find((m) => m.id === open) ?? null;
 
   const choose = async (m: Message) => {
@@ -55,7 +54,7 @@ export function Messages() {
   };
 
   return (
-    <main class="content content--wide">
+    <div class="screen">
       <header class="page-header">
         <div>
           <h1>Messages</h1>
@@ -66,7 +65,7 @@ export function Messages() {
       {!mail && (
         <Notice tone="info">
           Messages arrive here. To have them emailed to you as well, set up <button type="button" class="link-btn"
-            onClick={() => { setPref('settings-tab', 'email'); navigate('/settings'); }}>Settings → Email</button>.
+            onClick={() => navigate('/settings/email')}>Settings → Email</button>.
         </Notice>
       )}
       {list && list.length === 0 && (
@@ -115,6 +114,6 @@ export function Messages() {
           </section>
         </div>
       )}
-    </main>
+    </div>
   );
 }

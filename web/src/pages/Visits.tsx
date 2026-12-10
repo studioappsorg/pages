@@ -32,7 +32,7 @@ export function Visits() {
 
   const most = data ? Math.max(1, ...data.days.map((d) => d.visitors)) : 1;
   return (
-    <main class="content content--wide">
+    <div class="screen">
       <header class="page-header">
         <div>
           <h1>Visits</h1>
@@ -76,7 +76,7 @@ export function Visits() {
           {siteId && <Detailed siteId={siteId} summary={data.detailed} canForget={can(role).manage} />}
         </>
       )}
-    </main>
+    </div>
   );
 }
 
@@ -106,7 +106,7 @@ function Detailed({ siteId, summary, canForget }: { siteId: string; summary: Det
     return (
       <section class="visit-detailed">
         <h2>Detailed visits</h2>
-        <p class="muted">Turn on Detailed visits in Settings → Publishing to see where visitors are, the pages each one went
+        <p class="muted">Turn on Detailed visits under Settings → Site → Publishing to see where visitors are, the pages each one went
           through and how long they stayed. Visitors are asked to accept a cookie first.</p>
       </section>
     );

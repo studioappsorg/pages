@@ -184,7 +184,7 @@ export function Builder() {
       <main class="content">
         <h1>Section builder</h1>
         <Notice tone="error">{problems.join(' ')}</Notice>
-        <p><a href={`${BASE}/library`} onClick={(e) => { e.preventDefault(); navigate('/library'); }}>Back to the Library</a></p>
+        <p><a href={`${BASE}/design/sections`} onClick={(e) => { e.preventDefault(); navigate('/design/sections'); }}>Back to Sections</a></p>
       </main>
     );
   }
@@ -212,7 +212,7 @@ function NewTypeForm({ onStart }: { onStart: (t: BuilderNewType) => void }) {
         </label>
         <FieldsEditor fields={fields} onChange={setFields} />
         <div class="actions">
-          <button type="button" class="btn" onClick={() => navigate('/library')}>Cancel</button>
+          <button type="button" class="btn" onClick={() => navigate('/design/sections')}>Cancel</button>
           <button type="submit" class="btn btn--primary">Lay it out</button>
         </div>
       </form>
@@ -609,11 +609,11 @@ function BuilderCanvas({ siteId, opened, newType }: { siteId: string; opened: Bu
   };
   const remove = async () => {
     if (!typeId || !layoutId || !confirm(`Remove “${name}” from Your sections? Sections using it go back to the type's first layout.`)) return;
-    try { await api.builderRemove(siteId, typeId, layoutId); setDirty(false); navigate('/library'); } catch (e) { setError(describe(e)); }
+    try { await api.builderRemove(siteId, typeId, layoutId); setDirty(false); navigate('/design/sections'); } catch (e) { setError(describe(e)); }
   };
   const close = () => {
     if (dirty && !confirm('Leave the builder? Changes since you last saved are lost.')) return;
-    navigate('/library');
+    navigate('/design/sections');
   };
 
   const s = selected;

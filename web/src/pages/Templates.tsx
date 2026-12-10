@@ -52,7 +52,7 @@ export function Templates() {
   };
 
   return (
-    <main class="content content--wide">
+    <div class="screen">
       <div class="page-header">
         <div>
           <h1>Templates</h1>
@@ -81,7 +81,7 @@ export function Templates() {
               </div>
               <div class="template-card__actions">
                 {isActive(t) ? (
-                  <button type="button" class="btn btn--small" onClick={() => navigate('/settings')}>Customise</button>
+                  <button type="button" class="btn btn--small" onClick={() => navigate('/design/brand')}>Customise</button>
                 ) : (
                   <>
                     {manage && <button type="button" class="btn btn--small btn--primary" onClick={() => void startActivate(t.id)}>Activate</button>}
@@ -123,7 +123,7 @@ export function Templates() {
       {dialog?.kind === 'export' && siteId && (
         <ExportDialog siteId={siteId} siteName={site?.name ?? 'My site'} authorName={user.name} onClose={() => setDialog(null)} />
       )}
-    </main>
+    </div>
   );
 }
 
