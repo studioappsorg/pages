@@ -1,7 +1,7 @@
 /**
  * The page editor (0.30: simple at first glance).
  *
- *   ┌ Sections ┐┌ page ▾ · widths · Page settings · Pages ┐┌ How to ┐
+ *   ┌ Sections ┐┌ page ▾ · widths · Design visually · Page settings · Pages ┐┌ How to ┐
  *   │ outline  ││ preview                                 ││  (a section opens here,
  *   │ + Add    ││                                         ││   over How to)
  *   └──────────┘└─────────────────────────────────────────┘└────────┘
@@ -374,9 +374,13 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
             ))}
           </div>
           <div class="actions">
-            <button type="button" class="btn" disabled={!page} onClick={() => setOpen('settings')}>Page settings</button>
+            {page && !page.is_item_template && (
+              <button type="button" class="btn" onClick={() => { setOpen(null); setDesigning(true); }}
+                      title="Design this page on a canvas: move things, change text in place, and style it. You can come back to sections later."><span class="lbl-long">Design visually</span><span class="lbl-short">Visual</span></button>
+            )}
+            <button type="button" class="btn" disabled={!page} onClick={() => setOpen('settings')}><span class="lbl-long">Page settings</span><span class="lbl-short">Settings</span></button>
             <button type="button" class="btn" onClick={() => { void refreshPages(); setOpen('pages'); }}>Pages</button>
-            {siteId && page && <a class="btn" href={api.siteUrl(siteId, page.slug)} target="_blank" rel="noopener" title="Open the page as visitors see it">Open ↗</a>}
+            {siteId && page && <a class="btn" href={api.siteUrl(siteId, page.slug)} target="_blank" rel="noopener" title="Open the page as visitors see it" aria-label="Open the page as visitors see it"><span class="lbl-long">Open </span>↗</a>}
           </div>
         </div>
         {error && <div class="editor__notice"><Notice tone="error">{error}</Notice></div>}
@@ -487,7 +491,23 @@ function SidePop({ title, actions, onClose, children }: {
     };
     addEventListener('keydown', key);
     box.current?.querySelector<HTMLElement>('input, textarea, select, [contenteditable="true"]')?.focus({ preventScroll: true });
-    return () => removeEventListener('keydown', key);
+    // The pop-up is wider than How to, so the page column gives up the difference and stays in view (0.32).
+    // (Below 1400px the stylesheet already narrows the page.)
+    const workspace = box.current?.closest<HTMLElement>('.workspace');
+    const main = workspace?.querySelector<HTMLElement>(':scope > .ed-main');
+    const fit = () => {
+      if (!main || !box.current) return;
+      main.style.maxWidth = '';
+      if (workspace?.classList.contains('workspace--narrow')) return;
+      const room = main.getBoundingClientRect();
+      // (The pop-up is fixed to the right edge; measured by its width, as it slides in.)
+      const overlap = room.right - (document.documentElement.clientWidth - box.current.offsetWidth);
+      if (overlap > 0) main.style.maxWidth = `${Math.floor(room.width - overlap)}px`;
+    };
+    fit();
+    const observer = workspace ? new ResizeObserver(fit) : null;
+    if (workspace) observer?.observe(workspace);
+    return () => { removeEventListener('keydown', key); observer?.disconnect(); if (main) main.style.maxWidth = ''; };
   }, []);
   return (
     <section class="side-pop" role="dialog" aria-label={title} ref={box}>

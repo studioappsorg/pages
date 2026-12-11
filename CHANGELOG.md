@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.32.0 — 12 December 2026
+
+A section's pop-up puts its content first.
+
+- **Layouts sit in one row that scrolls sideways** at the top of a section's pop-up, rather than a grid that pushed the content down. **‹ ›** move along the row, a mouse wheel scrolls it, and the chosen layout is brought into view when the section opens. "Layout · 6 to choose from" says how many there are.
+- **Every layout picture is the same size**, with its name under it (long names end in …, and show in full on hover). A tall layout is scaled down to fit its box. The same goes for choosing a layout when adding a section, and for layouts in Design → Library.
+- **Design visually** is back in plain sight, in the bar along the top of the page editor (it had been inside Page settings). It still opens the page on a canvas, and **Back to sections** returns.
+- **The page stays clear of a section's pop-up** on wide screens: the page column narrows to make room, rather than sitting partly under it. When the column is narrow, the bar's buttons shorten to **Visual**, **Settings**, **Pages** and **↗**.
+
 ## 0.31.0 — 12 December 2026
 
 **+ Add section** looks like adding a block in Campaign or a question in Forms.

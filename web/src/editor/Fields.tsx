@@ -54,7 +54,7 @@ export function SectionFields({ component, section, ctx, onValues, onVariant }: 
     <div class="fields">
       {variations.length > 1 && (
         <div class="field">
-          <span>Layout</span>
+          <span>Layout{variations.length > 2 && <small class="muted"> · {variations.length} to choose from</small>}</span>
           {ctx.pageId ? (
             <LayoutGrid siteId={ctx.siteId} pageId={ctx.pageId} component={component} values={section.values}
                         current={section.variant} onPick={onVariant} />
