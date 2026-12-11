@@ -4,7 +4,7 @@
  */
 
 import type { ComponentChildren } from 'preact';
-import { PageHeader, Tabs, type Tab } from '@studioapps/ui';
+import { Modal, PageHeader, Pages, Tabs, type Tab } from '@studioapps/ui';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api, type DnsCheck, type DomainInfo, type Integration, type StudioApp, type Analytics, type CustomField, type Globals, type NavItem, type PageSummary, type Publishing, type Theme, type BrandAnswer, type BrandPreset, type BrandStyle, type ContrastProblem } from '../api';
 import { MediaPicker } from '../media/Picker';
@@ -17,6 +17,7 @@ import { FontPicker, fontCatalogue } from './FontPicker';
 import { HooksTab } from './Hooks';
 import { PeopleTab } from './People';
 import { Visits } from './Visits';
+import { PartList, type Part } from '../parts';
 import { describe, humanise, Notice } from '../ui';
 
 /**
@@ -43,13 +44,7 @@ export function Settings({ address }: { address: string }) {
 
   // Editors see what they can change, and who works on the site; managers see everything.
   const all: Array<[string, string, boolean, () => ComponentChildren]> = [
-    ['/settings/site', 'Site', true, () => globals && siteId && (
-      <div class="settings-stack">
-        <SiteTab siteId={siteId} globals={globals} onSaved={setGlobals} />
-        {owner && <PublishingCard siteId={siteId} />}
-        {owner && <DomainCard siteId={siteId} />}
-      </div>
-    )],
+    ['/settings/site', 'Site', true, () => globals && siteId && <SiteParts siteId={siteId} owner={owner} globals={globals} onSaved={setGlobals} />],
     ['/settings/menu', 'Menu', true, () => globals && siteId && <MenuTab siteId={siteId} globals={globals} pages={pages} onSaved={setGlobals} />],
     ['/settings/visits', 'Visits', true, () => <Visits />],
     ['/settings/people', 'People', true, () => siteId && <PeopleTab siteId={siteId} />],
@@ -107,6 +102,45 @@ function SaveBar({ busy, done, dirty, onSave }: { busy: boolean; done: boolean; 
 
 // --------------------------------------------------------------------------- site
 
+/** The Site tab at a glance: name, publishing and domain, each opening in a pop-up (0.29). */
+function SiteParts({ siteId, owner, globals, onSaved }: { siteId: string; owner: boolean; globals: Globals; onSaved: (g: Globals) => void }) {
+  const [publishing, setPublishing] = useState<Publishing | null>(null);
+  const [domain, setDomain] = useState<DomainInfo | null>(null);
+  const load = () => {
+    if (!owner) return;
+    api.publishing(siteId).then(setPublishing, () => undefined);
+    api.domain(siteId).then(setDomain, () => undefined);
+  };
+  useEffect(load, [siteId, owner]);
+  const stats = publishing?.analytics.provider ?? 'none';
+  const parts: Part[] = [
+    {
+      key: 'name', title: 'Name and description', summary: globals.siteName || 'No name yet',
+      extra: globals.description || 'No description yet: search engines make their own',
+      render: () => <SiteTab siteId={siteId} globals={globals} onSaved={onSaved} />,
+    },
+  ];
+  if (owner) {
+    parts.push({
+      key: 'publishing', title: 'Address, sharing and statistics',
+      summary: publishing?.url || <span class="brand-part__warn">No address yet</span>,
+      extra: publishing && [
+        publishing.shareImage ? 'Share image set' : 'No share image',
+        stats === 'none' ? 'no statistics service' : `statistics by ${humanise(stats)}`,
+        publishing.visitors.detailed ? 'detailed visits on' : 'detailed visits off',
+      ].join(' · '),
+      intro: 'Changes reach the live site the next time you publish.',
+      render: () => <PublishingCard siteId={siteId} />,
+    }, {
+      key: 'domain', title: 'Domain', action: domain?.domain ? 'Change' : 'Set up',
+      summary: domain?.domain || 'None yet',
+      extra: domain?.domain ? (DOMAIN_STATE[domain.state] ?? '') : 'Use your own address, such as yourbusiness.com',
+      render: () => <DomainCard siteId={siteId} />,
+    });
+  }
+  return <PartList parts={parts} onClosed={load} />;
+}
+
 function SiteTab({ siteId, globals, onSaved }: { siteId: string; globals: Globals; onSaved: (g: Globals) => void }) {
   const [name, setName] = useState(globals.siteName);
   const [description, setDescription] = useState(globals.description ?? '');
@@ -137,7 +171,13 @@ function MenuTab({ siteId, globals, pages, onSaved }: {
   siteId: string; globals: Globals; pages: PageSummary[]; onSaved: (g: Globals) => void;
 }) {
   const [items, setItems] = useState<NavItem[]>(globals.nav ?? []);
+  const [editing, setEditing] = useState<number | null>(null);
   const save = useSave();
+  const where = (item: NavItem) => {
+    if (!item.page) return item.link || 'No address yet';
+    const page = pages.find((p) => p.id === item.page);
+    return page ? `${page.title} (${page.slug})` : 'A page that\'s gone';
+  };
   const dirty = JSON.stringify(items) !== JSON.stringify(globals.nav ?? []);
   const set = (i: number, item: NavItem) => setItems(items.map((x, j) => (j === i ? item : x)));
   const move = (i: number, to: number) => {
@@ -151,50 +191,66 @@ function MenuTab({ siteId, globals, pages, onSaved }: {
     <div class="card form-card settings-card">
       <p class="muted">The links in the navigation bar, in order. A page link follows the page if its address changes.</p>
       {save.error && <Notice tone="error">{save.error}</Notice>}
-      <ol class="menu-list">
-        {items.map((item, i) => (
-          <li key={i} class="menu-item">
-            <label class="field">
-              <span>Label</span>
-              <input value={item.label} maxLength={60} onInput={(e) => set(i, { ...item, label: e.currentTarget.value })} />
-            </label>
-            <label class="field">
-              <span>Goes to</span>
-              <select value={item.page ? `page:${item.page}` : 'link'}
-                      onChange={(e) => {
-                        const v = e.currentTarget.value;
-                        set(i, v === 'link' ? { label: item.label, link: item.link ?? '', style: item.style }
-                                            : { label: item.label, page: v.slice(5), style: item.style });
-                      }}>
-                {pages.map((p) => <option key={p.id} value={`page:${p.id}`}>{p.title} ({p.slug})</option>)}
-                <option value="link">Another address…</option>
-              </select>
-            </label>
-            {!item.page && (
+      <Pages items={items.map((item, i) => ({ item, i }))} row={48} head={0}>
+        {(shown) => (
+          <ol class="menu-rows">
+            {shown.map(({ item, i }) => (
+              <li key={i} class="menu-row">
+                <button type="button" class="menu-row__open" onClick={() => setEditing(i)} aria-label={`Change ${item.label || 'this link'}`}>
+                  <strong>{item.label || '(no label)'}</strong>
+                  <span class="muted small">{where(item)}</span>
+                  {item.style === 'button' && <span class="badge">Button</span>}
+                </button>
+                <button type="button" class="icon-btn" aria-label="Move up" disabled={i === 0} onClick={() => move(i, i - 1)}>↑</button>
+                <button type="button" class="icon-btn" aria-label="Move down" disabled={i === items.length - 1} onClick={() => move(i, i + 1)}>↓</button>
+                <button type="button" class="icon-btn icon-btn--danger" aria-label={`Remove ${item.label}`}
+                        onClick={() => setItems(items.filter((_, j) => j !== i))}>✕</button>
+              </li>
+            ))}
+          </ol>
+        )}
+      </Pages>
+      {editing !== null && items[editing] && (() => {
+        const i = editing;
+        const item = items[i]!;
+        return (
+          <Modal title={item.label || 'Menu link'} onClose={() => setEditing(null)} intro="Press Done, then Save to put it in the menu.">
+            <div class="ui-modal__body form-card">
               <label class="field">
-                <span>Address</span>
-                <input value={item.link ?? ''} placeholder="https://… or #section"
-                       onInput={(e) => set(i, { ...item, link: e.currentTarget.value })} />
+                <span>Label</span>
+                <input value={item.label} maxLength={60} onInput={(e) => set(i, { ...item, label: e.currentTarget.value })} />
               </label>
-            )}
-            <div class="menu-item__tools">
+              <label class="field">
+                <span>Goes to</span>
+                <select value={item.page ? `page:${item.page}` : 'link'}
+                        onChange={(e) => {
+                          const v = e.currentTarget.value;
+                          set(i, v === 'link' ? { label: item.label, link: item.link ?? '', style: item.style }
+                                              : { label: item.label, page: v.slice(5), style: item.style });
+                        }}>
+                  {pages.map((p) => <option key={p.id} value={`page:${p.id}`}>{p.title} ({p.slug})</option>)}
+                  <option value="link">Another address…</option>
+                </select>
+              </label>
+              {!item.page && (
+                <label class="field">
+                  <span>Address</span>
+                  <input value={item.link ?? ''} placeholder="https://… or #section"
+                         onInput={(e) => set(i, { ...item, link: e.currentTarget.value })} />
+                </label>
+              )}
               <label class="check">
                 <input type="checkbox" checked={item.style === 'button'}
                        onChange={(e) => set(i, { ...item, style: e.currentTarget.checked ? 'button' : undefined })} />
                 <span>Show as a button</span>
               </label>
-              <span>
-                <button type="button" class="icon-btn" aria-label="Move up" disabled={i === 0} onClick={() => move(i, i - 1)}>↑</button>
-                <button type="button" class="icon-btn" aria-label="Move down" disabled={i === items.length - 1} onClick={() => move(i, i + 1)}>↓</button>
-                <button type="button" class="icon-btn icon-btn--danger" aria-label={`Remove ${item.label}`}
-                        onClick={() => setItems(items.filter((_, j) => j !== i))}>✕</button>
-              </span>
             </div>
-          </li>
-        ))}
-      </ol>
+            <div class="ui-modal__foot"><button type="button" class="btn btn--primary" onClick={() => setEditing(null)}>Done</button></div>
+          </Modal>
+        );
+      })()}
       <button type="button" class="btn btn--small" disabled={items.length >= 20}
-              onClick={() => setItems([...items, { label: 'New link', page: pages[0]?.id }])}>Add a link</button>
+              onClick={() => { setItems([...items, { label: 'New link', page: pages[0]?.id }]); setEditing(items.length); }}>Add a link</button>
       <SaveBar {...save} dirty={dirty}
                onSave={() => void save.run(async () => onSaved((await api.saveGlobals(siteId, { ...globals, nav: items })).globals))} />
     </div>
@@ -231,6 +287,8 @@ const LOGOS: [keyof NonNullable<Theme['logo']>, string, string][] = [
   ['mark', 'Small mark', 'Optional. A square version for the browser tab'],
 ];
 
+type BrandPart = 'look' | 'logo' | 'colours' | 'dark' | 'type' | 'style' | 'visitors';
+
 export function BrandTab({ siteId, pages }: { siteId: string; pages: PageSummary[] }) {
   const [saved, setSaved] = useState<Theme | null>(null);
   const [theme, setTheme] = useState<Theme | null>(null);
@@ -240,6 +298,7 @@ export function BrandTab({ siteId, pages }: { siteId: string; pages: PageSummary
   const [presetId, setPresetId] = useState<string | null>(null);
   const [fontError, setFontError] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
+  const [part, setPart] = useState<BrandPart | null>(null);
   const save = useSave();
   useEffect(() => {
     api.theme(siteId).then((a) => { setSaved(a.theme); setTheme(a.theme); setAnswer(a); }, () => undefined);
@@ -309,15 +368,27 @@ export function BrandTab({ siteId, pages }: { siteId: string; pages: PageSummary
   const home = pages.find((p) => p.slug === '/') ?? pages[0];
   const problems = [...answer.contrast.light.map((p) => ['light', p] as const), ...answer.contrast.dark.map((p) => ['dark', p] as const)];
 
-  return (
-    <div class="theme-editor">
-      <div class="card form-card brand-form">
-        {save.error && <Notice tone="error">{save.error}</Notice>}
-        {warnings.map((w) => <Notice key={w} tone="error">{w}</Notice>)}
-
-        <BrandPresets presets={answer.presets} currentId={presetId} onPick={usePreset} />
-
-        <h3 class="brand__heading">Logo</h3>
+  const chips = (colors: Record<string, string>, roles: string[]) => (
+    <span class="brand-chips">{roles.filter((r) => colors[r]).map((r) => <span key={r} class="swatch__chip" title={`${COLOR_LABEL[r]}: ${colors[r]}`} style={{ background: colors[r] }} />)}</span>
+  );
+  const choiceName = (key: keyof BrandStyle) => STYLE_ROWS.find(([k]) => k === key)?.[2].find(([v]) => v === look[key])?.[1] ?? '';
+  const logos = LOGOS.filter(([role]) => theme.logo?.[role]).map(([, label]) => label);
+  const preset = answer.presets.find((p) => p.id === presetId);
+  const PARTS: Array<[BrandPart, string, ComponentChildren, ComponentChildren]> = [
+    ['look', 'Ready-made look', preset ? preset.name : 'Your own colours, fonts and style', null],
+    ['logo', 'Logo', logos.length ? logos.join(', ') : 'None yet: the site name shows instead', null],
+    ['colours', 'Colours', chips(all.light, CHOSEN.map(([r]) => r)),
+      problems.length ? <span class="brand-part__warn">{problems.length === 1 ? '1 pair is hard to read' : `${problems.length} pairs are hard to read`}</span> : <span class="brand-part__ok">✓ Every colour reads well</span>],
+    ['dark', 'Dark mode', <>{auto ? 'Made for you' : 'Adjusted'} {chips(all.dark, DARK_SHOWN)}</>, null],
+    ['type', 'Type and shape', `${theme.fonts.heading} and ${theme.fonts.body} · ${theme.radius === '0px' ? 'square' : theme.radius} corners · ${humanise(theme.buttons ?? 'rounded').toLowerCase()} buttons · ${humanise(theme.spacing).toLowerCase()}`, null],
+    ['style', 'Style', `${choiceName('headings')} headings · ${choiceName('cards').toLowerCase()} cards · icons ${choiceName('icons').toLowerCase()} · ${choiceName('feature').toLowerCase()} hero`, null],
+    ['visitors', 'Visitors', `${(theme.modeSwitch ?? true) ? 'Light and dark switch shown' : 'Follows each visitor\'s setting'} · sections ${entrance === 'none' ? 'stay still' : `${entrance}`}`, null],
+  ];
+  const PART_BODY: Record<BrandPart, () => ComponentChildren> = {
+    look: () => <>
+        <BrandPresets presets={answer.presets} currentId={presetId} onPick={(p) => { usePreset(p); setPart(null); }} />
+      </>,
+    logo: () => <>
         <div class="logo-grid">
           {LOGOS.map(([role, label, help]) => (
             <LogoInput key={role} siteId={siteId} label={label} help={help} value={theme.logo?.[role] ?? ''}
@@ -326,7 +397,8 @@ export function BrandTab({ siteId, pages }: { siteId: string; pages: PageSummary
           ))}
         </div>
 
-        <h3 class="brand__heading">Colours</h3>
+      </>,
+    colours: () => <>
         <div class="color-grid">
           {CHOSEN.map(([role, label, help]) => (
             <ColorInput key={role} label={label} help={help} value={theme.colors.light[role] ?? all.light[role]}
@@ -345,7 +417,21 @@ export function BrandTab({ siteId, pages }: { siteId: string; pages: PageSummary
           </div>
         </details>
 
-        <h3 class="brand__heading">Dark mode</h3>
+        <div class="contrast" role="status">
+          {problems.length === 0 ? (
+            <p class="contrast__ok">✓ Every colour reads well in light and dark mode.</p>
+          ) : problems.map(([m, p]) => (
+            <div key={`${m}-${p.check}`} class="contrast__row">
+              <span><strong>{p.check}</strong> ({m}): {p.ratio}:1, needs {p.needs}:1</span>
+              <button type="button" class="btn btn--small" onClick={() => fix(m, p)}>
+                <span class="swatch__chip swatch__chip--small" style={{ background: p.suggestion }} /> Use {p.suggestion}
+              </button>
+            </div>
+          ))}
+        </div>
+
+      </>,
+    dark: () => <>
         <div class="field">
           <div class="segmented segmented--field" role="group" aria-label="Dark mode colours">
             <button type="button" aria-pressed={auto} onClick={() => update({ darkMode: 'auto', colors: { ...theme.colors, dark: {} } })}>Made for you</button>
@@ -385,7 +471,8 @@ export function BrandTab({ siteId, pages }: { siteId: string; pages: PageSummary
           ))}
         </div>
 
-        <h3 class="brand__heading">Type and shape</h3>
+      </>,
+    type: () => <>
         <div class="form-grid">
           {(['heading', 'body'] as const).map((role) => (
             <FontPicker key={role} siteId={siteId} label={role === 'heading' ? 'Headings font' : 'Text font'} value={theme.fonts[role]}
@@ -444,7 +531,8 @@ export function BrandTab({ siteId, pages }: { siteId: string; pages: PageSummary
           </label>
         </details>
 
-        <h3 class="brand__heading">Style</h3>
+      </>,
+    style: () => <>
         <p class="hint">How every section draws its headings, labels, cards, pictures and icons.</p>
         {STYLE_ROWS.map(([key, label, choices, help]) => (
           <div class="field" key={key}>
@@ -459,7 +547,8 @@ export function BrandTab({ siteId, pages }: { siteId: string; pages: PageSummary
           </div>
         ))}
 
-        <h3 class="brand__heading">Visitors</h3>
+      </>,
+    visitors: () => <>
         <label class="check">
           <input type="checkbox" checked={theme.modeSwitch ?? true} onChange={(e) => update({ modeSwitch: e.currentTarget.checked })} />
           <span>Show a light and dark switch in the menu. Without it, the site follows each visitor's own setting.</span>
@@ -474,6 +563,28 @@ export function BrandTab({ siteId, pages }: { siteId: string; pages: PageSummary
           <small class="hint">Cards and lists come in one after another. Not for visitors who've asked their computer for less motion.</small>
         </div>
 
+      </>,
+  };
+
+  // At first glance: each part of the brand in a line, with Change to open just that part. The
+  // preview beside it shows every change at once; nothing is kept until Save brand (0.29).
+  return (
+    <div class="theme-editor theme-editor--fit">
+      <div class="brand-summary">
+        {save.error && <Notice tone="error">{save.error}</Notice>}
+        {warnings.map((w) => <Notice key={w} tone="error">{w}</Notice>)}
+        <ul class="brand-parts">
+          {PARTS.map(([key, title, summary, extra]) => (
+            <li key={key} class="brand-part">
+              <div class="brand-part__text">
+                <strong>{title}</strong>
+                <span class="brand-part__summary">{summary}</span>
+                {extra && <span class="brand-part__extra">{extra}</span>}
+              </div>
+              <button type="button" class="btn btn--small" onClick={() => setPart(key)}>{key === 'look' ? 'Choose' : 'Change'}</button>
+            </li>
+          ))}
+        </ul>
         <div class="save-bar">
           <button type="button" class="btn btn--primary" disabled={save.busy || !dirty}
                   onClick={() => void save.run(async () => { const a = await api.saveTheme(siteId, theme); setSaved(a.theme); setTheme(a.theme); setAnswer(a); setWarnings(a.warnings ?? []); })}>
@@ -490,6 +601,15 @@ export function BrandTab({ siteId, pages }: { siteId: string; pages: PageSummary
         </div>
         {home && <ThemePreview siteId={siteId} pageId={home.id} theme={theme} mode={mode} />}
       </div>
+      {part && (
+        <Modal title={PARTS.find(([k]) => k === part)![1]} onClose={() => setPart(null)}
+               intro="Changes show in the preview straight away. Press Save brand to keep them.">
+          <div class={`ui-modal__body brand-modal brand-modal--${part}`}>{PART_BODY[part]()}</div>
+          <div class="ui-modal__foot">
+            <button type="button" class="btn btn--primary" onClick={() => setPart(null)}>Done</button>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }
@@ -562,11 +682,15 @@ const TYPES: [CustomField['type'], string][] = [
   ['text', 'Text'], ['markdown', 'Formatted text'], ['link', 'Link'], ['image', 'Image address'], ['number', 'Number'], ['toggle', 'Yes / no'],
 ];
 
+/** Opens the list of which values there are (the other keys open one value). */
+const WHICH = '\u0000which';
+
 function ValuesTab({ siteId, globals, schema, owner, onSaved }: {
   siteId: string; globals: Globals; schema: CustomField[]; owner: boolean; onSaved: (g: Globals, s: CustomField[]) => void;
 }) {
   const [fields, setFields] = useState<CustomField[]>(schema);
   const [values, setValues] = useState<Globals>(globals);
+  const [open, setOpen] = useState<string | null>(null);
   const save = useSave();
   const schemaDirty = JSON.stringify(fields) !== JSON.stringify(schema);
   const valuesDirty = JSON.stringify(values) !== JSON.stringify(globals);
@@ -575,46 +699,73 @@ function ValuesTab({ siteId, globals, schema, owner, onSaved }: {
   const keyFrom = (label: string) =>
     label.trim().toLowerCase().replace(/[^a-z0-9]+(.)?/g, (_, c: string | undefined) => (c ? c.toUpperCase() : '')).replace(/^[^a-z]+/, '') || 'value';
 
+  const shown = (f: CustomField) => {
+    const v = globals[f.key];
+    if (f.type === 'toggle') return v ? 'On' : 'Off';
+    const text = String(v ?? '').trim();
+    return text ? text.replace(/\s+/g, ' ') : <span class="muted">Empty</span>;
+  };
+  const editing = schema.find((f) => f.key === open);
   return (
     <div class="values-tab">
-      <div class="card form-card settings-card">
-        <h2>Values</h2>
-        <p class="muted">
-          Use these anywhere in your text by writing <code>{'{{globals.key}}'}</code>, for example <code>{'{{globals.phone}}'}</code>.
-          Change one here and every page that uses it follows.
+      <div class="page-header people-head">
+        <p class="muted small">
+          Write <code>{'{{globals.key}}'}</code> in any text, such as <code>{'{{globals.phone}}'}</code>, and every page that uses it follows when it changes here.
         </p>
-        {save.error && <Notice tone="error">{save.error}</Notice>}
-        {schema.length === 0 && <p class="muted small">No values yet.{owner ? ' Add some below.' : ''}</p>}
-        {schema.map((f) => (
-          <label key={f.key} class={f.type === 'toggle' ? 'check' : 'field'}>
-            {f.type === 'toggle' ? (
-              <>
-                <input type="checkbox" checked={Boolean(values[f.key])} onChange={(e) => setValues({ ...values, [f.key]: e.currentTarget.checked })} />
-                <span>{f.label} <code class="muted">{`{{globals.${f.key}}}`}</code></span>
-              </>
-            ) : (
-              <>
-                <span>{f.label} <code class="muted">{`{{globals.${f.key}}}`}</code></span>
-                {f.type === 'markdown' || f.multiline ? (
-                  <textarea rows={3} value={String(values[f.key] ?? '')} onInput={(e) => setValues({ ...values, [f.key]: e.currentTarget.value })} />
-                ) : (
-                  <input type={(f.type === 'number' ? 'number' : 'text') as 'text'} value={String(values[f.key] ?? '')}
-                         onInput={(e) => setValues({ ...values, [f.key]: e.currentTarget.value })} />
-                )}
-              </>
-            )}
-          </label>
-        ))}
-        {schema.length > 0 && (
-          <SaveBar {...save} dirty={valuesDirty}
-                   onSave={() => void save.run(async () => { const r = await api.saveGlobals(siteId, values); onSaved(r.globals, r.schema); setValues(r.globals); })} />
-        )}
+        {owner && <div class="page-header__actions"><button type="button" class="btn" onClick={() => setOpen(WHICH)}>Choose which values</button></div>}
       </div>
-      {owner && (
-        <div class="card form-card settings-card">
-          <h2>Which values</h2>
-          <p class="muted">Add the details you repeat across pages: a phone number, an app's address, a price.</p>
-          {fields.map((f, i) => (
+      {save.error && !open && <Notice tone="error">{save.error}</Notice>}
+      {schema.length === 0 && <p class="muted small">No values yet.{owner ? ' Press Choose which values to add some.' : ''}</p>}
+      {schema.length > 0 && (
+        <Pages items={schema} row={48} head={0}>
+          {(page) => (
+            <ul class="row-list">
+              {page.map((f) => (
+                <li key={f.key}>
+                  <button type="button" class="row-list__open" onClick={() => { setValues(globals); setOpen(f.key); }}>
+                    <strong>{f.label}</strong>
+                    <code class="muted small">{`{{globals.${f.key}}}`}</code>
+                    <span class="row-list__value">{shown(f)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Pages>
+      )}
+      {editing && (
+        <Modal title={editing.label} intro={<>Used as <code>{`{{globals.${editing.key}}}`}</code></>} onClose={() => setOpen(null)}>
+          <form class="ui-modal__form" onSubmit={(e) => {
+            e.preventDefault();
+            void save.run(async () => { const r = await api.saveGlobals(siteId, values); onSaved(r.globals, r.schema); setValues(r.globals); setOpen(null); });
+          }}>
+            <div class="ui-modal__body form-card">
+              {save.error && <Notice tone="error">{save.error}</Notice>}
+              {editing.type === 'toggle' ? (
+                <label class="check">
+                  <input type="checkbox" checked={Boolean(values[editing.key])} onChange={(e) => setValues({ ...values, [editing.key]: e.currentTarget.checked })} />
+                  <span>On</span>
+                </label>
+              ) : editing.type === 'markdown' || editing.multiline ? (
+                <textarea aria-label={editing.label} rows={6} value={String(values[editing.key] ?? '')} onInput={(e) => setValues({ ...values, [editing.key]: e.currentTarget.value })} />
+              ) : (
+                <input aria-label={editing.label} type={(editing.type === 'number' ? 'number' : 'text') as 'text'} value={String(values[editing.key] ?? '')}
+                       onInput={(e) => setValues({ ...values, [editing.key]: e.currentTarget.value })} />
+              )}
+            </div>
+            <div class="ui-modal__foot">
+              <button type="submit" class="btn btn--primary" disabled={save.busy || !valuesDirty}>{save.busy ? 'Saving…' : 'Save'}</button>
+              <button type="button" class="btn" onClick={() => setOpen(null)}>Cancel</button>
+            </div>
+          </form>
+        </Modal>
+      )}
+      {open === WHICH && owner && (
+        <Modal title="Which values" intro="The details you repeat across pages: a phone number, an app's address, a price." onClose={() => { setFields(schema); setOpen(null); }}>
+          <div class="ui-modal__body form-card">
+            {save.error && <Notice tone="error">{save.error}</Notice>}
+          <Pages items={fields.map((f, i) => ({ f, i }))} row={78} head={0}>
+            {(shown) => <>{shown.map(({ f, i }) => (
             <div key={i} class="schema-row">
               <label class="field">
                 <span>Label</span>
@@ -637,13 +788,17 @@ function ValuesTab({ siteId, globals, schema, owner, onSaved }: {
               <button type="button" class="icon-btn icon-btn--danger" aria-label={`Remove ${f.label}`}
                       onClick={() => setFields(fields.filter((_, j) => j !== i))}>✕</button>
             </div>
-          ))}
-          <button type="button" class="btn btn--small" onClick={() => setFields([...fields, { key: 'value', type: 'text', label: '' }])}>
-            Add a value
-          </button>
-          <SaveBar {...save} dirty={schemaDirty}
-                   onSave={() => void save.run(async () => { const r = await api.saveSchema(siteId, fields); onSaved(r.globals, r.schema); setFields(r.schema); })} />
-        </div>
+          ))}</>}
+          </Pages>
+          </div>
+          <div class="ui-modal__foot">
+            <button type="button" class="btn btn--primary" disabled={save.busy || !schemaDirty}
+                    onClick={() => void save.run(async () => { const r = await api.saveSchema(siteId, fields); onSaved(r.globals, r.schema); setFields(r.schema); setOpen(null); })}>
+              {save.busy ? 'Saving…' : 'Save'}
+            </button>
+            <button type="button" class="btn" onClick={() => setFields([...fields, { key: 'value', type: 'text', label: '' }])}>Add a value</button>
+          </div>
+        </Modal>
       )}
     </div>
   );
@@ -764,18 +919,17 @@ function AppsTab({ siteId }: { siteId: string }) {
   }, [siteId]);
   if (error) return <Notice tone="error">{error}</Notice>;
   if (!apps) return null;
-  return (
-    <div class="settings-stack">
-      {(Object.keys(APP_TEXT) as StudioApp[]).map((app) => (
-        <AppCard key={app} siteId={siteId} app={app} saved={apps[app]}
-                 onSaved={(next) => setApps({ ...apps, [app]: next })} />
-      ))}
-      <p class="muted small settings-note">
-        API keys stay in Pages: they're never shown again, never exported with a template and never put in
-        published pages. A key with read access is enough.
-      </p>
-    </div>
-  );
+  const parts: Part[] = (Object.keys(APP_TEXT) as StudioApp[]).map((app) => {
+    const a = apps[app];
+    return {
+      key: app, title: a.name, action: a.url ? 'Change' : 'Connect',
+      summary: a.url ? <>{a.check ? <span class={a.check.ok ? 'brand-part__ok' : 'brand-part__warn'}>{a.check.ok ? '● ' : '▲ '}{a.check.message}</span> : a.url}</> : 'Not connected',
+      extra: APP_TEXT[app].what,
+      intro: 'API keys stay in Pages: never shown again, never exported with a template and never put in published pages.',
+      render: () => <AppCard siteId={siteId} app={app} saved={apps[app]} onSaved={(next) => setApps((now) => (now ? { ...now, [app]: next } : now))} />,
+    };
+  });
+  return <PartList parts={parts} />;
 }
 
 function AppCard({ siteId, app, saved, onSaved }: {

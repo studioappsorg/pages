@@ -444,7 +444,6 @@ button.image-input__thumb:hover { border-color: var(--ui-accent); }
 .color-field small { font-size: 12px; line-height: 1.3; }
 .color-field .icon-btn { margin-left: auto; }
 .color-field code { color: var(--ui-muted); font-size: 12px; }
-.values-tab { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 20px; align-items: start; }
 .values-tab .settings-card { max-width: none; }
 .schema-row { display: grid; grid-template-columns: 1.2fr 1fr 1fr auto; gap: 10px; align-items: end; }
 @media (max-width: 900px) {
@@ -913,3 +912,101 @@ button.image-input__thumb:hover { border-color: var(--ui-accent); }
 .ui-tabpage__page .page-header { margin: 4px 0 12px; }
 .ui-tabpage__page .page-header h1 { display: none; }
 .ui-tabpage__page > .screen:first-child, .ui-tabpage__page > .settings-stack:first-child { padding-top: 6px; }
+
+/* ---- Brand at a glance (0.29): one line per part, each opening in a pop-up -- */
+
+.theme-editor--fit { height: 100%; align-items: stretch; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); }
+.ui-tabpage__page:has(> .theme-editor--fit) { overflow: hidden; padding-bottom: 12px; }
+.brand-summary { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.brand-parts { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.brand-part { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--ui-border); border-radius: 10px; background: var(--ui-surface); }
+.brand-part__text { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.brand-part__text strong { font-size: 14px; }
+.brand-part__summary, .brand-part__extra { font-size: 13px; color: var(--ui-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brand-part__warn { color: var(--ui-danger); font-weight: 600; }
+.brand-part__ok { color: var(--ui-success); }
+.brand-chips { display: inline-flex; gap: 4px; vertical-align: middle; }
+.brand-chips .swatch__chip { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15); }
+.brand-summary .save-bar { margin-top: auto; }
+.theme-editor--fit .brand-preview { min-height: 0; grid-template-rows: auto minmax(0, 1fr); }
+.theme-editor--fit .theme-preview { position: static; height: auto; min-height: 0; }
+.theme-editor--fit .theme-preview .preview-frame { height: 100%; }
+.brand-modal { display: grid; gap: 14px; align-content: start; }
+.ui-modal:has(.brand-modal--look) { width: min(1020px, 96vw); max-height: min(860px, 94dvh); }
+.brand-modal--look .presets { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.brand-modal--style { grid-template-columns: 1fr 1fr; gap: 12px 18px; }
+.brand-modal--style > .hint { grid-column: 1 / -1; }
+.brand-modal--look .presets { gap: 8px; }
+.brand-modal--look .preset__about { display: none; }
+.brand-modal--look .field > .hint { display: none; } /* the pop-up's intro says it */
+
+/* A form shown in a part's pop-up: the pop-up is its frame and its title. */
+.part-list { max-width: 760px; }
+.part-modal > .card { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; max-width: none; }
+.part-modal > .card > h2:first-child { display: none; }
+
+/* Rows that open in a pop-up (0.29): menu links, people, site values. */
+.menu-rows, .row-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.menu-row, .row-list > li { display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 6px 0 0; border: 1px solid var(--ui-border); border-radius: 9px; background: var(--ui-surface); }
+.menu-row__open, .row-list__open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: 9px; }
+.menu-row__open:hover, .row-list__open:hover { background: var(--ui-surface-hover); }
+.menu-row__open .muted, .row-list__open .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-modal__body.form-card { margin: 0; }
+.people-head { align-items: center; margin-bottom: 10px; }
+.people-head .page-header__actions { flex-wrap: nowrap; }
+.row-list__open strong { flex: none; }
+.row-list__open code { flex: none; }
+.row-list__value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; color: var(--ui-label); }
+
+/* Sections (the Library) in one window (0.29): the types on the left, a page of layouts beside. */
+.ui-tabpage__page .library { margin-top: 0; }
+.library__types { position: static; max-height: none; gap: 8px; }
+.ui-tabpage__page:has(.library) .library__types { max-height: calc(100dvh - var(--studiohub-bar, 0px) - var(--bar-height, 52px) - 220px); }
+.library__type { padding: 4px 10px; font-size: 13.5px; }
+.library__types .panel-title { margin-bottom: 2px; }
+ul.library__layouts { list-style: none; margin: 0; padding: 0; }
+.library__head { margin-bottom: 10px; }
+.grid-pages > .ui-pager { margin-top: 12px; }
+.library--one { display: block; }
+.library__head { align-items: flex-end; }
+.library__which { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
+.library__pick { min-width: 260px; }
+.library__which p { padding-bottom: 9px; }
+.library__layouts { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+/* Previews of one height, from the top, so the cards line up and more fit. */
+.library__layouts .layout-thumb { max-height: 150px; }
+/* Templates in their tab (0.29): smaller cards and a one-line header, so two rows fit. */
+.ui-tabpage__page .template-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+.ui-tabpage__page .template-card__shot { aspect-ratio: 16 / 10; }
+.ui-tabpage__page .template-card__foot { padding: 10px 12px; flex-wrap: wrap; }
+.ui-tabpage__page .page-header__actions { flex-wrap: nowrap; }
+.ui-tabpage__page .page-header__actions .search { min-width: 0; width: 200px; }
+.ui-tabpage__page .page-header__actions .btn { white-space: nowrap; }
+.ui-tabpage__page .template-card__name { flex-basis: 100%; }
+
+/* Paged lists need rows of one known height (0.29): one line per part, cut short if long. */
+.message-row { height: 72px; overflow: hidden; align-content: center; }
+.message-row > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.redirect-table:not(.visit-table, .visit-recent) td { height: 40px; padding-top: 0; padding-bottom: 0; vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 0; }
+.redirect-table:not(.visit-table, .visit-recent) td:first-child { width: 34%; }
+.redirect-table:not(.visit-table, .visit-recent) td:nth-child(2) { width: 30%; }
+.redirect-table:not(.visit-table, .visit-recent) td:last-child { width: 80px; }
+.visit-table td, .visit-recent td { height: 36px; padding-top: 0; padding-bottom: 0; vertical-align: middle; white-space: nowrap; }
+.people-table td { height: 44px; }
+.redirect-table:not(.visit-table, .visit-recent) td:last-child { max-width: none; overflow: visible; text-align: right; }
+
+/* Visits at a glance (0.29). */
+.visits .visit-totals { margin-bottom: 12px; }
+.visits .visit-chart { height: 110px; }
+.visits__below { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; margin-top: 14px; align-items: start; }
+.visits__title { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.visits__title h2 { font-size: 16px; margin: 0; }
+.visit-detailed-line { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 12px; font-size: 14px; color: var(--ui-label); }
+.visit-detailed-line strong { color: var(--ui-text); font-size: 18px; }
+.visit-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.visit-detailed-off { display: grid; gap: 10px; justify-items: start; }
+.ui-modal:has(.visit-modal--recent) { width: min(1100px, 96vw); }
+.visit-modal .visit-ranked-grid { margin-bottom: 8px; }
+@media (max-width: 1100px) { .visits__below { grid-template-columns: 1fr; } }
+.hook--modal { border: 0; padding: 8px 22px 20px; margin: 0; }
+.hook__new-secret { user-select: all; color: var(--ui-text); }

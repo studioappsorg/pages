@@ -3,6 +3,7 @@
  * encrypted); sections reach the API through the site's own address, only on the paths listed here.
  */
 
+import { Modal } from '@studioapps/ui';
 import { useEffect, useState } from 'preact/hooks';
 import { api, type ApiConnection, type ApiOptions } from '../api';
 import { describe, Notice } from '../ui';
@@ -70,7 +71,13 @@ export function ConnectionsTab({ siteId }: { siteId: string }) {
             </li>
           ))}
         </ul>
-        {editing && <ConnectionForm value={editing} onChange={setEditing} onSave={() => void save()} onCancel={() => setEditing(null)} />}
+        {editing && (
+          <Modal title={editing.original ? `Connection: ${editing.original}` : 'New connection'} onClose={() => setEditing(null)}>
+            <div class="ui-modal__body">
+              <ConnectionForm value={editing} onChange={setEditing} onSave={() => void save()} onCancel={() => setEditing(null)} />
+            </div>
+          </Modal>
+        )}
       </div>
       {list.length > 0 && <TryIt siteId={siteId} connections={list} />}
       <OptionsCard siteId={siteId} options={options} onSaved={setOptions} />

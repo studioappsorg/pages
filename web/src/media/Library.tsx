@@ -4,6 +4,7 @@
  */
 
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { GridPages } from '../parts';
 import { api, type MediaItem } from '../api';
 import { describe, Notice } from '../ui';
 
@@ -87,8 +88,8 @@ export function Library({ siteId, items, onItems, selected, onSelect, onPick, ki
       {(kind ? items.filter((i) => i.kind === kind) : items).length === 0 ? (
         <div class="empty"><h2>Nothing here yet</h2><p>Upload some to use them on your pages.</p></div>
       ) : (
-        <ul class="library__grid" role="listbox" aria-label="Images">
-          {(kind ? items.filter((i) => i.kind === kind) : items).map((item) => (
+        <GridPages items={kind ? items.filter((i) => i.kind === kind) : items} class="library__grid" label="Images" reset={kind}>
+          {(shown) => shown.map((item) => (
             <li key={item.id} role="option" aria-selected={item.id === selected} tabIndex={0}
                 class={`library__item${item.id === selected ? ' is-selected' : ''}`}
                 onClick={() => onSelect?.(item)} onDblClick={() => onPick?.(item)}
@@ -105,7 +106,7 @@ export function Library({ siteId, items, onItems, selected, onSelect, onPick, ki
               </span>
             </li>
           ))}
-        </ul>
+        </GridPages>
       )}
     </div>
   );

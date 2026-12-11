@@ -4,6 +4,7 @@
  * offer hooks ready to fill in (copying the site to a host, say).
  */
 
+import { Modal, Pages } from '@studioapps/ui';
 import { useEffect, useState } from 'preact/hooks';
 import { api, type Hook, type HookEvent, type HookIn, type HookPreset } from '../api';
 import { describe, Notice } from '../ui';
@@ -33,6 +34,8 @@ export function HooksTab({ siteId }: { siteId: string }) {
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const openHook = hooks?.find((h) => h.key === openKey) ?? null;
 
   useEffect(() => {
     api.hooks(siteId).then((r) => { setHooks(r.hooks.map(fromHook)); setPresets(r.presets); }, (e) => setError(describe(e)));
@@ -49,6 +52,7 @@ export function HooksTab({ siteId }: { siteId: string }) {
       preset: preset?.id ?? null, presetName: preset ? `${preset.name} (${preset.pack})` : null,
     }]);
     setDirty(true);
+    setOpenKey(key); // straight into its details
   };
   const save = async () => {
     if (!hooks) return;
@@ -89,43 +93,69 @@ export function HooksTab({ siteId }: { siteId: string }) {
         <p class="muted small">Other programs Pages tells when something happens on this site. Each gets a short JSON message, signed
           with its secret (<code>X-Pages-Signature: sha256=…</code>) so it can tell the message came from here.</p>
         {hooks && hooks.length === 0 && <p class="muted">No hooks yet.</p>}
-        {hooks?.map((h) => (
-          <fieldset key={h.key} class="hook">
-            <legend>{h.name || 'New hook'}{h.presetName && <small class="muted"> · from {h.presetName}</small>}</legend>
-            <div class="hook__grid">
-              <label class="field"><span>When</span>
-                <select value={h.event} onChange={(e) => edit(h.key, { event: e.currentTarget.value as HookEvent })}>
-                  {(Object.keys(EVENT_LABEL) as HookEvent[]).map((ev) => <option key={ev} value={ev}>{EVENT_LABEL[ev]}</option>)}
-                </select>
-                <small class="muted">{EVENT_HELP[h.event]}</small>
-              </label>
-              <label class="field"><span>Name</span>
-                <input value={h.name} maxLength={80} placeholder="Copy to my host" onInput={(e) => edit(h.key, { name: e.currentTarget.value })} />
-              </label>
-              <label class="field hook__url"><span>Address</span>
-                <input value={h.url} required type="url" spellcheck={false} placeholder="https://…" onInput={(e) => edit(h.key, { url: e.currentTarget.value })} />
-              </label>
-              <label class="field"><span>Secret</span>
-                <input value={h.secret ?? ''} type="password" autocomplete="off" maxLength={200}
-                       placeholder={h.hasSecret ? 'Kept (type to change it)' : 'Leave empty to have one made'}
-                       onInput={(e) => edit(h.key, { secret: e.currentTarget.value })} />
-              </label>
-            </div>
-            {h.shownSecret && (
-              <p class="hook__secret">Its secret: <code>{h.shownSecret}</code> <small class="muted">Copy it into the program now; it isn't shown again.</small></p>
+        {hooks && hooks.length > 0 && (
+          <Pages items={hooks} row={48} head={0}>
+            {(shown) => (
+              <ul class="row-list">
+                {shown.map((h) => (
+                  <li key={h.key}>
+                    <button type="button" class="row-list__open" onClick={() => setOpenKey(h.key)}>
+                      <strong>{h.name || 'New hook'}</strong>
+                      <span class="muted small">{EVENT_LABEL[h.event]}</span>
+                      <span class="row-list__value">
+                        {h.shownSecret ? <>New secret, copy it now: <code class="hook__new-secret">{h.shownSecret}</code></>
+                          : !h.active ? 'Off' : h.last ? (h.last.error ?? `Answered ${h.last.status}`) : 'Not called yet'}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
             )}
-            <div class="hook__foot">
-              <label class="check"><input type="checkbox" checked={h.active} onChange={(e) => edit(h.key, { active: e.currentTarget.checked })} /><span>On</span></label>
-              <span class="muted small">
-                {h.last ? `Last: ${h.last.error ?? `answered ${h.last.status}`}, ${new Date(h.last.at).toLocaleString()}` : 'Not called yet'}
-              </span>
-              <span class="hook__actions">
-                {h.id && !dirty && <button type="button" class="btn btn--small" onClick={() => void ping(h)}>Send a test</button>}
-                <button type="button" class="link-btn small" onClick={() => { setHooks(hooks.filter((x) => x.key !== h.key)); setDirty(true); }}>Remove</button>
-              </span>
-            </div>
-          </fieldset>
-        ))}
+          </Pages>
+        )}
+        {openHook && (() => {
+          const h = openHook;
+          return (
+            <Modal title={h.name || 'New hook'} intro={h.presetName ? `From ${h.presetName}. Press Done, then Save hooks.` : 'Press Done, then Save hooks.'}
+                   onClose={() => setOpenKey(null)}>
+              <div class="ui-modal__body hook hook--modal">
+            <div class="hook__grid">
+                  <label class="field"><span>When</span>
+                    <select value={h.event} onChange={(e) => edit(h.key, { event: e.currentTarget.value as HookEvent })}>
+                      {(Object.keys(EVENT_LABEL) as HookEvent[]).map((ev) => <option key={ev} value={ev}>{EVENT_LABEL[ev]}</option>)}
+                    </select>
+                    <small class="muted">{EVENT_HELP[h.event]}</small>
+                  </label>
+                  <label class="field"><span>Name</span>
+                    <input value={h.name} maxLength={80} placeholder="Copy to my host" onInput={(e) => edit(h.key, { name: e.currentTarget.value })} />
+                  </label>
+                  <label class="field hook__url"><span>Address</span>
+                    <input value={h.url} required type="url" spellcheck={false} placeholder="https://…" onInput={(e) => edit(h.key, { url: e.currentTarget.value })} />
+                  </label>
+                  <label class="field"><span>Secret</span>
+                    <input value={h.secret ?? ''} type="password" autocomplete="off" maxLength={200}
+                           placeholder={h.hasSecret ? 'Kept (type to change it)' : 'Leave empty to have one made'}
+                           onInput={(e) => edit(h.key, { secret: e.currentTarget.value })} />
+                  </label>
+                </div>
+                {h.shownSecret && (
+                  <p class="hook__secret">Its secret: <code>{h.shownSecret}</code> <small class="muted">Copy it into the program now; it isn't shown again.</small></p>
+                )}
+                <div class="hook__foot">
+                  <label class="check"><input type="checkbox" checked={h.active} onChange={(e) => edit(h.key, { active: e.currentTarget.checked })} /><span>On</span></label>
+                  <span class="muted small">
+                    {h.last ? `Last: ${h.last.error ?? `answered ${h.last.status}`}, ${new Date(h.last.at).toLocaleString()}` : 'Not called yet'}
+                  </span>
+                  <span class="hook__actions">
+                    {h.id && !dirty && <button type="button" class="btn btn--small" onClick={() => void ping(h)}>Send a test</button>}
+                    <button type="button" class="link-btn small" onClick={() => { setHooks((hooks ?? []).filter((x) => x.key !== h.key)); setDirty(true); setOpenKey(null); }}>Remove</button>
+                  </span>
+                </div>
+              </div>
+              <div class="ui-modal__foot"><button type="button" class="btn btn--primary" onClick={() => setOpenKey(null)}>Done</button></div>
+            </Modal>
+          );
+        })()}
         <div class="actions">
           <button type="button" class="btn" onClick={() => add()}>Add a hook</button>
           {presets.map((p) => (

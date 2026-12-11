@@ -3,6 +3,7 @@
  * Email is set up, it's emailed to you too, with Reply to set to the visitor.
  */
 
+import { Pages } from '@studioapps/ui';
 import { useEffect, useState } from 'preact/hooks';
 import { api, type Message } from '../api';
 import { navigate } from '../router';
@@ -76,8 +77,11 @@ export function Messages() {
       )}
       {list && list.length > 0 && (
         <div class="messages">
+          <div class="messages__list-box">
+          <Pages items={list} row={78} head={0}>
+            {(page) => (
           <ul class="messages__list" role="list">
-            {list.map((m) => (
+            {page.map((m) => (
               <li key={m.id}>
                 <button type="button" class={`message-row${m.id === open ? ' is-active' : ''}${m.read ? '' : ' is-unread'}`}
                         aria-current={m.id === open ? 'true' : undefined} onClick={() => void choose(m)}>
@@ -88,6 +92,9 @@ export function Messages() {
               </li>
             ))}
           </ul>
+            )}
+          </Pages>
+          </div>
           <section class="message" aria-label="Message">
             {!shown ? <p class="muted">Choose a message to read it.</p> : (
               <>
