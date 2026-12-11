@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.33.0 — 12 December 2026
+
+**Design visually**'s blocks look like the rest of the apps.
+
+- **Each block has a symbol**, the same one it has under **+ Add section** (and in the same style as Campaign's blocks and Forms' questions).
+- **Tiles are even**: two to a row, all the same height, with the name in bold. A block for one layout of a section shows the section's name, then the layout under it (*Call to action* · *Accent band*), rather than both run together.
+- Plans now has **$** as its symbol, which reads better at small sizes.
+
 ## 0.32.0 — 12 December 2026
 
 A section's pop-up puts its content first.

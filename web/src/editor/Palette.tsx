@@ -18,7 +18,7 @@ const SYMBOL: Record<string, string> = {
   'core/quote': '❝', 'core/testimonials': '★', 'core/faq': '?', 'core/stats': '↗', 'core/team': '☺',
   'core/logos': '◎', 'core/tabs': '⊟', 'core/code': '>_',
   'core/cards-grid': '⊞', 'core/columns': '‖', 'core/divider': '─', 'core/feature-list': '✓',
-  'core/buttons': '▭', 'core/cta': '➜', 'core/contact-form': '✉', 'core/plan-cards': '¤', 'core/search': '⌕',
+  'core/buttons': '▭', 'core/cta': '➜', 'core/contact-form': '✉', 'core/plan-cards': '$', 'core/search': '⌕',
   'core/post-list': '☷', 'core/collection-list': '☰', 'core/article': '¶', 'core/download-list': '⇩', 'core/api-list': '⇄',
   'studio/form': '✎', 'studio/signup': '@',
 };

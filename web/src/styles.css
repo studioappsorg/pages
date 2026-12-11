@@ -585,13 +585,20 @@ button.image-input__thumb:hover { border-color: var(--ui-accent); }
 .visual .gjs-frame-wrapper { box-shadow: 0 1px 0 var(--ui-border), 0 18px 40px -28px rgb(0 0 0 / .35); }
 .visual .gjs-block-categories, .visual .gjs-blocks-cs { background: transparent; }
 .visual .gjs-block-category .gjs-title { background: transparent; border-bottom: 1px solid var(--ui-border); font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--ui-label); padding: 10px 6px; }
-.visual .gjs-blocks-c { gap: 6px; padding: 8px 2px; justify-content: flex-start; }
+.visual .gjs-blocks-c { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 8px; padding: 8px 2px; }
 .visual .gjs-block {
-  width: calc(50% - 3px); min-height: 0; margin: 0; padding: 12px 8px; border-radius: 10px; box-shadow: none;
-  border: 1px solid var(--ui-border); background: var(--ui-bg); color: var(--ui-text); display: grid; gap: 4px;
-  justify-items: center; text-align: center; font: 500 13px/1.25 inherit;
+  width: auto; min-width: 0; min-height: 76px; margin: 0; padding: 10px 6px; border-radius: 9px; box-shadow: none;
+  border: 1px solid var(--ui-border); background: var(--ui-surface); color: var(--ui-text);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+  text-align: center; font-family: inherit; font-size: 13px; line-height: 1.25;
 }
-.visual .gjs-block:hover { border-color: var(--ui-accent); color: var(--ui-accent); }
+.visual .gjs-block > * { text-align: center; }
+.visual .gjs-block-label { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; max-width: 100%; font-size: 13px; line-height: 1.25; }
+.visual .gjs-block:hover { border-color: var(--ui-accent); background: var(--ui-accent-soft); color: var(--ui-text); }
+/* Each block's symbol, as in + Add section and Campaign's blocks (0.33). */
+.visual .vb-icon { display: block; font-size: 22px; font-weight: 400; line-height: 1; color: var(--ui-link); }
+.visual .vb-label { display: block; max-width: 100%; font-weight: 600; overflow-wrap: anywhere; }
+.visual .vb-layout { display: block; max-width: 100%; font-size: 11.5px; font-weight: 500; color: var(--ui-muted); overflow-wrap: anywhere; }
 .visual .vb-live { font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ui-accent); }
 .visual .gjs-layer { background: transparent; color: var(--ui-text); font-size: 13px; }
 .visual .gjs-layer.gjs-selected .gjs-layer-item { background: var(--ui-accent-soft); }
