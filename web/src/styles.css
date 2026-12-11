@@ -300,14 +300,6 @@ a.btn:not(.btn--primary) { color: var(--ui-text); }
 .palette-wrap { margin-top: 14px; padding: 12px; border: 1px solid var(--ui-border); border-radius: 10px; background: var(--ui-bg); }
 .palette-wrap__head { display: flex; justify-content: space-between; align-items: center; }
 .palette-wrap__head .panel-title { margin: 0; }
-.palette__group + .palette__group { margin-top: 12px; }
-.palette__group .panel-title { margin: 6px 2px 6px; }
-.palette__items { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
-.palette__item {
-  padding: 9px 10px; border: 1px solid var(--ui-border); border-radius: 8px; background: var(--ui-surface);
-  font-size: 13px; font-weight: 600; text-align: left; cursor: grab;
-}
-.palette__item:hover { border-color: var(--ui-accent); color: var(--ui-accent-text); }
 
 /* Fields */
 .fields { display: flex; flex-direction: column; gap: 16px; }
@@ -399,12 +391,6 @@ button.image-input__thumb:hover { border-color: var(--ui-accent); }
 .modal__body { flex: 1; overflow: auto; padding: 16px 18px; }
 .modal__foot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 12px 18px; border-top: 1px solid var(--ui-border); }
 .modal__foot > .muted { margin-right: auto; }
-
-/* ---- Palette: saved sections -------------------------------------------- */
-
-.palette__saved { display: flex; align-items: center; gap: 2px; min-width: 0; }
-.palette__saved .palette__item { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.palette__item--saved { border-style: dashed; cursor: pointer; }
 
 /* ---- Settings: menu, theme, values --------------------------------------- */
 
@@ -1097,3 +1083,25 @@ ul.library__layouts { list-style: none; margin: 0; padding: 0; }
 .side-panel__body .ui-pager .btn, .drawer .ui-pager .btn { padding: 4px 8px; }
 .side-panel__body .ui-pager__total, .drawer .ui-pager__total { display: none; }
 .item-editor__publish { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+
+/* ---- Add a section (0.31): tabs of big buttons with a symbol each, as in Campaign and Forms ---- */
+
+.palette--tiles { display: grid; gap: 14px; }
+.palette__tabs { margin: 0; overflow-x: auto; }
+.palette__tabs .ui-tab { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; font: inherit; cursor: pointer; white-space: nowrap; }
+.palette__count { min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--ui-surface-hover); color: var(--ui-muted); font-size: 11.5px; font-weight: 700; line-height: 18px; text-align: center; }
+.palette__tabs .ui-tab.is-active .palette__count { background: var(--ui-accent-soft); color: var(--ui-text); }
+.palette__panel { min-height: 230px; }
+.palette .blocks__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.palette .block-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 76px; padding: 10px 6px;
+  border: 1px solid var(--ui-border); border-radius: 9px; background: var(--ui-surface); color: var(--ui-text); font: inherit; font-size: 14px; font-weight: 600;
+  text-align: center; line-height: 1.2; cursor: pointer; }
+.palette .block-tile:hover { border-color: var(--ui-accent); background: var(--ui-accent-soft); }
+.palette .block-tile:focus-visible, .palette .block-tile__add:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ui-focus); }
+.palette .block-tile > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.palette .block-tile__icon { flex: none; font-size: 24px; line-height: 1; color: var(--ui-link); font-weight: 400; }
+.palette .block-tile--saved { position: relative; padding: 0; }
+.palette .block-tile__add { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 76px; padding: 10px 6px;
+  border: 0; background: none; font: inherit; color: inherit; cursor: pointer; border-radius: 9px; }
+.palette .block-tile__remove { position: absolute; top: 2px; right: 2px; }
+.ui-modal:has(.palette--tiles) { width: min(860px, 94vw); }

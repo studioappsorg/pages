@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.31.0 — 12 December 2026
+
+**+ Add section** looks like adding a block in Campaign or a question in Forms.
+
+- **Each kind of section is a big button with a symbol**, in a grid.
+- **Tabs along the top** hold the groups (Headers, Content, Layout, Actions, Collections, Footers, and any from packs or connected apps), each with how many it has, so the pop-up never scrolls.
+- **Saved** is its own tab, when there are saved sections; ✕ on one still takes it off the palette.
+- **The pop-up opens on the tab used last time.**
+- Sections from packs get a symbol from their icon name, or their first letter.
+- Sections can no longer be dragged from the palette into the list; press one to add it below the selected section.
+
 ## 0.30.0 — 11 December 2026
 
 The last of three steps making Pages simple at first glance: the page editor and Posts get the same side panels as the rest of the app, with everything but the everyday jobs one press away.

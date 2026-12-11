@@ -149,7 +149,7 @@ Notes
 
 ## 4. Components
 
-Components work like Campaign's sections: a palette on the left, drag a section onto the page, edit its fields in the side panel, and see the result live.
+Components work like Campaign's sections: **+ Add section** opens a palette of big buttons with a symbol each, in tabs by group (0.31), the section's fields open in a pop-up docked on the right, and the page shows the result live. Sections are reordered by dragging them in the list.
 
 ```json
 {
