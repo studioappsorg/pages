@@ -73,7 +73,7 @@ export function App() {
   const address = path + location.search;
   const page = match('/pages/:site/:page', path);
   const site = match('/pages/:site', path);
-  // The editors have panels of their own, so they fill the window as before (stage 3 reworks them).
+  // The page editor and Posts: their own side panels (a page's sections; the posts).
   let full: ComponentChildren = null;
   if (page) full = <Editor siteId={page.site!} pageId={page.page!} />;
   else if (site) full = <Editor siteId={site.site!} />;
@@ -84,8 +84,9 @@ export function App() {
     full = <Collections collectionId={collection} itemId={item} />;
   }
   if (full) {
+    // The editors bring their own panels (0.30); the builder fills the window as before.
     return (
-      <div class="shell">
+      <div class={`shell${path === '/builder' ? '' : ' shell--app'}`}>
         <AppBar />
         {full}
       </div>

@@ -115,6 +115,28 @@ interface Help { title?: string; steps?: string[]; good?: string[] }
 
 /** Most specific first. */
 const HELP: Array<[RegExp, Help]> = [
+  [/^\/pages/, {
+    title: 'Changing a page',
+    steps: [
+      'Click a section, here or in the preview, to change its words and pictures.',
+      'Changes save as you type, and the preview follows.',
+      'Press + Add section for more, and Publish at the top when you\'re ready.',
+    ],
+    good: [
+      'Drag sections, or use the arrows, to put them in order.',
+      'Page settings has the page\'s address, its search description, drafts and its history.',
+      'Pages lists every page, and makes new ones.',
+    ],
+  }],
+  [/^\/posts/, {
+    title: 'Posts',
+    steps: [
+      'Press New post, or click one on the left.',
+      'Write it, then press Preview to see it as visitors will.',
+      'Tick Published when it\'s ready, then Publish at the top.',
+    ],
+    good: ['Post settings has its date (a future date schedules it), its address and its history.'],
+  }],
   [/^\/messages/, {
     title: 'Messages',
     steps: [

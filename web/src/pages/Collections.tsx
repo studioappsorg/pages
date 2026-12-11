@@ -7,6 +7,7 @@
  * Publishing, the date and the address save as soon as they change.
  */
 
+import { Modal, openDrawer, Workspace, type PanelContent } from '@studioapps/ui';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api, type CollectionInfo, type Field, type Item, type PageSummary, type Values } from '../api';
 import { History, HoldBack } from '../editor/History';
@@ -16,6 +17,11 @@ import { useSession } from '../session';
 import { can, useCurrentSite } from '../site';
 import { BASE } from '../studio';
 import { describe, humanise, Notice } from '../ui';
+import { oneOf, usePref } from '../prefs';
+import { helpFor } from '../sides';
+import { GridPages } from '../parts';
+
+const isView = oneOf<'write' | 'preview'>('write', 'preview');
 
 const PRESETS: [string, string, string][] = [
   ['blog', 'Blog', 'Posts with a cover, category, tags and an article. Includes an RSS feed.'],
@@ -83,49 +89,35 @@ export function Collections({ collectionId, itemId }: { collectionId?: string; i
     }
   };
 
-  return (
-    <div class="collections">
-      <aside class="collections__list" aria-label="Collections">
-        <h2 class="panel-title">Collections</h2>
-        <ul class="page-list">
-          {(collections ?? []).map((c) => (
-            <li key={c.id}>
-              <button type="button" class={`page-list__item${c.id === collectionId ? ' is-active' : ''}`}
-                      aria-current={c.id === collectionId ? 'page' : undefined} onClick={() => navigate(`/posts/${c.id}`)}>
-                <span class="page-list__title">{c.name}</span>
-                <span class="page-list__meta">{c.path} · {c.published ?? 0}/{c.items ?? 0} published</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+  // At first glance (0.30): the posts on the left, the one being written in the middle, how to on
+  // the right. Which collection, its settings and a new one are choices at the top of the list.
+  const left: PanelContent = {
+    title: collection ? collection.name : 'Posts',
+    count: items?.length,
+    body: (
+      <div class="posts-side">
+        {collections && collections.length > 0 && (collections.length > 1 || owner) && (
+          <div class="posts-side__which">
+            <select value={collectionId ?? ''} aria-label="Collection" onChange={(e) => navigate(`/posts/${e.currentTarget.value}`)}>
+              {collections.map((c) => <option key={c.id} value={c.id}>{c.name} · {c.published ?? 0}/{c.items ?? 0} published</option>)}
+            </select>
+            {owner && (
+              <button type="button" class="icon-btn" aria-label="Collection settings" title="Collection settings: its fields, address and feed"
+                      disabled={!collection} onClick={() => setSettings(true)}>⚙</button>
+            )}
+          </div>
+        )}
         {collections && !collections.length && <p class="muted small">No collections yet.</p>}
-        {owner && <button type="button" class="btn btn--block" onClick={() => setCreating(true)}>New collection</button>}
-      </aside>
-
-      <section class="collections__items" aria-label={collection ? collection.name : 'Items'}>
-        {error && <Notice tone="error">{error}</Notice>}
         {collection && (
           <>
-            <div class="collections__head">
-              <h1>{collection.name}</h1>
-              <div class="actions">
-                {owner && <button type="button" class="btn btn--small" onClick={() => setSettings(!settings)} aria-pressed={settings}>Settings</button>}
-                <button type="button" class="btn btn--small btn--primary" onClick={() => void newItem()}>New {noun.one}</button>
-              </div>
-            </div>
-            {settings ? (
-              <CollectionSettings siteId={siteId!} collection={collection} pages={pages}
-                                  onSaved={(c) => setCollections((collections ?? []).map((x) => (x.id === c.id ? { ...x, ...c } : x)))}
-                                  onDeleted={() => { navigate('/posts'); void reloadCollections(); }} />
-            ) : (
-              <>
-                <input class="search search--block" type="search" placeholder="Search" aria-label={`Search ${collection.name}`}
-                       value={query} onInput={(e) => setQuery(e.currentTarget.value)} />
-                <ul class="item-list">
-                  {shown.map((i) => (
+            <button type="button" class="btn btn--primary btn--block" onClick={() => { openDrawer(null); void newItem(); }}>New {noun.one}</button>
+            <input class="search search--block" type="search" placeholder="Search" aria-label={`Search ${collection.name}`}
+                   value={query} onInput={(e) => setQuery(e.currentTarget.value)} />
+            <GridPages items={shown} class="item-list" reset={`${collectionId}:${query}`}>
+              {(page) => page.map((i) => (
                     <li key={i.id}>
                       <button type="button" class={`item-row${i.id === itemId ? ' is-active' : ''}`}
-                              onClick={() => navigate(`/posts/${collection.id}/${i.id}`)}>
+                              onClick={() => { openDrawer(null); navigate(`/posts/${collection.id}/${i.id}`); }}>
                         <span class="item-row__title">{String(i.values.title ?? 'Untitled')}</span>
                         <span class="item-row__meta">
                           <span class={`status status--${i.status === 'published' && i.published_at && new Date(i.published_at) > new Date() ? 'scheduled' : i.status}`}>
@@ -137,34 +129,64 @@ export function Collections({ collectionId, itemId }: { collectionId?: string; i
                         </span>
                       </button>
                     </li>
-                  ))}
-                </ul>
-                {items && !items.length && <p class="muted small">Nothing here yet. Press New {noun.one} to write the first one.</p>}
-              </>
-            )}
+              ))}
+            </GridPages>
+            {items && !items.length && <p class="muted small">Nothing here yet. Press New {noun.one} to write the first one.</p>}
           </>
         )}
-      </section>
+        {owner && <button type="button" class="link-btn small" onClick={() => setCreating(true)}>+ New collection</button>}
+      </div>
+    ),
+  };
 
-      {siteId && collection && item && !settings ? (
-        <ItemEditor key={`${item.id}:${restores}`} siteId={siteId} collection={collection} item={item} pages={pages} noun={noun}
-                    onRestored={() => {
-                      if (siteId && collectionId) void api.items(siteId, collectionId).then((list) => { setItems(list); setRestores((n) => n + 1); });
-                    }}
-                    onChange={(changed) => {
-                      if (changed.status !== item.status) void reloadCollections();
-                      setItems((list) => (list ?? []).map((i) => (i.id === changed.id ? changed : i)));
-                    }}
-                    onDeleted={() => { setItems((items ?? []).filter((i) => i.id !== item.id)); navigate(`/posts/${collection.id}`); void reloadCollections(); }} />
-      ) : (
-        <div class="collections__empty muted">{collection && !settings ? `Choose a ${noun.one}, or press New ${noun.one}.` : ''}</div>
+  return (
+    <Workspace left={left} right={helpFor('/posts')}>
+      <main class="content posts-main">
+        {error && <Notice tone="error">{error}</Notice>}
+        {siteId && collection && item ? (
+          <ItemEditor key={`${item.id}:${restores}`} siteId={siteId} collection={collection} item={item} pages={pages} noun={noun}
+                      onRestored={() => {
+                        if (siteId && collectionId) void api.items(siteId, collectionId).then((list) => { setItems(list); setRestores((n) => n + 1); });
+                      }}
+                      onChange={(changed) => {
+                        if (changed.status !== item.status) void reloadCollections();
+                        setItems((list) => (list ?? []).map((i) => (i.id === changed.id ? changed : i)));
+                      }}
+                      onDeleted={() => { setItems((items ?? []).filter((i) => i.id !== item.id)); navigate(`/posts/${collection.id}`); void reloadCollections(); }} />
+        ) : (
+          <div class="empty posts-empty">
+            {collection ? (
+              <>
+                <h2>{items?.length ? `Choose a ${noun.one}` : `No ${noun.many} yet`}</h2>
+                <p>{items?.length ? `Click one on the left to work on it, or start a new one.` : `Write the first one: it's a draft until you publish it.`}</p>
+                <button type="button" class="btn btn--primary" onClick={() => void newItem()}>New {noun.one}</button>
+              </>
+            ) : collections && !collections.length ? (
+              <>
+                <h2>No collections yet</h2>
+                <p>A collection is a set of things you publish often: blog posts, guides, downloads.</p>
+                {owner && <button type="button" class="btn btn--primary" onClick={() => setCreating(true)}>New collection</button>}
+              </>
+            ) : null}
+          </div>
+        )}
+      </main>
+
+      {settings && siteId && collection && (
+        <Modal title={`${collection.name}: settings`} onClose={() => setSettings(false)}
+               intro="What each item holds, its address and its feed.">
+          <div class="ui-modal__body part-modal">
+            <CollectionSettings siteId={siteId} collection={collection} pages={pages}
+                                onSaved={(c) => setCollections((collections ?? []).map((x) => (x.id === c.id ? { ...x, ...c } : x)))}
+                                onDeleted={() => { setSettings(false); navigate('/posts'); void reloadCollections(); }} />
+          </div>
+        </Modal>
       )}
-
       {creating && siteId && (
         <NewCollection siteId={siteId} onClose={() => setCreating(false)}
                        onCreated={(c) => { setCreating(false); void reloadCollections(); navigate(`/posts/${c.id}`); }} />
       )}
-    </div>
+    </Workspace>
   );
 }
 
@@ -189,6 +211,8 @@ function ItemEditor({ siteId, collection, item, pages, onChange, onDeleted, onRe
   const pending = useRef<Values | null>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const scroll = useRef(0);
+  const [view, setView] = usePref<'write' | 'preview'>('post-view', 'write', isView);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const flush = async () => {
     if (timer.current) clearTimeout(timer.current);
@@ -258,71 +282,91 @@ function ItemEditor({ siteId, collection, item, pages, onChange, onDeleted, onRe
   const url = api.siteUrl(siteId, `${collection.path}/${item.slug}`);
   const component = { id: 'item', version: '1', name: collection.name, category: '', icon: '', variants: [], variations: [], source: 'core',
                       placement: 'main' as const, fields: collection.fields };
+  const title = String(values.title ?? '') || 'Untitled';
+  // Writing first, full width; the preview and the post's settings are one press away (0.30).
   return (
-    <>
-      <section class="item-editor" aria-label={noun.one === 'post' ? 'Post' : 'Item'}>
-        <div class="item-editor__bar">
+    <section class="item-editor item-editor--fit" aria-label={noun.one === 'post' ? 'Post' : 'Item'}>
+      <div class="preview-bar item-editor__bar">
+        <div class="preview-bar__title">
+          <h1 title={title}>{title}</h1>
+          {status === 'published' && (scheduled || author) && <span class={`status status--${scheduled ? 'scheduled' : 'published'}`}>{scheduled ? 'Scheduled' : 'Published'}</span>}
           <span class={`save-state save-state--${save}`} role="status">
             {{ saved: 'All changes saved', saving: 'Saving…', unsaved: 'Unsaved changes', error: "Couldn't save" }[save]}
           </span>
-          <div class="actions">
-            <a class="btn btn--small" href={url} target="_blank" rel="noopener">Open ↗</a>
-            <button type="button" class="btn btn--small btn--danger" onClick={() => void remove()}>Delete</button>
-          </div>
         </div>
-        <div class="editor__scroll">
-          {error && <Notice tone="error">{error}</Notice>}
-          {notMine && <Notice tone="info">Someone else wrote this {noun.one}: you can read it, and change your own.</Notice>}
-          <div class="publish-box">
-            {author ? (
-              <p class="muted small">{status === 'published' ? 'Published.' : `A draft. When it's ready, let an editor know: they publish it.`}</p>
-            ) : (<>
-            <label class="check">
+        <div class="segmented" role="group" aria-label="Show">
+          <button type="button" aria-pressed={view === 'write'} onClick={() => setView('write')}>Write</button>
+          <button type="button" aria-pressed={view === 'preview'} onClick={() => setView('preview')}>Preview</button>
+        </div>
+        <div class="actions">
+          {!author && (
+            <label class="check check--inline item-editor__publish">
               <input type="checkbox" checked={status === 'published'}
                      onChange={(e) => {
                        const next = e.currentTarget.checked ? 'published' : 'draft';
                        setStatus(next);
                        void change({ status: next });
                      }} />
-              <span>Published{scheduled ? ' (scheduled)' : ''}
-                <small class="muted">{status === 'published' ? (scheduled ? 'Shows from the date below.' : 'Visible on the site.') : 'A draft: only you can see it.'}</small>
-              </span>
+              <span>Published</span>
             </label>
-            <label class="field">
-              <span>Date</span>
-              <input type="datetime-local" value={localInput(item.published_at)}
-                     onChange={(e) => {
-                       const v = e.currentTarget.value;
-                       void change(v ? { published_at: new Date(v).toISOString() } : { clear_date: true });
-                     }} />
-            </label>
-            </>)}
-            <div class="field">
-              <label for="item-slug">Address</label>
-              <div class="slug-input">
-                <span class="muted">{collection.path}/</span>
-                <input id="item-slug" value={slug} spellcheck={false} onInput={(e) => setSlug(e.currentTarget.value)}
-                       onBlur={() => slug !== item.slug && void change({ slug })} />
-              </div>
-            </div>
-            {collection.fields.some((f) => f.type === 'file') && <p class="muted small">{item.downloads} downloads so far.</p>}
-            {status === 'published' && (
-              <HoldBack siteId={siteId} kind="items" id={item.id} live={item.live} hold={item.hold}
-                        onChange={(hold) => onChange({ ...item, hold })} />
-            )}
-          </div>
+          )}
+          <button type="button" class="btn" onClick={() => setSettingsOpen(true)}>{noun.one === 'post' ? 'Post' : 'Item'} settings</button>
+          <a class="btn" href={url} target="_blank" rel="noopener" title="Open it as visitors see it">Open ↗</a>
+        </div>
+      </div>
+      {error && <div class="editor__notice"><Notice tone="error">{error}</Notice></div>}
+      {notMine && <div class="editor__notice"><Notice tone="info">Someone else wrote this {noun.one}: you can read it, and change your own.</Notice></div>}
+      <div class="item-editor__write" hidden={view !== 'write'}>
+        <div class="item-editor__column">
+          {author && <p class="muted small">{status === 'published' ? 'Published.' : `A draft. When it's ready, let an editor know: they publish it.`}</p>}
           <SectionFields component={component} ctx={{ siteId, base: `${BASE}/site/${siteId}`, assets: [], pages, colors: [] }}
                          section={{ id: item.id, page_id: '', component: 'item', variant: null, values }}
                          onValues={edit} onVariant={() => undefined} />
-          <History siteId={siteId} kind="items" id={item.id} reloadKey={item.updated_at}
-                   beforeRestore={flush} onRestored={onRestored} />
         </div>
-      </section>
-      <section class="item-preview" aria-label="Preview">
+      </div>
+      <div class="preview-stage item-editor__preview" hidden={view !== 'preview'}>
         <iframe ref={frame} class="preview-frame" title="Item preview" sandbox="allow-same-origin"
                 onLoad={() => frame.current?.contentWindow?.scrollTo(0, scroll.current)} />
-      </section>
-    </>
+      </div>
+
+      {settingsOpen && (
+        <Modal title={`${noun.one === 'post' ? 'Post' : 'Item'} settings`} onClose={() => setSettingsOpen(false)}>
+          <div class="ui-modal__body item-settings">
+            <div class="publish-box">
+              {!author && (
+                <label class="field">
+                  <span>Date</span>
+                  <input type="datetime-local" value={localInput(item.published_at)}
+                         onChange={(e) => {
+                           const v = e.currentTarget.value;
+                           void change(v ? { published_at: new Date(v).toISOString() } : { clear_date: true });
+                         }} />
+                  <small class="hint">{status === 'published' ? (scheduled ? 'It shows on the site from this date.' : 'A later date schedules it.') : 'Shown with it once it\'s published. A later date schedules it.'}</small>
+                </label>
+              )}
+              <div class="field">
+                <label for="item-slug">Address</label>
+                <div class="slug-input">
+                  <span class="muted">{collection.path}/</span>
+                  <input id="item-slug" value={slug} spellcheck={false} onInput={(e) => setSlug(e.currentTarget.value)}
+                         onBlur={() => slug !== item.slug && void change({ slug })} />
+                </div>
+              </div>
+              {collection.fields.some((f) => f.type === 'file') && <p class="muted small">{item.downloads} downloads so far.</p>}
+              {status === 'published' && (
+                <HoldBack siteId={siteId} kind="items" id={item.id} live={item.live} hold={item.hold}
+                          onChange={(hold) => onChange({ ...item, hold })} />
+              )}
+            </div>
+            <History siteId={siteId} kind="items" id={item.id} reloadKey={item.updated_at}
+                     beforeRestore={flush} onRestored={() => { setSettingsOpen(false); onRestored(); }} />
+            <div class="actions">
+              <button type="button" class="btn btn--danger" onClick={() => { setSettingsOpen(false); void remove(); }}>Delete {noun.one}</button>
+            </div>
+          </div>
+        </Modal>
+      )}
+    </section>
   );
 }
 

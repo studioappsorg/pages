@@ -1010,3 +1010,90 @@ ul.library__layouts { list-style: none; margin: 0; padding: 0; }
 @media (max-width: 1100px) { .visits__below { grid-template-columns: 1fr; } }
 .hook--modal { border: 0; padding: 8px 22px 20px; margin: 0; }
 .hook__new-secret { user-select: all; color: var(--ui-text); }
+
+/* ---- The page editor (0.30): the page's sections, the page, and a section in a pop-up -- */
+
+.content.ed-main { display: flex; flex-direction: column; min-height: 0; padding: 0; overflow: hidden; }
+.ed-main .preview-bar { flex-wrap: wrap; row-gap: 8px; }
+.ed-main .preview-stage { flex: 1; min-height: 0; }
+.ed-page-pick select { font: inherit; font-size: 18px; font-weight: 700; padding: 4px 28px 4px 8px; border: 1px solid transparent; border-radius: 8px; background-color: transparent; color: var(--ui-text); max-width: 320px; }
+.ed-page-pick select:hover, .ed-page-pick select:focus { border-color: var(--ui-border); }
+.ed-sections { display: flex; flex-direction: column; gap: 12px; }
+.ed-sections .outline { margin: 0; }
+.ed-palette { min-height: 200px; }
+.ed-page-settings > * { max-width: none; }
+.new-page--inline { display: flex; align-items: flex-end; gap: 8px; flex: 1; margin: 0; }
+.new-page--inline .field { flex: 1; margin: 0; }
+
+.side-pop { position: fixed; z-index: 40; right: 0; top: calc(var(--studiohub-bar, 0px) + var(--bar-height, 52px)); bottom: 0;
+  width: min(440px, 92vw); display: flex; flex-direction: column; background: var(--ui-surface); border-left: 1px solid var(--ui-border);
+  box-shadow: -12px 0 32px rgba(0, 0, 0, .14); animation: side-pop-in .16s ease-out; }
+@keyframes side-pop-in { from { transform: translateX(24px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .side-pop { animation: none; } }
+.side-pop__head { display: flex; align-items: center; gap: 10px; padding: 14px 16px 12px; border-bottom: 1px solid var(--ui-border); }
+.side-pop__head h2 { flex: 1; font-size: 17px; margin: 0; }
+.side-pop__close { position: static; }
+.side-pop__body { flex: 1; min-height: 0; overflow: auto; padding: 16px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ui-modal:has(.ed-page-settings) { width: min(980px, 96vw); }
+.ed-page-settings > .fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px 28px; align-items: start; }
+.ed-page-settings > .fields > .notice { grid-column: 1 / -1; }
+.page-settings__col { display: grid; gap: 16px; align-content: start; }
+@media (max-width: 760px) { .ed-page-settings > .fields { grid-template-columns: 1fr; } }
+/* The editor's bar on one line: a narrower page choice and small buttons. */
+.ed-page-pick select { max-width: 240px; }
+.ed-main .preview-bar .btn { padding: 6px 12px; font-size: 14px; }
+.ed-main .preview-bar__title .muted { white-space: nowrap; }
+.workspace > .content.ed-main, .workspace--narrow > .content.ed-main { padding: 0; }
+.ed-main .preview-bar { flex-wrap: nowrap; padding: 8px 14px; }
+.ed-main .preview-bar__title { flex: 1; align-items: center; }
+.ed-main .preview-bar__title .muted { overflow: hidden; text-overflow: ellipsis; }
+.ed-main .preview-bar .actions { flex-wrap: nowrap; }
+@media (max-width: 1100px) { .ed-main .save-state { display: none; } }
+/* Below 1400px there's no How to panel for the pop-up to cover: the page makes room for it. */
+.workspace--narrow:has(.side-pop) > .ed-main { width: calc(100% - min(440px, 92vw)); }
+.workspace--narrow:has(.side-pop) .ed-main .preview-bar__title .muted { display: none; }
+.workspace--narrow:has(.side-pop) .ed-page-pick select { max-width: 170px; }
+.ed-main .save-state { white-space: nowrap; }
+
+/* ---- Posts (0.30): the list on the left, writing full width, preview and settings on demand -- */
+
+.workspace > .content.posts-main, .workspace--narrow > .content.posts-main { padding: 0; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.posts-side { display: flex; flex-direction: column; gap: 10px; }
+.posts-side__which { display: flex; gap: 6px; align-items: center; }
+.posts-side__which select { flex: 1; min-width: 0; }
+.posts-side .item-list { margin: 0; }
+.posts-side .item-row { height: 56px; overflow: hidden; }
+.posts-side .item-row__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.posts-side .link-btn { align-self: flex-start; }
+.posts-empty { margin: auto; max-width: 460px; text-align: center; }
+.item-editor--fit { display: flex; flex-direction: column; flex: 1; min-height: 0; border: 0; }
+.item-editor--fit .preview-bar { flex-wrap: nowrap; padding: 8px 14px; }
+.item-editor--fit .preview-bar__title { flex: 1; align-items: center; }
+.item-editor--fit .preview-bar__title h1 { font-size: 18px; }
+.item-editor--fit .preview-bar .btn { padding: 6px 12px; font-size: 14px; white-space: nowrap; }
+.item-editor__publish { white-space: nowrap; font-weight: 600; }
+.item-editor__write { flex: 1; min-height: 0; overflow: auto; }
+.item-editor__write[hidden], .item-editor__preview[hidden] { display: none; }
+.item-editor__column { max-width: 780px; margin: 0 auto; padding: 22px 24px 40px; }
+.item-editor__preview { flex: 1; min-height: 0; }
+.item-editor__preview .preview-frame { width: 100%; height: 100%; }
+.item-settings { display: grid; gap: 16px; }
+.item-settings .publish-box { margin: 0; }
+
+/* Collection settings in its pop-up (0.30): basics on the left, the fields on the right, compact rows. */
+.ui-modal:has(.collection-settings) { width: min(1120px, 96vw); }
+.part-modal .collection-settings { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 14px 28px; align-items: start; }
+.part-modal .collection-settings > * { grid-column: 1; }
+.part-modal .collection-settings > .notice, .part-modal .collection-settings > .save-bar { grid-column: 1 / -1; }
+.part-modal .collection-settings > .form-grid { grid-template-columns: 1fr; }
+.part-modal .collection-settings > fieldset { grid-column: 2; grid-row: 1 / span 6; margin: 0; }
+.part-modal .collection-settings .schema-row { gap: 8px; margin-bottom: 6px; }
+.part-modal .collection-settings .schema-row + .schema-row .field > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.part-modal .collection-settings .schema-row input, .part-modal .collection-settings .schema-row select { padding-top: 6px; padding-bottom: 6px; }
+/* The post list in its panel: rows of one height, and page buttons that fit the panel. */
+.posts-side .item-row { height: 60px; padding-top: 8px; padding-bottom: 8px; align-content: center; gap: 3px; line-height: 1.3; }
+.side-panel__body .ui-pager, .drawer .ui-pager { flex-wrap: wrap; gap: 6px; font-size: 13px; }
+.side-panel__body .ui-pager .btn, .drawer .ui-pager .btn { padding: 4px 8px; }
+.side-panel__body .ui-pager__total, .drawer .ui-pager__total { display: none; }
+.item-editor__publish { display: inline-flex; align-items: center; gap: 6px; margin: 0; }

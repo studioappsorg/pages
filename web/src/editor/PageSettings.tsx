@@ -1,4 +1,4 @@
-/** The side panel when no section is selected: the page's own settings. */
+/** The page's own settings, in the Page settings pop-up (0.30): the basics, then the rest beside them. */
 
 import { useEffect, useState } from 'preact/hooks';
 import type { BlogSettings, PageDetail } from '../api';
@@ -33,8 +33,8 @@ export function PageSettings({ page, isOnlyPage, onSave, onDuplicate, onDelete, 
   const isHome = page.slug === '/';
   return (
     <div class="fields">
-      <p class="muted small">Select a section in the list or the preview to edit it. These are the page's own settings.</p>
       {error && <Notice tone="error">{error}</Notice>}
+      <div class="page-settings__col">
       <label class="field">
         <span>Page title</span>
         <input value={title} onInput={(e) => setTitle(e.currentTarget.value)}
@@ -59,6 +59,8 @@ export function PageSettings({ page, isOnlyPage, onSave, onDuplicate, onDelete, 
       {!page.is_item_template && page.status === 'published' && (
         <HoldBack siteId={siteId} kind="pages" id={page.id} live={page.live} hold={page.hold} onChange={onHold} />
       )}
+      </div>
+      <div class="page-settings__col">
       {!page.is_item_template && collections.length > 0 && (
         <BlogFields blog={page.blog ?? {}} collections={collections} onSave={(blog) => onSave({ blog })} />
       )}
@@ -73,6 +75,7 @@ export function PageSettings({ page, isOnlyPage, onSave, onDuplicate, onDelete, 
         <button type="button" class="btn" onClick={onDuplicate}>Duplicate page</button>
         <button type="button" class="btn btn--danger" disabled={isHome || isOnlyPage} onClick={onDelete}
                 title={isHome ? "The home page can't be deleted" : undefined}>Delete page</button>
+      </div>
       </div>
     </div>
   );
