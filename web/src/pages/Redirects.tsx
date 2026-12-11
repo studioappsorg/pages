@@ -3,6 +3,7 @@
  * live page or post changes address; you can add your own (an old site's addresses, say).
  */
 
+import { Pages } from '@studioapps/ui';
 import { useEffect, useState } from 'preact/hooks';
 import { api, type Redirect } from '../api';
 import { describe, Notice } from '../ui';
@@ -51,10 +52,12 @@ export function RedirectsTab({ siteId }: { siteId: string }) {
         </form>
         {list && list.length === 0 && <p class="muted">No redirects yet.</p>}
         {list && list.length > 0 && (
+          <Pages items={list} row={41} head={36}>
+            {(shown) => (
           <table class="redirect-table">
             <thead><tr><th scope="col">Old address</th><th scope="col">Goes to</th><th scope="col">Added</th><th /></tr></thead>
             <tbody>
-              {list.map((r) => (
+              {shown.map((r) => (
                 <tr key={r.from}>
                   <td><code>{r.from}</code>{r.shadowed && <small class="muted"> · a page uses this now</small>}</td>
                   <td><code>{r.to}</code></td>
@@ -64,6 +67,8 @@ export function RedirectsTab({ siteId }: { siteId: string }) {
               ))}
             </tbody>
           </table>
+            )}
+          </Pages>
         )}
       </div>
     </div>

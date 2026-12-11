@@ -10,6 +10,7 @@ import {
   api, type ActivationPlan, type ImportReport, type PageSummary, type TemplateDetails, type TemplateSummary,
 } from '../api';
 import { navigate } from '../router';
+import { GridPages } from '../parts';
 import { useSession } from '../session';
 import { can, rememberSite, useCurrentSite } from '../site';
 import { describe, Notice } from '../ui';
@@ -56,18 +57,19 @@ export function Templates() {
       <div class="page-header">
         <div>
           <h1>Templates</h1>
-          <p class="muted">{site ? `For ${site.name}. ` : ''}Activating a template changes the design; your pages, sections and images stay.</p>
+          <p class="muted">Activating one changes the design; your pages, sections and images stay.</p>
         </div>
         <div class="page-header__actions">
           <input class="search" type="search" placeholder="Search templates" aria-label="Search templates"
                  value={query} onInput={(e) => setQuery(e.currentTarget.value)} />
+          {owner && <button type="button" class="btn" onClick={() => setDialog({ kind: 'upload' })}>Add template</button>}
           {manage && siteId && <button type="button" class="btn" onClick={() => setDialog({ kind: 'export' })}>Export as template</button>}
         </div>
       </div>
       {message && <Notice tone={message.tone}>{message.text}</Notice>}
 
-      <ul class="template-grid">
-        {shown.map((t) => (
+      <GridPages items={shown} class="template-grid" reset={query}>
+        {(page) => page.map((t) => (
           <li key={t.id} class={`template-card${isActive(t) ? ' is-active' : ''}`}>
             <button type="button" class="template-card__shot" onClick={() => setDialog({ kind: 'details', id: t.id })}
                     aria-label={`${t.name}: details`}>
@@ -92,15 +94,7 @@ export function Templates() {
             </div>
           </li>
         ))}
-        {owner && (
-          <li class="template-card template-card--add">
-            <button type="button" onClick={() => setDialog({ kind: 'upload' })}>
-              <span class="template-card__plus" aria-hidden="true">＋</span>
-              Add template
-            </button>
-          </li>
-        )}
-      </ul>
+      </GridPages>
 
       {dialog?.kind === 'details' && siteId && (
         <DetailsDialog id={dialog.id} siteId={siteId} owner={owner} manage={manage} onClose={() => setDialog(null)}

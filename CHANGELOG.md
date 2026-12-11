@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.29.0 — 11 December 2026
+
+The second of three steps making Pages simple at first glance: every Settings and Design tab now fits the window, with the details one press away in a pop-up.
+
+- **Brand** goes from about five screens to one. It's a list of seven parts, each with how it's set now: Ready-made look, Logo, Colours (with whether they all read well), Dark mode, Type and shape, Style and Visitors. **Change** opens just that part; the preview beside it shows every change, and Save brand keeps them.
+- **Settings → Site** is three lines (Name and description; Address, sharing and statistics; Domain), each opening its form. What to do next updates as soon as a pop-up closes.
+- **Lists are short rows, paged to fit**, and clicking a row opens it:
+  - Menu: label, where it goes and a Button badge on one line, with the arrows and ✕ beside it.
+  - People: role and Remove stay on each row. Give this site to someone, and Everyone who can sign in (owners), open in pop-ups; the role descriptions are where you choose a role.
+  - Site values: each value with what it's set to. Owners choose which values there are behind Choose which values.
+  - Studio Apps: Forms and Campaign, each with whether it's connected.
+  - Hooks: name, when it's called and its last answer. A new hook's secret shows on its row after saving, to copy straight away.
+  - Connections: the form opens in a pop-up.
+  - Redirects, Messages and Recent visits: as many rows as fit, with Back, Next and the page number.
+- **Design**:
+  - **Templates** and **Media** show as many cards as fit, a page at a time. Add template moved up beside Export as template.
+  - **Sections** chooses the section from a list at the top ("Hero · 6 layouts"), and its layouts fill the rest with previews of one height. **Packs** opens from a button rather than being a tab of its own.
+- **Visits** fits the window: the totals, the last 30 days and the top five pages. All pages, Where they are, Where they came from, Devices and browsers, and Recent visits each open in a pop-up.
+- How to has steps for each of these.
+
 ## 0.28.0 — 11 December 2026
 
 The first of three steps making Pages simple at first glance, with more there when you go looking, as in the other Studio apps.

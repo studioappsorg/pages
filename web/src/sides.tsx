@@ -7,6 +7,7 @@
 import type { PanelContent } from '@studioapps/ui';
 import { useEffect, useState } from 'preact/hooks';
 import { api, type Change, type Publishing, type VisitSummary } from './api';
+import { CHANGED } from './parts';
 import { Link } from './router';
 import { can, useCurrentSite } from './site';
 
@@ -29,6 +30,12 @@ export function useNextSteps(path: string): PanelContent {
   const { siteId, role } = useCurrentSite();
   const allowed = can(role);
   const [o, setO] = useState<Overview | null>(null);
+  const [again, setAgain] = useState(0);
+  useEffect(() => {
+    const look = () => setAgain((n) => n + 1);
+    window.addEventListener(CHANGED, look);
+    return () => window.removeEventListener(CHANGED, look);
+  }, []);
   useEffect(() => {
     if (!siteId) return;
     let current = true;
@@ -47,7 +54,7 @@ export function useNextSteps(path: string): PanelContent {
       });
     });
     return () => { current = false; };
-  }, [siteId, path, role]);
+  }, [siteId, path, role, again]);
   const waiting = o ? (o.changes?.length ? 1 : 0) + (o.unread ? 1 : 0) + (o.publishing && !o.publishing.url ? 1 : 0) : 0;
   return {
     title: 'What to do next',
@@ -129,9 +136,9 @@ const HELP: Array<[RegExp, Help]> = [
   [/^\/design\/brand/, {
     title: 'Brand',
     steps: [
-      'Choose a look to start from, or set your own colours.',
-      'Add your logo, and a dark version if you have one.',
-      'Pick the fonts, then press Save. Every page follows.',
+      'Press Choose to start from a ready-made look.',
+      'Press Change beside any part to make it yours: logo, colours, fonts and more.',
+      'Watch the preview, then press Save brand. Every page follows.',
     ],
     good: ['Sections take their colours from here, so the whole site always matches.'],
   }],
@@ -139,10 +146,10 @@ const HELP: Array<[RegExp, Help]> = [
     title: 'Sections',
     steps: [
       'These are the kinds of section your pages can use, such as Hero or Gallery.',
-      'Choose one on the left to see its layouts, in your brand.',
+      'Choose one under Section to see its layouts, in your brand.',
       'When you add that section to a page, you choose one of these layouts.',
     ],
-    good: ['Duplicate and edit makes a layout of your own to change.', 'Packs bring in more sections from a file.'],
+    good: ['Duplicate and edit makes a layout of your own to change.', 'Packs bring in more sections from a file: press Packs.'],
   }],
   [/^\/design\/media/, {
     title: 'Media',
@@ -151,15 +158,39 @@ const HELP: Array<[RegExp, Help]> = [
   }],
   [/^\/settings\/visits/, {
     title: 'Visits',
-    steps: ['See how many people visit, and which pages they read.', 'Turn on detailed visits under Site, then Publishing, to see where visitors come from.'],
-    good: ['Detailed visits ask each visitor first, and only record those who accept.'],
+    steps: ['See how many people visited, and your most-read pages.', 'Press a button under Detailed visits to see where visitors are, where they came from and what they used.', 'Press Recent visits to follow one visit page by page.'],
+    good: ['Detailed visits ask each visitor first, and only record those who accept. Turn them on under Site.'],
+  }],
+  [/^\/settings\/values/, {
+    title: 'Site values',
+    steps: ['Click a value to change it, then press Save.', 'Write {{globals.key}} in any text to use it.'],
+    good: ['Owners choose which values there are with Choose which values.'],
+  }],
+  [/^\/settings\/apps/, {
+    title: 'Studio Apps',
+    steps: ['Press Connect beside Forms or Campaign.', 'Paste its address and an API key made in that app, then press Save and check.'],
+    good: ['Then the Form and Newsletter signup sections can be added to pages.'],
+  }],
+  [/^\/settings\/connections/, {
+    title: 'Connections',
+    steps: ['Press Add a connection, and give the API\'s address and key.', 'List the paths your sections may call, then press Save.'],
+    good: ['The key never reaches visitors: they ask through your site\'s own address.'],
+  }],
+  [/^\/settings\/hooks/, {
+    title: 'Hooks',
+    steps: ['Press Add a hook, and choose when it\'s called and the address.', 'Press Done, then Save hooks.', 'Copy a new hook\'s secret from its row straight away.'],
   }],
   [/^\/settings\/menu/, {
-    steps: ['Press Add a link, then choose the page it opens.', 'Use the arrows to put the links in order.', 'Press Save.'],
+    steps: ['Press Add a link, or click a link to change it.', 'Choose the page it opens, then press Done.', 'Use the arrows to put the links in order, then press Save changes.'],
   }],
   [/^\/settings\/people/, {
-    steps: ['Under Give this site to, choose someone.', 'Choose what they may do: Author, Editor or Manager.', 'Press Add.'],
+    steps: ['Press Give this site to someone.', 'Choose who, and what they may do: Author, Editor or Manager.', 'Press Add. To change someone\'s role later, choose it on their row.'],
     good: ['Authors write posts. Editors change pages too. Managers can change everything.'],
+  }],
+  [/^\/settings\/site/, {
+    title: 'Site',
+    steps: ['Each line shows how your site is set now.', 'Press Change beside one to change it, then Save changes in the pop-up.'],
+    good: ['Set the address once your site is live, so links shared on social media work.'],
   }],
   [/^\/settings\/email/, {
     steps: ['Choose where messages from your contact forms are sent.', 'Press Save, then Send a test email.'],

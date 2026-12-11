@@ -4,17 +4,17 @@
  * export a type or a layout as a pack).
  */
 
+import type { ComponentChildren } from 'preact';
+import { Modal } from '@studioapps/ui';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api, type Component, type PackReview, type PackSummary, type PageSummary, type Variation } from '../api';
 import { Thumb } from '../editor/Layouts';
-import { oneOf, usePref } from '../prefs';
 import { navigate } from '../router';
+import { GridPages } from '../parts';
 import { useSession } from '../session';
 import { can, useCurrentSite } from '../site';
 import { describe, Notice } from '../ui';
 
-type Tab = 'sections' | 'packs';
-const isTab = oneOf<Tab>('sections', 'packs');
 const ORDER = ['Headers', 'Content', 'Layout', 'Actions', 'Collections', 'Your sections', 'Footers'];
 /** The pack the section builder saves to. */
 const OWN = 'pack:local.your-sections';
@@ -31,7 +31,8 @@ export function LibraryScreen() {
   const { user } = useSession();
   const owner = user.role === 'owner'; // installing and removing packs: the install's owners
   const manage = can(role).manage; // turning packs on and off, and the section builder: the site's managers
-  const [tab, setTab] = usePref<Tab>('library-tab', 'sections', isTab);
+  // Packs used to be a tab here; they're one press away now, so the sections come first (0.29).
+  const [packsOpen, setPacksOpen] = useState(false);
   const [components, setComponents] = useState<Component[] | null>(null);
   const [packs, setPacks] = useState<PackSummary[]>([]);
   const [pages, setPages] = useState<PageSummary[]>([]);
@@ -52,22 +53,23 @@ export function LibraryScreen() {
           <h1>Library</h1>
           <p class="muted">The sections this site can use, and their layouts, in your brand.</p>
         </div>
-        {manage && <button type="button" class="btn btn--primary" onClick={() => navigate('/builder?new=1')}>New section type</button>}
+        <div class="page-header__actions">
+          {manage && <button type="button" class="btn" onClick={() => navigate('/builder?new=1')}>New section type</button>}
+          <button type="button" class="btn" onClick={() => setPacksOpen(true)}>Packs{packs.length ? ` (${packs.length})` : ''}</button>
+        </div>
       </header>
       {(error || loadError) && <Notice tone="error">{error ?? loadError}</Notice>}
-      <div class="tabs tabs--page" role="tablist">
-        {(['sections', 'packs'] as const).map((t) => (
-          <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
-            {t === 'sections' ? 'Sections' : `Packs${packs.length ? ` (${packs.length})` : ''}`}
-          </button>
-        ))}
-      </div>
-      {siteId && components && tab === 'sections' && (
+      {siteId && components && (
         <SectionsTab siteId={siteId} pageId={(pages.find((p) => p.slug === '/') ?? pages[0])?.id ?? null}
                      components={components} packs={packs} manage={manage} />
       )}
-      {siteId && tab === 'packs' && (
-        <PacksTab siteId={siteId} packs={packs} owner={owner} manage={manage} onChanged={() => setReloads((n) => n + 1)} />
+      {siteId && packsOpen && (
+        <Modal title="Section packs" onClose={() => setPacksOpen(false)}
+               intro="More section types and layouts, from a file. Turn each on or off for this site.">
+          <div class="ui-modal__body">
+            <PacksTab siteId={siteId} packs={packs} owner={owner} manage={manage} onChanged={() => setReloads((n) => n + 1)} />
+          </div>
+        </Modal>
       )}
     </div>
   );
@@ -85,29 +87,30 @@ function SectionsTab({ siteId, pageId, components, packs, manage }: {
   const rank = (n: string) => (ORDER.includes(n) ? ORDER.indexOf(n) : ORDER.length);
   const names = [...groups.keys()].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
   const component = usable.find((c) => c.id === chosen);
-  return (
-    <div class="library">
-      <nav class="library__types" aria-label="Section types">
+  // One window (0.29): which section, as a choice at the top, and its layouts filling the rest.
+  const picker = (
+    <label class="field library__pick">
+      <span>Section</span>
+      <select value={chosen} onChange={(e) => setChosen(e.currentTarget.value)}>
         {names.map((n) => (
-          <section key={n}>
-            <h2 class="panel-title">{n}</h2>
+          <optgroup key={n} label={n}>
             {groups.get(n)!.map((c) => (
-              <button key={c.id} type="button" class="library__type" aria-current={c.id === chosen ? 'true' : undefined}
-                      onClick={() => setChosen(c.id)}>
-                <span>{c.name}</span>
-                <span class="muted small">{c.variations.length} {c.variations.length === 1 ? 'layout' : 'layouts'}</span>
-              </button>
+              <option key={c.id} value={c.id}>{c.name} · {c.variations.length} {c.variations.length === 1 ? 'layout' : 'layouts'}</option>
             ))}
-          </section>
+          </optgroup>
         ))}
-      </nav>
-      {component && pageId && <TypeDetail key={component.id} siteId={siteId} pageId={pageId} component={component} packs={packs} manage={manage} />}
+      </select>
+    </label>
+  );
+  return (
+    <div class="library library--one">
+      {component && pageId && <TypeDetail key={component.id} siteId={siteId} pageId={pageId} component={component} packs={packs} manage={manage} picker={picker} />}
     </div>
   );
 }
 
-function TypeDetail({ siteId, pageId, component, packs, manage }: {
-  siteId: string; pageId: string; component: Component; packs: PackSummary[]; manage: boolean;
+function TypeDetail({ siteId, pageId, component, packs, manage, picker }: {
+  siteId: string; pageId: string; component: Component; packs: PackSummary[]; manage: boolean; picker: ComponentChildren;
 }) {
   const [drawn, setDrawn] = useState<(Variation & { html: string })[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -119,22 +122,23 @@ function TypeDetail({ siteId, pageId, component, packs, manage }: {
   return (
     <section class="library__detail" aria-labelledby="type-name">
       <div class="library__head">
-        <div>
-          <h2 id="type-name">{component.name}</h2>
-          <p class="muted small"><code>{component.id}</code> · {sourceName(typeSource, packs)} · version {component.version}</p>
+        <div class="library__which">
+          {picker}
+          <p class="muted small" id="type-name"><code>{component.id}</code> · {sourceName(typeSource, packs)} · version {component.version}</p>
         </div>
         <div class="actions">
           {manage && component.source !== 'template' && (
             <button type="button" class="btn" onClick={() => navigate(`/builder?type=${encodeURIComponent(component.id)}`)}>New layout</button>
           )}
-          <a class="btn" href={api.exportUrl(siteId, component.id)} download>Export as a pack</a>
+          <a class="btn" href={api.exportUrl(siteId, component.id)} download
+             title="A copy of this type and its layouts to change and upload again as a pack; it appears beside the original. The format is in docs/section-packs.md.">Export as a pack</a>
         </div>
       </div>
       {error && <Notice tone="error">{error}</Notice>}
       {!drawn ? <p class="muted">Drawing the layouts…</p> : (
-        <div class="library__layouts">
-          {drawn.map((v) => (
-            <article key={v.id} class="layout-card">
+        <GridPages items={drawn} class="library__layouts">
+          {(shown) => shown.map((v) => (
+            <li key={v.id} class="layout-card">
               <Thumb html={v.html} title={v.name} />
               <div class="layout-card__body">
                 <h3>{v.name}{v.default && <span class="badge">First choice</span>}</h3>
@@ -154,12 +158,10 @@ function TypeDetail({ siteId, pageId, component, packs, manage }: {
                   <a class="link-btn small" href={api.exportUrl(siteId, component.id, v.id)} download>Export this layout</a>
                 </div>
               </div>
-            </article>
+            </li>
           ))}
-        </div>
+        </GridPages>
       )}
-      <p class="hint">Exporting a built-in type or layout gives you a copy to change and upload again as a pack; it
-        appears beside the original. The pack format is in <code>docs/section-packs.md</code>.</p>
     </section>
   );
 }
