@@ -14,6 +14,7 @@ import grapesjs, { type Component as GComponent, type Editor as GEditor } from '
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api, type Component, type PageDetail, type Section, type Values } from '../api';
 import { SectionFields, type FieldContext } from '../editor/Fields';
+import { symbolFor } from '../editor/Palette';
 import { BASE } from '../studio';
 import { describe, Notice } from '../ui';
 import { SECTORS } from './brandStyles';
@@ -145,8 +146,18 @@ export function VisualEditor({ siteId, page, components, ctx, pageSwitcher, onEx
       editorRef.current = editor;
 
       for (const b of blocks) {
+        // A symbol for each block, as in + Add section and Campaign's blocks (0.33); a block for
+        // one layout of a section shows the section's name, then the layout's under it.
+        const component = components.get(b.id.split('#')[0]);
+        const name = component?.name ?? b.label;
+        const symbol = component ? symbolFor(component) : symbolFor({ id: b.id, name: b.label, icon: '' });
+        const layout = b.label.startsWith(`${name}: `) ? b.label.slice(name.length + 2) : '';
         editor.Blocks.add(b.id, {
-          label: `<span class="vb-label">${b.label}</span>${b.live ? '<span class="vb-live">Live</span>' : ''}`,
+          label: `<span class="vb-icon" aria-hidden="true">${escapeHtml(symbol)}</span>`
+            + `<span class="vb-label">${escapeHtml(layout ? name : b.label)}</span>`
+            + (layout ? `<span class="vb-layout">${escapeHtml(layout)}</span>` : '')
+            + (b.live ? '<span class="vb-live">Live</span>' : ''),
+          attributes: { title: b.label },
           category: b.category,
           content: b.content,
         });
@@ -275,3 +286,7 @@ export function VisualEditor({ siteId, page, components, ctx, pageSwitcher, onEx
 }
 
 export default VisualEditor;
+
+function escapeHtml(text: string): string {
+  return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
