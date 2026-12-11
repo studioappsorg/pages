@@ -139,7 +139,7 @@ function TypeDetail({ siteId, pageId, component, packs, manage, picker }: {
         <GridPages items={drawn} class="library__layouts">
           {(shown) => shown.map((v) => (
             <li key={v.id} class="layout-card">
-              <Thumb html={v.html} title={v.name} />
+              <Thumb html={v.html} title={v.name} fixed />
               <div class="layout-card__body">
                 <h3>{v.name}{v.default && <span class="badge">First choice</span>}</h3>
                 <p class="muted small">

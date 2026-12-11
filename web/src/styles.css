@@ -620,17 +620,33 @@ button.image-input__thumb:hover { border-color: var(--ui-accent); }
 
 /* Layout picker (section variations), drawn in the site's brand */
 .layout-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; }
-.layout-grid--wide { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.layout-grid--wide { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
 .layout-option {
-  display: grid; gap: 6px; padding: 6px; text-align: left; cursor: pointer;
+  display: grid; gap: 6px; min-width: 0; padding: 6px; text-align: left; cursor: pointer;
   border: 1px solid var(--ui-border); border-radius: 10px; background: var(--ui-bg); color: inherit; font: inherit;
 }
 .layout-option:hover { border-color: var(--ui-muted); }
 .layout-option[aria-pressed="true"] { border-color: var(--ui-accent); box-shadow: 0 0 0 2px color-mix(in oklab, var(--ui-accent) 35%, transparent); }
-.layout-option__name { font-size: 12px; font-weight: 600; line-height: 1.3; }
+.layout-option__name { overflow: hidden; font-size: 12px; font-weight: 600; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
 .layout-grid--wide .layout-option__name { font-size: 14px; }
 .layout-thumb { position: relative; overflow: hidden; border-radius: 6px; background: #fff; pointer-events: none; }
 .layout-thumb iframe { position: absolute; top: 0; left: 0; width: 1280px; border: 0; transform-origin: 0 0; }
+/* Every picture the same size (0.32): the box is fixed and the section is fitted inside it. */
+.layout-thumb--fixed { aspect-ratio: 16 / 10; background: color-mix(in oklab, var(--ui-border) 35%, #fff); }
+
+/* In the section editor: one row that scrolls sideways (0.32) */
+.layout-strip { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px; }
+.layout-strip__row {
+  display: grid; grid-auto-flow: column; grid-auto-columns: 150px; gap: 8px; padding: 3px 2px 8px;
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: thin;
+}
+.layout-strip__row .layout-option { scroll-snap-align: start; }
+.layout-strip__move {
+  width: 26px; height: 26px; padding: 0; border: 1px solid var(--ui-border); border-radius: 50%;
+  background: var(--ui-surface); color: var(--ui-text); font-size: 17px; line-height: 1; cursor: pointer;
+}
+.layout-strip__move:hover:not(:disabled) { border-color: var(--ui-accent); }
+.layout-strip__move:disabled { opacity: 0.3; cursor: default; }
 
 /* Icon fields */
 .icon-input { display: flex; gap: 8px; align-items: center; }
@@ -960,7 +976,6 @@ ul.library__layouts { list-style: none; margin: 0; padding: 0; }
 .library__which p { padding-bottom: 9px; }
 .library__layouts { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
 /* Previews of one height, from the top, so the cards line up and more fit. */
-.library__layouts .layout-thumb { max-height: 150px; }
 /* Templates in their tab (0.29): smaller cards and a one-line header, so two rows fit. */
 .ui-tabpage__page .template-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
 .ui-tabpage__page .template-card__shot { aspect-ratio: 16 / 10; }
@@ -1105,3 +1120,13 @@ ul.library__layouts { list-style: none; margin: 0; padding: 0; }
   border: 0; background: none; font: inherit; color: inherit; cursor: pointer; border-radius: 9px; }
 .palette .block-tile__remove { position: absolute; top: 2px; right: 2px; }
 .ui-modal:has(.palette--tiles) { width: min(860px, 94vw); }
+
+/* The editor's bar when the page column is narrow, e.g. with a section open (0.32): shorter labels. */
+.ed-main { container: edmain / inline-size; }
+.ed-main .lbl-short { display: none; }
+@container edmain (max-width: 900px) {
+  .ed-main .lbl-long { display: none; }
+  .ed-main .lbl-short { display: inline; }
+  .ed-main .save-state, .ed-main .preview-bar__title .muted { display: none; }
+  .ed-page-pick select { max-width: 170px; }
+}
