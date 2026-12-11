@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.30.0 — 11 December 2026
+
+The last of three steps making Pages simple at first glance: the page editor and Posts get the same side panels as the rest of the app, with everything but the everyday jobs one press away.
+
+- **The page editor**:
+  - **Left panel:** the page's sections, with **+ Add section**.
+  - **Middle:** the page.
+  - **Right panel:** How to.
+  - **A section opens in a pop-up docked on the right**, over How to, so the page stays in view and changes as you type. Escape or ✕ closes it. Below 1400px wide, the page moves aside to make room for it.
+  - **The bar along the top** has a page choice, the save state, the preview widths, **Page settings**, **Pages** and **Open ↗**.
+  - **Page settings** opens in a pop-up, in two columns. The address, search description, publishing and holding back are on the left; the blog, designing visually, history, duplicating and deleting are on the right. Its old "Select a section…" line is gone.
+  - **Pages** lists every page in a pop-up, paged, with badges for drafts and changes, and makes new pages.
+  - **+ Add section** opens the palette in a pop-up rather than inside the panel.
+- **Posts**:
+  - **Left panel:** the collection (a choice at the top, with ⚙ for its settings), **New post**, search, and the posts, paged to fit.
+  - **Writing gets the whole middle**, in a column of reading width. **Preview** shows the post as visitors will see it, and **Write** goes back.
+  - **Published** is a tick in the bar. Its date (a later date schedules it), address, holding back, history and Delete are under **Post settings**.
+  - **A collection's settings** open in a pop-up: name, address, order and feed beside its fields, one line each.
+  - Authors still write and preview their own posts; an editor publishes them.
+- The window doesn't scroll on any screen now, at 1280×800 and up. Only what you're writing or previewing scrolls.
+- How to has steps for the editor and Posts.
+
 ## 0.29.0 — 11 December 2026
 
 The second of three steps making Pages simple at first glance: every Settings and Design tab now fits the window, with the details one press away in a pop-up.

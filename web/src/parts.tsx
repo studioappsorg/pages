@@ -61,8 +61,8 @@ export function PartList({ parts, onClosed }: { parts: Part[]; onClosed?: (key: 
 }
 
 /**
- * A grid of cards (templates, layouts), as many as fit the window at a time, with the kit's page
- * buttons for the rest, so nothing needs scrolling. Columns come from the grid's own CSS; rows
+ * A grid of cards (templates, layouts), or a plain list (posts in a side panel), as many as fit
+ * the window at a time, with the kit's page buttons for the rest, so nothing needs scrolling. Columns come from the grid's own CSS; rows
  * from the height of a card and the room left below the grid. On phones, everything shows.
  */
 export function GridPages<T>({ items, class: cls, label, reset, children }: {
@@ -76,8 +76,10 @@ export function GridPages<T>({ items, class: cls, label, reset, children }: {
   useEffect(() => setPage(0), [reset]);
   useLayoutEffect(() => {
     const at = box.current;
-    // In a pop-up (the picture picker), the pop-up's own body is the room; else the tab or screen.
-    const pane = at?.closest<HTMLElement>('.ui-modal__body, .modal__body') ?? at?.closest<HTMLElement>('.ui-tabpage__page, .content');
+    // In a pop-up (the picture picker), the pop-up's own body is the room; in a side panel (the
+    // posts), the panel's; else the tab or screen.
+    const pane = at?.closest<HTMLElement>('.ui-modal__body, .modal__body, .side-panel__body')
+      ?? at?.closest<HTMLElement>('.ui-tabpage__page, .content');
     if (!at || !pane) return;
     const measure = () => {
       if (!at.offsetParent) return;
