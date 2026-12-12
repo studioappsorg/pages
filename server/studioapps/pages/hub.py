@@ -58,6 +58,8 @@ MANIFEST: dict[str, Any] = {
     "roles": [{"id": "owner", "name": "Owner"}, {"id": "user", "name": "User"}],
     "default_role": "user",
     "port": 8080,
+    # It loads the Demo module's sample business (demo.py).
+    "demo": {"format": 1},
     "public_paths": [],
     "api_paths": [],
     # Contract 2: StudioHub's Home (design §7): figures, things needing attention, activity.
@@ -414,6 +416,30 @@ def studio_router(settings: Settings, keys: HubKeys, library: Any) -> APIRouter:
             raise HTTPException(422, "Not an account id")
         ensure_account(settings, account, library)
         return {"account": account, "provisioned": True}
+
+    # The Demo module's sample business (demo.py; StudioHub README "Demo accounts").
+
+    @router.get("/accounts/{account}/demo", dependencies=signed)
+    def demo_status(account: str) -> dict[str, Any]:
+        from . import demo
+
+        return {"empty": demo.is_empty(ensure_account(settings, account, library)), "format": demo.FORMAT}
+
+    @router.post("/accounts/{account}/demo/load", dependencies=signed)
+    def demo_load(account: str, body: dict[str, Any]) -> dict[str, Any]:
+        """Makes the account's sample site. Without `replace` the account must be empty."""
+        from . import demo
+
+        own = ensure_account(settings, account, library)
+        if body.get("replace"):
+            demo.clear(own)
+        elif not demo.is_empty(own):
+            raise HTTPException(409, "This account already has a site")
+        try:
+            return demo.load(own, library, body)
+        except (demo.DemoError, KeyError, TypeError, ValueError, sqlite3.IntegrityError) as exc:
+            demo.clear(own)  # the account was empty (or cleared): leave it that way
+            raise HTTPException(422, f"The sample data isn't valid: {exc}") from exc
 
     @router.post("/accounts/{account}/deprovision", status_code=204, dependencies=signed)
     def deprovision(account: str) -> Response:

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.34.0 — 12 December 2026
+
+**StudioHub's Demo module can load its sample business into Pages.**
+
+- StudioHub's signed `GET /_studio/accounts/{a}/demo` says whether the account is empty (Pages' own untouched sample site doesn't count), and `POST …/demo/load` makes the sample studio's website: its template is checked exactly as an uploaded template is, the site is made from it on a starter's look, staff get their role on it, six months of visits go in (with detailed visits switched on), and it's published. The manifest says `"demo": {"format": 1}`.
+
 ## 0.33.0 — 12 December 2026
 
 **Design visually**'s blocks look like the rest of the apps.
