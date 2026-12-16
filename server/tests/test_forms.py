@@ -173,3 +173,19 @@ def test_forms_on_the_sites_own_domain(owner: TestClient, edge: Settings) -> Non
     assert r.status_code == 303 and r.headers["location"] == f"/#sent-{section}"
     assert owner.get(f"/api/v1/sites/{site}/messages").json()["messages"][0]["fields"]["message"] == "From the site"
     assert visitor.post("/_ps/form", headers=host, data={"_section": "x"}).status_code == 404
+
+
+def test_people_list_for_bring_in(client: TestClient, site_id: str, settings: Settings) -> None:
+    """StudioHub F10: everyone who sent a message, once each by email, newest details first."""
+    from studioapps.pages import bringin as people
+
+    _, section = _contact_form(client, site_id, showPhone=True)
+    _send(client, site_id, section, name="Ana Old", phone="1")
+    forms._recent.clear()
+    _send(client, site_id, section, name="Ana", email="ANA@example.com", phone="0400 000 000")
+    forms._recent.clear()
+    _send(client, site_id, section, name="Bo", email="bo@example.com")
+    listed = people.people_list(settings, {"limit": 1})
+    assert listed["people"] == [{"email": "ana@example.com", "name": "Ana", "phone": "0400 000 000"}]
+    rest = people.people_list(settings, {"after": listed["next"]})
+    assert [p["email"] for p in rest["people"]] == ["bo@example.com"] and rest["next"] is None

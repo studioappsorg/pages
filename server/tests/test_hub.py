@@ -235,7 +235,7 @@ def test_home_figures_messages_and_activity(
         "site.published": None,
         "message.received": ["owner"],
     }
-    assert manifest["actions"] == []  # sales come from Ledger's invoice.paid
+    assert [a["id"] for a in manifest["actions"]] == ["people.list"]  # sales come from Ledger's invoice.paid
     example = next(e for e in manifest["events"] if e["type"] == "message.received")["example"]
     assert {"email", "message", "name", "page", "site"} <= set(example)
     base = "/_studio/accounts/acme"

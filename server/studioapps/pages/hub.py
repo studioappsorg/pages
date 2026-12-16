@@ -79,7 +79,23 @@ MANIFEST: dict[str, Any] = {
     ],
     # Contract 2: no actions. Pages is where people arrive; a sale made on a site is invoiced
     # by Ledger, so automations start from Ledger's invoice.paid (design §6.5).
-    "actions": [],
+    "actions": [
+        # StudioHub's "Bring in existing contacts" (F10): everyone who sent a message on any of
+        # the account's sites. Pages keeps no people of its own, so there's no people.link.
+        {
+            "id": "people.list",
+            "name": "List people",
+            "input": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "after": {"type": "string", "maxLength": 320},
+                    "limit": {"type": "integer", "minimum": 1, "maximum": 500},
+                },
+            },
+            "returns": ["people", "next"],
+        }
+    ],
 }
 
 _USERNAME = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
@@ -405,6 +421,16 @@ def studio_router(settings: Settings, keys: HubKeys, library: Any) -> APIRouter:
         if row is None and not owner:
             return {"items": []}
         return {"items": home.attention(own, row["id"] if row else None, owner, settings.base_path)}
+
+    @router.post("/accounts/{account}/actions/{action}", dependencies=signed)
+    def do_action(account: str, action: str, body: dict[str, Any]) -> dict[str, Any]:
+        """Contract 2 actions. Only `people.list`, which reads and changes nothing, so a repeat
+        under the same Idempotency-Key is the same answer anyway."""
+        from . import bringin
+
+        if action != "people.list":
+            raise HTTPException(404, f"Pages has no action {action!r}")
+        return bringin.people_list(ensure_account(settings, account, library), body)
 
     @router.get("/health")
     def health() -> dict[str, Any]:
