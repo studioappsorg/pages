@@ -252,8 +252,9 @@ def render_section(component: Component, section: SectionData, shared: Mapping[s
             )
     for f in fields:
         if f["type"] == "studioRef":
-            picked = values.get(f["key"]) if isinstance(values.get(f["key"]), Mapping) else {}
-            values[f["key"]] = studio_ref(f["app"], picked, site.apps if site else {})
+            chosen = values.get(f["key"])
+            ref: Mapping[str, str] = chosen if isinstance(chosen, Mapping) else {}
+            values[f["key"]] = studio_ref(f["app"], ref, site.apps if site else {})
     context = {k: v for k, v in shared.items() if not k.startswith("_")}
     values.setdefault("sectionId", section.id)  # for forms and anchors (#sent-<section>)
     inner = render(variation.html, {**context, **values})
