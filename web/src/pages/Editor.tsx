@@ -12,7 +12,7 @@
  */
 
 import type { ComponentChildren } from 'preact';
-import { Modal, openDrawer, Pages, Workspace, type PanelContent } from '@studioapps/ui';
+import { Modal, openDrawer, Pages, toCss, Workspace, type PanelContent } from '@studioapps/ui';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
   api, type Asset, type Component, type PageDetail, type PageSummary, type Preset, type Section, type SiteDetail,
@@ -499,10 +499,11 @@ function SidePop({ title, actions, onClose, children }: {
       if (!main || !box.current) return;
       main.style.maxWidth = '';
       if (workspace?.classList.contains('workspace--narrow')) return;
+      // In the app's own pixels (the screen's differ when the app is scaled to fit).
       const room = main.getBoundingClientRect();
       // (The pop-up is fixed to the right edge; measured by its width, as it slides in.)
-      const overlap = room.right - (document.documentElement.clientWidth - box.current.offsetWidth);
-      if (overlap > 0) main.style.maxWidth = `${Math.floor(room.width - overlap)}px`;
+      const overlap = toCss(room.right) - (toCss(document.documentElement.clientWidth) - box.current.offsetWidth);
+      if (overlap > 0) main.style.maxWidth = `${Math.floor(toCss(room.width) - overlap)}px`;
     };
     fit();
     const observer = workspace ? new ResizeObserver(fit) : null;
