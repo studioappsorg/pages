@@ -518,7 +518,7 @@ TEMPLATE: dict[str, Any] = {
     "format": "studiosite/1",
     "id": "org.studioapps.templates.sharp",
     "name": "Sharp",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "author": {"name": "Studio Apps", "url": "https://getstudioapps.com"},
     "license": "MIT",
     "description": "Dark and confident: a lime accent, a gradient hero, big Titillium headings, outlined cards, a newsletter band and a three-column footer. Home, features, pricing and contact.",
@@ -553,6 +553,7 @@ TEMPLATE: dict[str, Any] = {
         "maxWidth": "1200px",
         "spacing": "airy",
         "modeSwitch": True,
+        "logo": {"main": "assets/logo-light.svg", "dark": "assets/logo-dark.svg", "mark": "assets/mark.svg"},
         "style": {
             "headings": "bold",
             "tracking": "tight",

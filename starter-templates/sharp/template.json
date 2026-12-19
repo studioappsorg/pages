@@ -2,7 +2,7 @@
   "format": "studiosite/1",
   "id": "org.studioapps.templates.sharp",
   "name": "Sharp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": {
     "name": "Studio Apps",
     "url": "https://getstudioapps.com"
@@ -48,6 +48,11 @@
     "maxWidth": "1200px",
     "spacing": "airy",
     "modeSwitch": true,
+    "logo": {
+      "main": "assets/logo-light.svg",
+      "dark": "assets/logo-dark.svg",
+      "mark": "assets/mark.svg"
+    },
     "style": {
       "headings": "bold",
       "tracking": "tight",

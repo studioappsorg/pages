@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Sharp**, a new starter template: dark and confident, with a lime accent, a gradient hero,
+- **Sharp**, a new starter template: dark and confident, with the wickedmail logo, a lime accent, a gradient hero,
   big Titillium Web headings, outlined cards, a Campaign newsletter band and a three-column
   footer. Home, Features, Pricing and Contact. Built by `scripts/sharp_site.py`.
 
