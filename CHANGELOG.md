@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Installing a pack says what it's doing.** Uploading the version that's already installed is a
+  **Reinstall** (it no longer says "Update" and "replaces" the same version); an older version than
+  the one installed is **Go back to an older …**, with a note; a newer one is still an **Update**.
+- The pack dialog no longer spreads its lines down the whole window, and each section type's
+  layouts are listed one per line (names with commas in them ran together).
+
 ## 0.36.0 — 18 December 2026
 
 - **Fits the screen it's on**, as AstrologyStudio does: Pages scales itself to the window, a
