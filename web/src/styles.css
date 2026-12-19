@@ -717,7 +717,8 @@ button.image-input__thumb:hover { border-color: var(--ui-accent); }
 .pack__main { display: grid; gap: 4px; }
 .pack__main h3 { font-size: 16px; }
 .pack__side { display: grid; gap: 8px; justify-items: end; align-content: start; flex: none; }
-.review { display: grid; gap: 10px; }
+.review { display: grid; gap: 10px; align-content: start; }  /* a fixed-height dialog mustn't stretch the rows apart */
+.review__layouts { margin-top: 4px; list-style: circle; }
 .review h3 { font-size: 14px; margin-top: 6px; }
 .review ul { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
 .review__scripts { display: grid; gap: 8px; padding: 12px; border-radius: 10px; border: 1px solid color-mix(in oklab, #c2410c 40%, var(--ui-border)); background: color-mix(in oklab, #c2410c 6%, transparent); }
