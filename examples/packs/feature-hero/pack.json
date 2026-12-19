@@ -2,7 +2,7 @@
   "format": "studiopack/1",
   "id": "org.studioapps.packs.feature-hero",
   "name": "Feature hero",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "author": { "name": "Studio Apps", "url": "https://getstudioapps.com" },
   "license": "MIT",
   "description": "A hero for a product: a big headline with shaded last words, a grid of features with icons, and a screenshot in a browser frame that runs off the edge. Follows the site's brand in light and dark."

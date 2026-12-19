@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "name": "Feature hero",
   "category": "Headers",
-  "icon": "layout-dashboard",
+  "icon": "layout-top",
   "fields": [
     { "key": "eyebrow", "type": "text", "label": "Small line above", "default": "Everything you need, nothing you don't" },
     { "key": "heading", "type": "text", "label": "Heading", "default": "One inbox." },
