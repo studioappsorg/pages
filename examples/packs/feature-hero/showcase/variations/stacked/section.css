@@ -1,0 +1,7 @@
+& .fh__light { right: 20%; top: auto; bottom: -30%; width: 60%; }
+& .fh__grid { -webkit-mask-image: radial-gradient(ellipse at 50% 70%, var(--ps-text) 15%, transparent 70%); mask-image: radial-gradient(ellipse at 50% 70%, var(--ps-text) 15%, transparent 70%); }
+& .fh__copy { align-items: center; text-align: center; }
+& .fh__text { margin-inline: auto; }
+& .fh__features { width: 100%; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); text-align: left; }
+& .ps-buttons { justify-content: center; }
+& .fh__media { margin-top: var(--ps-space-m); }

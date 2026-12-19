@@ -1,0 +1,4 @@
+@media (min-width: 64rem) {
+  & .fh__inner { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); }
+  & .fh__media { width: 150%; }
+}

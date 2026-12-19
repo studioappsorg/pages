@@ -1,7 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.37.0 — 20 December 2026
 
+- **Sharp**, a new starter template: dark and confident, with the wickedmail logo, a lime accent,
+  a gradient hero, big Titillium Web headings, outlined cards, a Campaign newsletter band and a three-column
+  footer. Home, Features, Pricing and Contact. Built by `scripts/sharp_site.py`.
+- **Feature hero**, an example section pack (`examples/packs/feature-hero`): a big headline with
+  shaded last words, a grid of features with icons and a framed screenshot, in three layouts.
 - **Behind StudioHub, section packs stay where they're installed.** A pack was saved in the
   account's folder but kept in one list shared by the whole server, so until Pages restarted it
   showed in every account's palette, and after a restart (every update) it showed in none, even

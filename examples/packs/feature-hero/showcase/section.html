@@ -1,0 +1,20 @@
+<section class="fh{{#if glow}} fh--glow{{/if}}">
+  {{#if glow}}<div class="fh__bg" aria-hidden="true"><span class="fh__grid"></span><span class="fh__light"></span></div>{{/if}}
+  <div class="ps-container fh__inner">
+    <div class="fh__copy">
+      {{#if eyebrow}}<p class="fh__eyebrow">{{eyebrow}}</p>{{/if}}
+      <h1 class="fh__heading">{{heading}}{{#if highlight}} <span class="fh__highlight">{{highlight}}</span>{{/if}}</h1>
+      {{#if text}}<p class="fh__text">{{text}}</p>{{/if}}
+      {{#if features}}<ul class="fh__features" role="list">{{#each features}}<li class="fh__feature">
+        {{#if icon}}<span class="fh__icon" aria-hidden="true">{{> icon icon}}</span>{{/if}}
+        <span class="fh__feature-copy"><strong class="fh__feature-title">{{title}}</strong>{{#if text}}<span class="fh__feature-text">{{text}}</span>{{/if}}</span>
+      </li>{{/each}}</ul>{{/if}}
+      {{> buttons buttons}}
+      {{#if note}}<p class="fh__note">{{note}}</p>{{/if}}
+    </div>
+    {{#if image}}<figure class="fh__media{{#if frame}} fh__media--framed{{/if}}">
+      {{#if frame}}<div class="fh__bar" aria-hidden="true"><i></i><i></i><i></i>{{#if address}}<span class="fh__address">{{address}}</span>{{/if}}</div>{{/if}}
+      <img src="{{image}}" alt="{{imageAlt}}">
+    </figure>{{/if}}
+  </div>
+</section>

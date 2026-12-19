@@ -1,0 +1,37 @@
+{
+  "id": "showcase/feature-hero",
+  "version": "1.0.0",
+  "name": "Feature hero",
+  "category": "Headers",
+  "icon": "layout-top",
+  "fields": [
+    { "key": "eyebrow", "type": "text", "label": "Small line above", "default": "Everything you need, nothing you don't" },
+    { "key": "heading", "type": "text", "label": "Heading", "default": "One inbox." },
+    { "key": "highlight", "type": "text", "label": "Shaded words after the heading", "default": "Six tools.", "help": "Drawn in the accent gradient. Leave empty for a plain heading." },
+    { "key": "text", "type": "text", "label": "Text under the heading", "multiline": true },
+    { "key": "features", "type": "list", "label": "Features", "max": 8, "fields": [
+      { "key": "icon", "type": "icon", "label": "Icon", "help": "A built-in icon, like mail or calendar" },
+      { "key": "title", "type": "text", "label": "Title" },
+      { "key": "text", "type": "text", "label": "One line about it" }
+    ], "default": [
+      { "icon": "mail", "title": "Mail", "text": "Folders, labels, stars, search" },
+      { "icon": "user", "title": "Contacts", "text": "Add anyone straight from an email" },
+      { "icon": "calendar", "title": "Calendar", "text": "Your week, with bookings beside it" },
+      { "icon": "folder", "title": "Files", "text": "Drag in, share by link" },
+      { "icon": "file-text", "title": "Notes", "text": "Sync with Apple Notes" },
+      { "icon": "key", "title": "Passwords", "text": "Works with the Bitwarden apps" }
+    ] },
+    { "key": "note", "type": "text", "label": "Small print under the features", "default": "Open source, and it runs on your own server." },
+    { "key": "buttons", "type": "list", "label": "Buttons", "max": 2, "fields": [
+      { "key": "label", "type": "text", "label": "Label" },
+      { "key": "link", "type": "link", "label": "Link" },
+      { "key": "style", "type": "select", "label": "Style", "options": ["primary", "secondary"] }
+    ] },
+    { "key": "image", "type": "image", "label": "Screenshot" },
+    { "key": "imageAlt", "type": "text", "label": "Screenshot description" },
+    { "key": "address", "type": "text", "label": "Address shown in the browser frame", "default": "app.yourbusiness.com", "help": "Leave empty for a frame with no address bar text." },
+    { "key": "frame", "type": "toggle", "label": "Show the screenshot in a browser frame", "default": true },
+    { "key": "glow", "type": "toggle", "label": "Accent glow and grid behind it", "default": true }
+  ],
+  "variations": ["image-right", "image-left", "stacked"]
+}

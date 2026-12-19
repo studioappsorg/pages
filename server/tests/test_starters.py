@@ -173,3 +173,17 @@ def test_the_studio_starters(real: TestClient, tmp_path: Path, template: str, br
     assert (out / "assets" / "fonts" / "inter-latin-wght-normal.woff2").is_file()
     page = (out / "index.html").read_text()
     assert 'data-ps-motion="' in page and "ps-c-core-testimonials" in page
+
+
+SHARP = "org.studioapps.templates.sharp"
+
+
+def test_the_sharp_starter(real: TestClient) -> None:
+    detail = real.get(f"/api/v1/templates/{SHARP}").json()
+    assert detail["name"] == "Sharp"
+    site = real.post("/api/v1/sites", json={"template": SHARP, "name": "Sharp test"}).json()["id"]
+    slugs = {p["slug"] for p in real.get(f"/api/v1/sites/{site}/pages").json()}
+    assert {"/", "/features", "/pricing", "/contact"} <= slugs
+    home = _page(real, site, "/")
+    assert "{{" not in home and "sh__lead" in home and "Wicked" in home
+    assert "assets/mark.svg" in home and "social-tiktok.svg" in home
