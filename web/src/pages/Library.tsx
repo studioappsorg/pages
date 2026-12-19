@@ -251,6 +251,17 @@ function PacksTab({ siteId, packs, owner, manage, onChanged }: {
   );
 }
 
+/** -1, 0 or 1: how version `a` compares with `b` ("1.0.10" is newer than "1.0.9"). */
+function compareVersions(a: string, b: string): number {
+  const pa = a.split('.').map((n) => parseInt(n, 10) || 0);
+  const pb = b.split('.').map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (d !== 0) return d < 0 ? -1 : 1;
+  }
+  return 0;
+}
+
 function ReviewDialog({ review, onClose, onInstalled }: {
   review: PackReview; onClose: () => void; onInstalled: (p: PackSummary) => void;
 }) {
@@ -261,6 +272,14 @@ function ReviewDialog({ review, onClose, onInstalled }: {
   const done = useRef(false);
   useEffect(() => { ref.current?.showModal(); }, []);
   const { pack, report, scripts, installed } = review;
+  // Same version again: a reinstall. Older than what's installed: going back. Otherwise new or an update.
+  const kind = !installed ? 'install' : (() => {
+    const c = compareVersions(pack.version, installed.version);
+    return c === 0 ? 'reinstall' : c < 0 ? 'older' : 'update';
+  })();
+  const title = { install: `Install ${pack.name}`, update: `Update ${pack.name}`,
+                  reinstall: `Reinstall ${pack.name}`, older: `Go back to an older ${pack.name}` }[kind];
+  const action = { install: 'Install', update: 'Update', reinstall: 'Reinstall', older: 'Install older version' }[kind];
   const install = async () => {
     setBusy(true);
     try {
@@ -271,23 +290,32 @@ function ReviewDialog({ review, onClose, onInstalled }: {
     } catch (e) { setError(describe(e)); setBusy(false); }
   };
   return (
-    <dialog ref={ref} class="modal modal--wide" aria-label={`Install ${pack.name}`}
+    <dialog ref={ref} class="modal modal--wide" aria-label={title}
             onClose={() => { if (!done.current) onClose(); }}>
       <div class="modal__head">
-        <h2>{installed ? `Update ${pack.name}` : `Install ${pack.name}`}</h2>
+        <h2>{title}</h2>
         <button type="button" class="icon-btn" aria-label="Close" onClick={() => ref.current?.close()}>✕</button>
       </div>
       <div class="modal__body review">
         {error && <Notice tone="error">{error}</Notice>}
         <p class="muted small">
           {pack.version}{pack.author && ` · by ${pack.author}`}{pack.license && ` · ${pack.license}`}
-          {installed && ` · replaces ${installed.version}`}
+          {kind === 'update' && installed && ` · replaces ${installed.version}`}
+          {kind === 'older' && installed && ` · replaces the newer ${installed.version}`}
         </p>
+        {kind === 'reinstall' && <Notice tone="info">This version is already installed. Reinstalling replaces it with this copy; sections already using it keep their content.</Notice>}
+        {kind === 'older' && <Notice tone="info">{installed?.version} is installed, which is newer. Installing {pack.version} goes back to the older version.</Notice>}
         {pack.description && <p>{pack.description}</p>}
         <h3>It adds</h3>
         <ul>
-          {pack.types.map((t) => <li key={t.id}><strong>{t.name}</strong> (a new section type): {t.variations.join(', ')}</li>)}
-          {pack.additions.map((a) => <li key={a.type}>Layouts for <code>{a.type}</code>: {a.variations.join(', ')}</li>)}
+          {pack.types.map((t) => (
+            <li key={t.id}><strong>{t.name}</strong> (a new section type), with {t.variations.length === 1 ? 'one layout' : `${t.variations.length} layouts`}:
+              <ul class="review__layouts">{t.variations.map((v) => <li key={v}>{v}</li>)}</ul></li>
+          ))}
+          {pack.additions.map((a) => (
+            <li key={a.type}>Layouts for <code>{a.type}</code>:
+              <ul class="review__layouts">{a.variations.map((v) => <li key={v}>{v}</li>)}</ul></li>
+          ))}
         </ul>
         {(report.removed.length > 0 || report.warnings.length > 0) && (
           <>
@@ -319,7 +347,7 @@ function ReviewDialog({ review, onClose, onInstalled }: {
       <div class="modal__foot">
         <button type="button" class="btn" onClick={() => ref.current?.close()}>Cancel</button>
         <button type="button" class="btn btn--primary" disabled={busy} onClick={() => void install()}>
-          {busy ? 'Installing…' : installed ? 'Update' : 'Install'}{scripts.length > 0 && !approve ? ' without scripts' : ''}
+          {busy ? 'Installing…' : action}{scripts.length > 0 && !approve ? ' without scripts' : ''}
         </button>
       </div>
     </dialog>

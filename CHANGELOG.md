@@ -1,10 +1,21 @@
 # Changelog
 
-## Unreleased
+## 0.37.0 — 20 December 2026
 
-- **Sharp**, a new starter template: dark and confident, with the wickedmail logo, a lime accent, a gradient hero,
-  big Titillium Web headings, outlined cards, a Campaign newsletter band and a three-column
+- **Sharp**, a new starter template: dark and confident, with the wickedmail logo, a lime accent,
+  a gradient hero, big Titillium Web headings, outlined cards, a Campaign newsletter band and a three-column
   footer. Home, Features, Pricing and Contact. Built by `scripts/sharp_site.py`.
+- **Feature hero**, an example section pack (`examples/packs/feature-hero`): a big headline with
+  shaded last words, a grid of features with icons and a framed screenshot, in three layouts.
+- **Behind StudioHub, section packs stay where they're installed.** A pack was saved in the
+  account's folder but kept in one list shared by the whole server, so until Pages restarted it
+  showed in every account's palette, and after a restart (every update) it showed in none, even
+  the account that installed it. Each account now has its own sections, read from its own folder.
+- **Installing a pack says what it's doing.** Uploading the version that's already installed is a
+  **Reinstall** (it no longer says "Update" and "replaces" the same version); an older version than
+  the one installed is **Go back to an older …**, with a note; a newer one is still an **Update**.
+- The pack dialog no longer spreads its lines down the whole window, and each section type's
+  layouts are listed one per line (names with commas in them ran together).
 
 ## 0.36.0 — 18 December 2026
 
