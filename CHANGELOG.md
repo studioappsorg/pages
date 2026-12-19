@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Behind StudioHub, section packs stay where they're installed.** A pack was saved in the
+  account's folder but kept in one list shared by the whole server, so until Pages restarted it
+  showed in every account's palette, and after a restart (every update) it showed in none, even
+  the account that installed it. Each account now has its own sections, read from its own folder.
+
 ## 0.36.0 — 18 December 2026
 
 - **Fits the screen it's on**, as AstrologyStudio does: Pages scales itself to the window, a

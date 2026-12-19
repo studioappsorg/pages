@@ -403,3 +403,52 @@ def test_emails_go_through_the_hub(gateway: TestClient, monkeypatch: pytest.Monk
     monkeypatch.setattr(mail, "HUB_OPEN", hub_down)
     failed = gateway.post(f"{api}/test", headers=writer).json()
     assert failed["sent"] is False and "Couldn't reach StudioHub" in failed["error"]
+
+
+def _pack_zip(pack_id: str, type_id: str) -> bytes:
+    import io
+    import json as _json
+    import zipfile
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr(
+            "pack.json", _json.dumps({"format": "studiopack/1", "id": pack_id, "name": "Test pack", "version": "1.0.0"})
+        )
+        z.writestr("t/type.json", _json.dumps({"id": type_id, "version": "1.0.0", "name": "Test section", "category": "Headers",
+                                              "fields": [{"key": "heading", "type": "text", "label": "Heading"}],
+                                              "variations": ["standard"]}))  # fmt: skip
+        z.writestr("t/section.html", '<section class="t"><h2>{{heading}}</h2></section>')
+        z.writestr("t/variations/standard/variation.json", '{"name": "Standard"}')
+    return buf.getvalue()
+
+
+def test_packs_belong_to_their_account_and_survive_a_restart(
+    hub_settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A pack installed in one account is in that account's palette, not another's, and is still
+    there after Pages restarts (each account's packs are in its own folder)."""
+    monkeypatch.setattr(hub, "_get_json", lambda url, credential="": JWKS if url.endswith("jwks.json") else {})
+    monkeypatch.setattr(hub, "report_started", lambda settings: None)
+    acme = person() | {"X-CSRF-Token": "hubcsrf"}
+    bakery = person("bakery", "usr_hub2") | {"X-CSRF-Token": "hubcsrf"}
+
+    def palette(c: TestClient, who: dict[str, str]) -> set[str]:
+        site = c.get("/pages/api/v1/sites", headers=who).json()[0]["id"]
+        return {x["id"] for x in c.get(f"/pages/api/v1/sites/{site}/components", headers=who).json()}
+
+    hub._ready.clear()
+    with TestClient(create_app(hub_settings)) as c:
+        review = c.post("/pages/api/v1/packs/upload", headers=acme,
+                        files={"file": ("p.zip", _pack_zip("com.example.packs.t", "acme/test"), "application/zip")}).json()  # fmt: skip
+        assert c.post(f"/pages/api/v1/packs/pending/{review['token']}/install", headers=acme,
+                      json={"approve_scripts": False}).status_code == 200  # fmt: skip
+        assert "acme/test" in palette(c, acme)
+        assert "acme/test" not in palette(c, bakery)
+        assert [p["id"] for p in c.get("/pages/api/v1/packs", headers=bakery).json()] == []
+
+    hub._ready.clear()
+    with TestClient(create_app(hub_settings)) as c:  # Pages restarted
+        assert "acme/test" in palette(c, acme)
+        assert [p["id"] for p in c.get("/pages/api/v1/packs", headers=acme).json()] == ["com.example.packs.t"]
+        assert "acme/test" not in palette(c, bakery)
