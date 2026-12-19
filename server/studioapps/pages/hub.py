@@ -462,7 +462,9 @@ def studio_router(settings: Settings, keys: HubKeys, library: Any) -> APIRouter:
         elif not demo.is_empty(own):
             raise HTTPException(409, "This account already has a site")
         try:
-            return demo.load(own, library, body)
+            from .libraries import for_account
+
+            return demo.load(own, for_account(library, own), body)
         except (demo.DemoError, KeyError, TypeError, ValueError, sqlite3.IntegrityError) as exc:
             demo.clear(own)  # the account was empty (or cleared): leave it that way
             raise HTTPException(422, f"The sample data isn't valid: {exc}") from exc

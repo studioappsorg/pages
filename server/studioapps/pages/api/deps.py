@@ -15,5 +15,11 @@ def settings(request: Request) -> Settings:
 
 
 def library(request: Request) -> Library:
-    value: Library = request.app.state.library
-    return value
+    """The sections this request can use. Behind StudioHub each account has its own (its own packs)."""
+    core: Library = request.app.state.library
+    account: Settings | None = getattr(request.state, "settings", None)
+    if account is None or account is request.app.state.settings:
+        return core
+    from ..libraries import for_account
+
+    return for_account(core, account)
