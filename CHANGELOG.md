@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Sharp**, a new starter template: dark and confident, with a lime accent, a gradient hero,
+  big Titillium Web headings, outlined cards, a Campaign newsletter band and a three-column
+  footer. Home, Features, Pricing and Contact. Built by `scripts/sharp_site.py`.
+
 ## 0.36.0 — 18 December 2026
 
 - **Fits the screen it's on**, as AstrologyStudio does: Pages scales itself to the window, a
