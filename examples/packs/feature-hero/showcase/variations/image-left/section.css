@@ -1,0 +1,6 @@
+& .fh__light { right: auto; left: -15%; }
+& .fh__grid { -webkit-mask-image: radial-gradient(ellipse at 30% 45%, var(--ps-text) 15%, transparent 70%); mask-image: radial-gradient(ellipse at 30% 45%, var(--ps-text) 15%, transparent 70%); }
+@media (min-width: 64rem) {
+  & .fh__inner { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
+  & .fh__media { order: -1; width: 150%; margin-left: -50%; }
+}
