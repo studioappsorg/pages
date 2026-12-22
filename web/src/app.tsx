@@ -11,6 +11,10 @@ import { Editor } from './pages/Editor';
 import { MANAGER_SETTINGS, Settings } from './pages/Settings';
 import { Soon } from './pages/Soon';
 import { Messages } from './pages/Messages';
+import { MySettings } from './pages/MySettings';
+import { Owner } from './pages/Owner';
+import { useSession } from './session';
+import { HUB } from './studio';
 
 /**
  * Addresses from before 0.28, when each of these had its own place in the top bar. Old links
@@ -35,6 +39,7 @@ function movedTo(path: string): string | null {
 export function App() {
   const path = usePath();
   const { sites, role } = useCurrentSite();
+  const { user } = useSession();
   const allowed = can(role);
   const moved = movedTo(path);
   useEffect(() => {
@@ -46,6 +51,9 @@ export function App() {
     const home = role === 'author' ? '/posts' : '/pages';
     if (path === '/' || path === '') navigate(home, { replace: true });
     else if (path === '/settings') navigate('/settings/site', { replace: true });
+    else if (path === '/me') navigate('/me/sign-in', { replace: true });
+    else if (path === '/owner') navigate('/owner/people', { replace: true });
+    else if (path.startsWith('/owner/') && role && role !== 'owner') navigate(home, { replace: true });
     else if (path === '/design' && role) navigate(DESIGN_TABS.find((t) => allowed[t.needs])?.href ?? home, { replace: true });
     else if (role) {
       const opens = (href: string) => path === href || path.startsWith(`${href}/`);
@@ -59,6 +67,12 @@ export function App() {
   }, [path, role]);
   // A link in a side panel closes its drawer on the way (narrow screens).
   useEffect(() => openDrawer(null), [path]);
+
+  // The person's own settings and the install's (0.38): on its own, and whatever sites they have.
+  if (!HUB && path.startsWith('/me/')) return <Framed path={path}><MySettings address={path + location.search} /></Framed>;
+  if (!HUB && path.startsWith('/owner/') && user.role === 'owner') {
+    return <Framed path={path}><Owner address={path + location.search} /></Framed>;
+  }
 
   if (sites && sites.length === 0) {
     return (
@@ -98,7 +112,7 @@ export function App() {
   if (path === '/messages') screen = <Messages />;
   else if (path.startsWith('/design/')) screen = <Design address={address} />;
   else if (path.startsWith('/settings/')) screen = <Settings address={address} />;
-  else if (path === '/design' || path === '/settings') return null; // on its way to the first tab
+  else if (['/design', '/settings', '/me', '/owner'].includes(path)) return null; // on its way to the first tab
   else screen = <Soon title="Not found" text="There's no screen at this address." />;
   return <Framed path={path}>{screen}</Framed>;
 }

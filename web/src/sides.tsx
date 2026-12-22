@@ -115,6 +115,40 @@ interface Help { title?: string; steps?: string[]; good?: string[] }
 
 /** Most specific first. */
 const HELP: Array<[RegExp, Help]> = [
+  [/^\/me\/sign-in/, {
+    title: 'Signing in',
+    steps: [
+      'Press Set up beside Authenticator app, or Add a passkey.',
+      'Follow what your phone or computer asks.',
+      'Save the ten recovery codes somewhere safe.',
+    ],
+    good: ['A passkey signs you in with your fingerprint, face or screen lock, without a password.'],
+  }],
+  [/^\/me\/appearance/, {
+    title: 'How Pages looks to you',
+    steps: ['Choose light or dark, a background and a colour. Each shows straight away.', 'Press Use the standard look to go back.'],
+    good: ['Only you see it, on any computer you sign in on. Your websites have their own look, in Design.'],
+  }],
+  [/^\/owner\/people/, {
+    title: 'People',
+    steps: ['Press Add a person, and give their email and what they can do.', 'They get an email to choose their own password.', 'Click someone to change their sites or role, or to remove them.'],
+    good: ['Authors write posts. Editors change pages too. Managers run a site. Owners have everything.'],
+  }],
+  [/^\/owner\/activity/, { title: 'Activity', steps: ['The newest is at the top. Use the buttons underneath to go further back.'] }],
+  [/^\/owner\/business/, {
+    title: 'Your business',
+    steps: ['Upload your logo, one for light backgrounds and one for dark.', 'Fill in your name and colour, then press Save.'],
+    good: ['These are for the sign-in page and Pages\' emails. Each website\'s own look is in Design, then Brand.'],
+  }],
+  [/^\/owner\/email/, {
+    title: 'Sending email',
+    steps: ['Copy the server, username and password from your email provider.', 'Press Save, then Send a test.', 'On each site, say where its messages go: Settings, then Email.'],
+  }],
+  [/^\/owner\/designs/, {
+    title: 'Email designs',
+    steps: ['Click an email to change its words.', 'Look at it in light, dark and plain text.', 'Press Send me a test, then Save.'],
+    good: ['Reset to default brings the original wording back.'],
+  }],
   [/^\/pages/, {
     title: 'Changing a page',
     steps: [

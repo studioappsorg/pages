@@ -143,7 +143,9 @@ def test_email_settings_and_sending(client: TestClient, site_id: str, smtp: type
         time.sleep(0.05)
     sent = smtp.sent[1]
     assert sent["Subject"] == "[Lumen] Dials" and sent["Reply-To"] == "ana@example.com"
-    assert "Hello there" in sent.get_content() and "Name: Ana" in sent.get_content()
+    text, page = (sent.get_body((kind,)).get_content() for kind in ("plain", "html"))  # type: ignore[union-attr]
+    assert "Hello there" in text and "Name: Ana" in text and f"/messages?site={site_id}" in text
+    assert "Hello there" in page and "prefers-color-scheme: dark" in page and "Lumen" in page
     for _ in range(50):
         if client.get(f"/api/v1/sites/{site_id}/messages").json()["messages"][0]["emailed"]:
             break

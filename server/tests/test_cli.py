@@ -81,13 +81,13 @@ def test_sites_publish_and_reset_password(env: Settings, client: TestClient, sit
     assert cli.main(["publish", "nope"]) == 1
     assert cli.main(["publish", "--all"]) == 0
 
-    from conftest import OWNER
+    from conftest import OWNER, login
 
     assert cli.main(["reset-password", "--email", OWNER["email"]]) == 0
     line = next(x for x in capsys.readouterr().out.splitlines() if x.startswith("New password for"))
     password = line.rsplit(": ", 1)[1]
     assert client.get("/api/v1/auth/me").status_code == 401  # their sessions ended
-    r = client.post("/api/v1/auth/login", json={"email": OWNER["email"], "password": password})
+    r = login(client, OWNER["email"], password)
     assert r.status_code == 200
     assert cli.main(["reset-password", "--email", "nobody@example.com"]) == 1
 
@@ -95,7 +95,7 @@ def test_sites_publish_and_reset_password(env: Settings, client: TestClient, sit
 def test_template_install(env: Settings, capsys: Any) -> None:
     import zipfile
 
-    from conftest import OWNER  # noqa: F401  (the install is set up by the fixture)
+    from conftest import OWNER, login  # noqa: F401  (the install is set up by the fixture)
 
     folder = Path(__file__).resolve().parents[2] / "starter-templates" / "quiet"
     data = io.BytesIO()

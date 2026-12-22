@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.38.0 — 22 December 2026
+
+**Pages on its own now does what StudioHub does for it**, as Inbox does ([docs/standalone.md](docs/standalone.md)). Behind StudioHub nothing changes.
+
+- **A new sign-in page**, in your business's look: its logo at the top, a card in the middle, and Terms, Privacy policy and the version underneath. Two steps, as a measure against bots: the email, then the password. **Keep me signed in** lasts 30 days; without it, until the browser closes or 12 hours without use.
+- **Forgotten your password?** emails a link to choose a new one.
+- **Two-step sign-in and passkeys**, under your name in the top bar → Sign-in: an authenticator app, passkeys and recovery codes, and changing your password. A passkey can sign in by itself.
+- **Owner**, in the top bar for owners:
+  - **People:** add someone by email, with what they can do and on which site. They're invited to choose their own password (or you're given the link to pass on, if email isn't set up). Click someone to change their sites or role.
+  - **Activity:** people joining, sites published and changes made here.
+  - **Business:** your name, a logo for light backgrounds and one for dark, an accent colour, an email footer, and the Terms and Privacy policy links.
+  - **Email:** the mail server, set up once for Pages' own email and for every website's contact forms, with a test. A site then only says where its messages go; one with a mail server of its own keeps it.
+  - **Email designs:** change the words of every email, with a preview in light, dark and plain text, a test, and Reset to default.
+- **Emails in your look:** invitations, password resets and messages from your websites, in light and dark, with the logo inside the email so it always shows.
+- **Colours**, on a palette button in the top bar, and **Appearance** under your name: light, dark or matching your device, the backgrounds, an accent colour, text size and which side buttons sit. Kept for each person.
+- `pages reset-two-step EMAIL` on the server, for an owner who's lost their phone.
+- For anyone calling the API: signing in is now `POST /auth/login/start`, then `POST /auth/login` with its token.
+
 ## 0.37.0 — 20 December 2026
 
 - **Sharp**, a new starter template: dark and confident, with the wickedmail logo, a lime accent,

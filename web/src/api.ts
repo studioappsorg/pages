@@ -48,6 +48,21 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return (type.includes('json') ? await response.json() : await response.text()) as T;
 }
 
+/** One call to the API, for screens that keep their own types. */
+export const call = <T>(path: string, method = 'GET', body?: unknown) =>
+  request<T>(method, path, method === 'GET' ? undefined : (body ?? {}));
+
+export async function upload<T>(path: string, file: File): Promise<T> {
+  const form = new FormData();
+  form.append('file', file);
+  const response = await fetch(`${BASE}/api/v1${path}`, {
+    method: 'POST', body: form, headers: { 'X-CSRF-Token': csrf, Accept: 'application/json' }, credentials: 'same-origin',
+  });
+  const answer = (await response.json().catch(() => ({}))) as { detail?: string };
+  if (!response.ok) throw new ApiError(response.status, answer.detail ?? `${response.status} ${response.statusText}`);
+  return answer as T;
+}
+
 const get = <T>(path: string) => request<T>('GET', path);
 const send = <T>(method: string, path: string, body?: unknown) => request<T>(method, path, body ?? {});
 const enc = encodeURIComponent;
@@ -491,6 +506,8 @@ export interface MailSettings {
   from: string; to: string; configured: boolean; password?: string;
   /** Behind StudioHub: the hub sends the email, so only `to` is needed. */
   throughHub?: boolean;
+  /** The install has a mail server (Owner → Email), so a site needs only `to`. */
+  shared?: boolean;
 }
 
 export interface Redirect { from: string; to: string; kind: 'auto' | 'manual'; at: string; shadowed: boolean }
@@ -498,7 +515,7 @@ export interface Redirect { from: string; to: string; kind: 'auto' | 'manual'; a
 /** Someone who can sign in (0.20). Owners see everything here; a site's managers see names and emails. */
 export interface Person {
   id: string; email: string; name: string; role: 'owner' | 'user';
-  active?: boolean; fromHub?: boolean; sites?: { site: string; name: string; role: SiteRole }[];
+  active?: boolean; fromHub?: boolean; invited?: boolean; twoStep?: boolean; sites?: { site: string; name: string; role: SiteRole }[];
 }
 export interface Member { id: string; name: string; email: string; role: SiteRole }
 
@@ -586,7 +603,6 @@ export const api = {
   me: () => get<SessionInfo>('/auth/me'),
   setup: (email: string, name: string, password: string) =>
     send<SessionInfo>('POST', '/auth/setup', { email, name, password }),
-  login: (email: string, password: string) => send<SessionInfo>('POST', '/auth/login', { email, password }),
   logout: () => send<void>('POST', '/auth/logout'),
 
   sites: () => get<SiteSummary[]>('/sites'),
@@ -801,7 +817,6 @@ export const api = {
   removeRedirect: (site: string, from: string) => send<void>('DELETE', `/sites/${enc(site)}/redirects?from=${enc(from)}`),
 
   people: () => get<Person[]>('/people'),
-  addPerson: (body: { email: string; name: string; password: string; role: 'owner' | 'user' }) => send<Person>('POST', '/people', body),
   changePerson: (id: string, body: { name?: string; role?: 'owner' | 'user'; password?: string }) =>
     send<Person>('PATCH', `/people/${enc(id)}`, body),
   removePerson: (id: string) => send<void>('DELETE', `/people/${enc(id)}`),

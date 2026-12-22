@@ -452,3 +452,14 @@ def test_packs_belong_to_their_account_and_survive_a_restart(
         assert "acme/test" in palette(c, acme)
         assert [p["id"] for p in c.get("/pages/api/v1/packs", headers=acme).json()] == ["com.example.packs.t"]
         assert "acme/test" not in palette(c, bakery)
+
+
+def test_standalone_only_parts_answer_409(gateway: TestClient) -> None:
+    """What Pages does on its own (0.38) is the hub's here: signing in, the business, looks."""
+    who = person()
+    for path in ("auth/look", "me/security", "me/look", "install/business", "install/emails", "install/activity"):
+        assert gateway.get(f"/pages/api/v1/{path}", headers=who).status_code == 409, path
+    for path in ("auth/login/start", "auth/forgot", "auth/link/password"):
+        body = {"email": "x@example.com", "purpose": "invite", "token": "x" * 20, "password": "x" * 12}
+        assert gateway.post(f"/pages/api/v1/{path}", json=body, headers=who).status_code == 409, path
+    assert "look.js" not in gateway.get("/pages/", headers=who).text

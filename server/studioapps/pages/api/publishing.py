@@ -8,9 +8,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
-from .. import publish, sites, versions
+from .. import install, publish, sites, versions
 from ..access import SiteUser, site_access
 from ..config import Settings
+from ..db import transaction
 from ..render.components import Library
 from .deps import library, settings
 
@@ -45,12 +46,16 @@ class Choice(BaseModel):
 
 @router.post("/api/v1/sites/{site_id}/publish")
 def run_publish(site_id: str, cfg: Cfg, lib: Lib, user: SiteUser, body: Choice | None = None) -> dict[str, Any]:
-    sites.get_site(cfg, site_id)
+    site = sites.get_site(cfg, site_id)
     selection = versions.Selection(
         pages=frozenset(body.pages) if body and body.pages is not None else None,
         items=frozenset(body.items) if body and body.items is not None else None,
     )
-    return publish.publish(cfg, site_id, lib, user.name or user.email, selection)
+    report = publish.publish(cfg, site_id, lib, user.name or user.email, selection)
+    if not cfg.hub:
+        with sites.main_db(cfg) as conn, transaction(conn):
+            install.event(conn, "published", f"{user.name or user.email} published {site['name']}")
+    return report
 
 
 @router.get("/api/v1/sites/{site_id}/publish/history")

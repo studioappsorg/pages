@@ -22,8 +22,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from . import hooks, mail
-from .db import now
+from . import email_design, hooks, mail
+from .config import Settings
+from .db import connect, now
 from .ids import new_id
 
 COMPONENT = "core/contact-form"
@@ -91,7 +92,30 @@ def receive(conn: sqlite3.Connection, site_id: str, form: Mapping[str, str], cli
     return Outcome(page, sent.anchor, mid)
 
 
-def notify(conn: sqlite3.Connection, data_root: Path, message_id: str, site_name: str) -> None:
+def designed(
+    settings: Settings, site_id: str, site_name: str, page: str, fields: Mapping[str, str]
+) -> email_design.Rendered:
+    """A message as the owner's design for it (Owner → Email designs), in the business's look."""
+    labels = (("name", "Name"), ("email", "Email"), ("phone", "Phone"))
+    values = {
+        "site": site_name,
+        "page": page,
+        "from": fields.get("name") or fields.get("email") or "Someone",
+        "subject": fields.get("subject") or f"A message from {fields.get('name') or fields.get('email')}",
+        "details": "\n".join(f"{label}: {fields[key]}" for key, label in labels if fields.get(key)),
+        "message": fields.get("message", "").replace("\r\n", "\n"),
+        "link": f"{settings.base_url}/messages?site={site_id}",
+    }
+    conn = connect(settings.main_database)
+    try:
+        return email_design.render(conn, settings, "message", values, carry_logo=True, called=site_name)
+    finally:
+        conn.close()
+
+
+def notify(
+    conn: sqlite3.Connection, data_root: Path, message_id: str, site_name: str, site_id: str, settings: Settings
+) -> None:
     """Email a kept message, if a mail server is set up, and note how it went."""
     row = conn.execute("SELECT * FROM messages WHERE id = ?", (message_id,)).fetchone()
     if row is None or not mail.read(conn)["configured"]:
@@ -102,10 +126,14 @@ def notify(conn: sqlite3.Connection, data_root: Path, message_id: str, site_name
     body = "\n".join(
         [f"A message from {site_name} ({row['page_path']}):", "", *lines, "", fields.get("message", ""), ""]
     )
-    subject = fields.get("subject") or f"A message from {fields.get('name') or fields.get('email')}"
+    subject = f"[{site_name}] " + (
+        fields.get("subject") or f"A message from {fields.get('name') or fields.get('email')}"
+    )
     try:
-        mail.send(conn, data_root, subject=f"[{site_name}] {subject}", body=body, reply_to=fields.get("email", ""),
-                  name=site_name)  # fmt: skip
+        # Behind StudioHub the hub puts it in its own layout.
+        rendered = None if settings.hub else designed(settings, site_id, site_name, row["page_path"], fields)
+        mail.send(conn, data_root, subject=rendered.subject if rendered else subject, body=body,
+                  reply_to=fields.get("email", ""), name=site_name, rendered=rendered)  # fmt: skip
         outcome = "sent"
     except mail.MailError as exc:
         outcome = str(exc)[:300]
@@ -148,10 +176,10 @@ MESSAGE_EXAMPLE: dict[str, Any] = {
 }  # fmt: skip
 
 
-def handle(database: Path, data_root: Path, site_id: str, form: Mapping[str, str], client: str) -> Outcome | None:
+def handle(
+    database: Path, data_root: Path, site_id: str, form: Mapping[str, str], client: str, settings: Settings
+) -> Outcome | None:
     """A posted form, start to finish: keep the message, then email it in the background."""
-    from .db import connect
-
     conn = connect(database)
     try:
         outcome = receive(conn, site_id, form, client)
@@ -163,11 +191,10 @@ def handle(database: Path, data_root: Path, site_id: str, form: Mapping[str, str
         def later() -> None:
             c = connect(database)
             try:
-                notify(c, data_root, str(outcome.stored), name)
+                notify(c, data_root, str(outcome.stored), name, site_id, settings)
                 row = c.execute("SELECT fields, page_path FROM messages WHERE id = ?", (outcome.stored,)).fetchone()
                 if row is not None:
                     fields = json.loads(row["fields"])
-                    site_id = Path(database).parent.name
                     data = message_data(str(outcome.stored), row["page_path"], fields)
                     link = f"/messages?site={site_id}"
                     hooks.fire(c, "message", {"message": {"id": outcome.stored, "page": row["page_path"],

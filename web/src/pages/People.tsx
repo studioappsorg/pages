@@ -7,6 +7,7 @@
 import { Modal, Pages } from '@studioapps/ui';
 import { useEffect, useState } from 'preact/hooks';
 import { api, type Member, type Person, type SiteRole } from '../api';
+import { navigate } from '../router';
 import { useSession } from '../session';
 import { HUB } from '../studio';
 import { describe, Notice } from '../ui';
@@ -56,7 +57,7 @@ export function PeopleTab({ siteId }: { siteId: string }) {
         <p class="muted small">Who works on this site. Owners can do everything, on every site; everyone else sees only the sites they've been given.</p>
         <div class="page-header__actions">
           {manage && <button type="button" class="btn btn--primary" onClick={() => setOpen('add')}>Give this site to someone</button>}
-          {owner && <button type="button" class="btn" onClick={() => setOpen('everyone')}>Everyone who can sign in</button>}
+          {owner && <button type="button" class="btn" onClick={() => (HUB ? setOpen('everyone') : navigate('/owner/people'))}>Everyone who can sign in</button>}
         </div>
       </div>
       {members && (
@@ -94,7 +95,7 @@ export function PeopleTab({ siteId }: { siteId: string }) {
                intro="They'll see this site when they sign in, and can do what their role allows.">
           <div class="ui-modal__body part-modal">
         {manage && everyone && candidates.length === 0 && (
-          <p class="muted small people-none">Everyone who can sign in already works on this site.{user.role === 'owner' && !HUB ? ' Add them under Everyone who can sign in first.' : ''}</p>
+          <p class="muted small people-none">Everyone who can sign in already works on this site.{user.role === 'owner' && !HUB ? ' Add someone new under Owner, then People.' : ''}</p>
         )}
         {manage && candidates.length > 0 && (
           <form class="people-add" onSubmit={(e) => {
@@ -129,7 +130,7 @@ export function PeopleTab({ siteId }: { siteId: string }) {
       {open === 'everyone' && everyone && (
         <Modal title="Everyone who can sign in" onClose={() => setOpen(null)}>
           <div class="ui-modal__body part-modal">
-            <Everyone people={everyone} onChanged={setEveryone} meId={user.id} />
+            <Everyone people={everyone} />
           </div>
         </Modal>
       )}
@@ -137,68 +138,26 @@ export function PeopleTab({ siteId }: { siteId: string }) {
   );
 }
 
-/** Owners: everyone who can sign in to this install, and adding someone (not behind StudioHub). */
-function Everyone({ people, onChanged, meId }: { people: Person[]; onChanged: (p: Person[]) => void; meId: string }) {
-  const [form, setForm] = useState({ name: '', email: '', password: '', role: 'user' as 'owner' | 'user' });
-  const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState<string | null>(null);
-  const act = async (what: () => Promise<unknown>, done: string) => {
-    setError(null); setSaved(null);
-    try { await what(); setSaved(done); onChanged(await api.people()); } catch (e) { setError(describe(e)); }
-  };
+/** Behind StudioHub: everyone it lets in (on its own, that's Owner → People). */
+function Everyone({ people }: { people: Person[] }) {
   return (
     <div class="card">
-      <h2>Everyone who can sign in</h2>
-      {HUB
-        ? <p class="muted small">People come from StudioHub: add them there, then give them sites here.</p>
-        : <p class="muted small">Add people here, then give them sites on each site's People tab. They sign in with the email and password you set, and can change the password later.</p>}
-      {error && <Notice tone="error">{error}</Notice>}
-      {saved && <Notice tone="success">{saved}</Notice>}
+      <p class="muted small">People come from StudioHub: add them there, then give them sites here.</p>
       <Pages items={people} row={45} head={40}>
         {(shown) => (
-      <table class="people-table">
-        <thead><tr><th scope="col">Person</th><th scope="col">Sites</th><th scope="col">Owner</th><th /></tr></thead>
-        <tbody>
-          {shown.map((p) => (
-            <tr key={p.id} class={p.active === false ? 'is-off' : ''}>
-              <td>{p.name || p.email}{p.name && <small class="muted"> · {p.email}</small>}{p.active === false && <small class="muted"> · access removed</small>}</td>
-              <td class="small">{p.role === 'owner' ? 'All' : (p.sites ?? []).map((s) => `${s.name} (${s.role})`).join(', ') || <span class="muted">None yet</span>}</td>
-              <td>
-                <input type="checkbox" aria-label={`${p.name || p.email} is an owner`} checked={p.role === 'owner'} disabled={HUB || p.id === meId}
-                       onChange={(e) => void act(() => api.changePerson(p.id, { role: e.currentTarget.checked ? 'owner' : 'user' }),
-                         e.currentTarget.checked ? `${p.name || p.email} is now an owner.` : `${p.name || p.email} is no longer an owner.`)} />
-              </td>
-              <td>{!HUB && p.id !== meId && (
-                <button type="button" class="link-btn small" onClick={() => {
-                  if (confirm(`Remove ${p.name || p.email}? They won't be able to sign in.`)) {
-                    void act(() => api.removePerson(p.id), `${p.name || p.email} was removed.`);
-                  }
-                }}>Remove</button>
-              )}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+          <table class="people-table">
+            <thead><tr><th scope="col">Person</th><th scope="col">Sites</th></tr></thead>
+            <tbody>
+              {shown.map((p) => (
+                <tr key={p.id} class={p.active === false ? 'is-off' : ''}>
+                  <td>{p.name || p.email}{p.name && <small class="muted"> · {p.email}</small>}{p.active === false && <small class="muted"> · access removed</small>}</td>
+                  <td class="small">{p.role === 'owner' ? 'All (owner)' : (p.sites ?? []).map((s) => `${s.name} (${s.role})`).join(', ') || <span class="muted">None yet</span>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         )}
       </Pages>
-      {!HUB && (
-        <form class="people-new" onSubmit={(e) => {
-          e.preventDefault();
-          void act(async () => {
-            await api.addPerson(form);
-            setForm({ name: '', email: '', password: '', role: 'user' });
-          }, `${form.name || form.email} can now sign in.`);
-        }}>
-          <h3>Add someone</h3>
-          <label class="field"><span>Name</span><input value={form.name} maxLength={120} onInput={(e) => setForm({ ...form, name: e.currentTarget.value })} /></label>
-          <label class="field"><span>Email</span><input type="email" required value={form.email} autocomplete="off" onInput={(e) => setForm({ ...form, email: e.currentTarget.value })} /></label>
-          <label class="field"><span>Password</span><input type="password" required minLength={10} value={form.password} autocomplete="new-password" onInput={(e) => setForm({ ...form, password: e.currentTarget.value })} />
-            <small class="muted">At least 10 characters. Give it to them yourself.</small></label>
-          <label class="check"><input type="checkbox" checked={form.role === 'owner'} onChange={(e) => setForm({ ...form, role: e.currentTarget.checked ? 'owner' : 'user' })} />
-            <span>An owner <small class="muted">Everything, on every site, and the install's people, templates and packs.</small></span></label>
-          <p><button type="submit" class="btn btn--primary">Add</button></p>
-        </form>
-      )}
     </div>
   );
 }

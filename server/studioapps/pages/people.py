@@ -7,6 +7,7 @@ what each role can do.
 
 from __future__ import annotations
 
+import secrets
 import sqlite3
 from typing import Any
 
@@ -14,13 +15,15 @@ from .access import ROLES
 from .auth import Role, check_email, check_new_password, create_user, hash_password
 from .db import now, transaction
 from .editing import Conflict
+from .signin import UNUSABLE_PASSWORD
 from .sites import NotFound
 
 
 def listing(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     """Everyone who can sign in (or could: `active` false when the hub took their access away)."""
     rows = conn.execute(
-        "SELECT id, email, name, role, active, hub_user_id FROM users ORDER BY role = 'user', name COLLATE NOCASE, email"
+        "SELECT id, email, name, role, active, hub_user_id, password_hash,"
+        " EXISTS (SELECT 1 FROM mfa_factors WHERE user_id = users.id) AS two_step FROM users ORDER BY role = 'user', name COLLATE NOCASE, email"
     ).fetchall()
     sites = conn.execute(
         "SELECT site_members.user_id, site_members.site_id, site_members.role, sites.name FROM site_members"
@@ -31,22 +34,40 @@ def listing(conn: sqlite3.Connection) -> list[dict[str, Any]]:
         given.setdefault(s["user_id"], []).append({"site": s["site_id"], "name": s["name"], "role": s["role"]})
     return [
         {"id": r["id"], "email": r["email"], "name": r["name"], "role": r["role"], "active": bool(r["active"]),
-         "fromHub": r["hub_user_id"] is not None, "sites": given.get(r["id"], [])}
+         "fromHub": r["hub_user_id"] is not None, "invited": r["password_hash"] == UNUSABLE_PASSWORD,
+         "twoStep": bool(r["two_step"]), "sites": given.get(r["id"], [])}
         for r in rows
     ]  # fmt: skip
 
 
-def add(conn: sqlite3.Connection, email: str, name: str, password: str, role: Role) -> dict[str, Any]:
+def add(conn: sqlite3.Connection, email: str, name: str, password: str | None, role: Role) -> dict[str, Any]:
+    """Someone new. Without a password they're invited: they choose their own from a link by email."""
     email = check_email(email)
-    check_new_password(password)
+    if password is not None:
+        check_new_password(password)
     if conn.execute("SELECT 1 FROM users WHERE email = ?", (email,)).fetchone():
         raise Conflict(f"{email} can already sign in.")
-    user_id = create_user(conn, email, name, password, role)
-    return next(p for p in listing(conn) if p["id"] == user_id)
+    user_id = create_user(conn, email, name, password or secrets.token_urlsafe(32), role)
+    if password is None:
+        conn.execute("UPDATE users SET password_hash = ? WHERE id = ?", (UNUSABLE_PASSWORD, user_id))
+    return one(conn, user_id)
 
 
-def _owners(conn: sqlite3.Connection) -> int:
-    return int(conn.execute("SELECT COUNT(*) FROM users WHERE role = 'owner' AND active = 1").fetchone()[0])
+def one(conn: sqlite3.Connection, user_id: str) -> dict[str, Any]:
+    for person in listing(conn):
+        if person["id"] == user_id:
+            return person
+    raise NotFound(user_id)
+
+
+def _other_owners(conn: sqlite3.Connection, user_id: str) -> int:
+    """Owners besides this person who can sign in (someone still invited can't yet)."""
+    return int(
+        conn.execute(
+            "SELECT COUNT(*) FROM users WHERE role = 'owner' AND active = 1 AND id != ? AND password_hash != ?",
+            (user_id, UNUSABLE_PASSWORD),
+        ).fetchone()[0]
+    )
 
 
 def change(conn: sqlite3.Connection, user_id: str, changes: dict[str, Any], *, me: str) -> dict[str, Any]:
@@ -57,7 +78,7 @@ def change(conn: sqlite3.Connection, user_id: str, changes: dict[str, Any], *, m
         if "name" in changes:
             conn.execute("UPDATE users SET name = ? WHERE id = ?", (str(changes["name"]).strip()[:120], user_id))
         if "role" in changes and changes["role"] != row["role"]:
-            if row["role"] == "owner" and _owners(conn) <= 1:
+            if row["role"] == "owner" and not _other_owners(conn, user_id):
                 raise Conflict("There must always be an owner. Make someone else an owner first.")
             conn.execute("UPDATE users SET role = ? WHERE id = ?", (changes["role"], user_id))
             if changes["role"] == "owner":  # owners have every site already
@@ -78,7 +99,7 @@ def remove(conn: sqlite3.Connection, user_id: str, *, me: str) -> None:
         raise NotFound(user_id)
     if user_id == me:
         raise Conflict("You can't remove yourself. Ask another owner.")
-    if row["role"] == "owner" and _owners(conn) <= 1:
+    if row["role"] == "owner" and not _other_owners(conn, user_id):
         raise Conflict("There must always be an owner.")
     with transaction(conn):
         conn.execute("DELETE FROM users WHERE id = ?", (user_id,))

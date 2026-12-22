@@ -5,13 +5,29 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from httpx import Response
 
+from studioapps.pages.api import auth as auth_api
 from studioapps.pages.app import create_app
 from studioapps.pages.config import Settings
 
 STARTERS = Path(__file__).parent / "fixtures" / "starters"
 
 OWNER = {"email": "owner@example.com", "name": "Olive Owner", "password": "correct horse battery"}
+
+
+@pytest.fixture(autouse=True)
+def _quick_steps(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The sign-in page's second step isn't taken sooner than a person could type; tests are quicker."""
+    monkeypatch.setattr(auth_api, "STEP_MIN_SECONDS", 0.0)
+
+
+def login(client: TestClient, email: str, password: str, *, remember: bool = True) -> Response:
+    """Sign in as the page does: the email, then the password with the first step's token."""
+    started = client.post("/api/v1/auth/login/start", json={"email": email})
+    assert started.status_code == 200, started.text
+    body = {"email": email, "password": password, "token": started.json()["token"], "remember": remember}
+    return client.post("/api/v1/auth/login", json=body)
 
 
 @pytest.fixture
@@ -67,7 +83,7 @@ def sign_in_as(
     conn.commit()
     conn.close()
     client.cookies.clear()
-    r = client.post("/api/v1/auth/login", json={"email": email, "password": "a long password!"})
+    r = login(client, email, "a long password!")
     assert r.status_code == 200, r.text
     client.headers["X-CSRF-Token"] = r.json()["csrf"]
     return user_id

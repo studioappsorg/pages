@@ -117,7 +117,7 @@ async def form_post(site_id: str, request: Request, cfg: Cfg) -> Response:
     raw = await request.form()
     form = {k: v for k, v in raw.items() if isinstance(v, str)}
     client = request.client.host if request.client else ""
-    outcome = await anyio.to_thread.run_sync(lambda: forms.handle(database, cfg.data_dir, site_id, form, client))
+    outcome = await anyio.to_thread.run_sync(lambda: forms.handle(database, cfg.data_dir, site_id, form, client, cfg))
     if outcome is None:
         raise HTTPException(404)
     return RedirectResponse(

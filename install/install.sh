@@ -389,6 +389,7 @@ Usage: pages COMMAND
   sites                      The sites, their ids and domains.
   publish SITE|--all         Publish a site (or every site) again.
   reset-password EMAIL       Set a new password for someone who's locked out.
+  reset-two-step EMAIL       Turn off two-step sign-in for someone who's lost their phone.
   template-install ZIP       Install a template from a zip on this server.
   apply-domains              Hand the sites' domains to the shared Caddy (done automatically).
   version
@@ -485,6 +486,7 @@ case ${1:-help} in
     app publish "$@"
     ;;
   reset-password) app reset-password --email "${2:?Usage: pages reset-password EMAIL}" ;;
+  reset-two-step) app reset-two-step --email "${2:?Usage: pages reset-two-step EMAIL}" ;;
   template-install)
     zip=${2:?Usage: pages template-install FILE.zip}
     mkdir -p data/incoming
