@@ -175,7 +175,7 @@ async def api_call(folder: str, site_id: str, scope: Any, receive: Any, private_
     return Response(data, status_code=status, media_type=ctype, headers=headers)
 
 
-async def form_post(folder: str, site_id: str, scope: Any, receive: Any) -> Response:
+async def form_post(folder: str, site_id: str, scope: Any, receive: Any, settings: Settings) -> Response:
     """`/_ps/form`: a message from a Contact form section (see forms.py). The visitor is sent back to
     the page, at the section's thanks."""
     from .forms import handle
@@ -188,7 +188,9 @@ async def form_post(folder: str, site_id: str, scope: Any, receive: Any) -> Resp
     client = request.client.host if request.client else ""
     database = Path(folder) / "sites" / site_id / "site.db"
     try:
-        outcome = await anyio.to_thread.run_sync(lambda: handle(database, Path(folder), site_id, form, client))
+        outcome = await anyio.to_thread.run_sync(
+            lambda: handle(database, Path(folder), site_id, form, client, settings)
+        )
     except sqlite3.Error:
         outcome = None
     if outcome is None:
@@ -313,7 +315,7 @@ class PublishedSites:
         if scope["type"] == "http":
             found = self.lookup(_host(scope))
             if found is not None and (scope.get("path") or "").rstrip("/") == "/_ps/form":
-                response = await form_post(found[0], found[1], scope, receive)
+                response = await form_post(found[0], found[1], scope, receive, self.settings)
                 await response(scope, receive, send)
                 return
             if found is not None and (scope.get("path") or "").rstrip("/") in _VISITOR_PATHS:

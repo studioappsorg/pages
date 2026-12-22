@@ -15,7 +15,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from .config import Settings
 
 router = APIRouter(include_in_schema=False)
-_RESERVED = ("api/", "site/", "dl/", "published/", "_studio/")
+_RESERVED = ("api/", "site/", "dl/", "published/", "_studio/", "p/logo/")
 
 _NOT_BUILT = """<!doctype html><meta charset="utf-8"><title>StudioApps Pages</title>
 <p style="font:16px system-ui;margin:3em">The Pages API is running, but the web app hasn't been built.
@@ -38,7 +38,12 @@ def web_app(path: str, request: Request) -> Response:
         return HTMLResponse(
             behind_hub(index.read_text(encoding="utf-8"), settings), headers={"Cache-Control": "no-cache"}
         )
-    return FileResponse(index, headers={"Cache-Control": "no-cache"})
+    # On its own: each person's look, before anything is drawn (web/src/look.js). Behind StudioHub
+    # the hub's bar brings its own copy of the same script.
+    page = index.read_text(encoding="utf-8")
+    return HTMLResponse(
+        page.replace("</head>", '  <script src="/look.js"></script>\n</head>', 1), headers={"Cache-Control": "no-cache"}
+    )
 
 
 def behind_hub(page: str, settings: Settings) -> str:

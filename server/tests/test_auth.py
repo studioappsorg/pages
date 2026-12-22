@@ -1,4 +1,4 @@
-from conftest import OWNER
+from conftest import OWNER, login
 from fastapi.testclient import TestClient
 
 
@@ -25,9 +25,9 @@ def test_everything_needs_signing_in(anon: TestClient) -> None:
 def test_login_logout_and_session_cookie(anon: TestClient) -> None:
     anon.post("/api/v1/auth/setup", json=OWNER)
     anon.cookies.clear()
-    bad = anon.post("/api/v1/auth/login", json={"email": OWNER["email"], "password": "wrong password!"})
+    bad = login(anon, OWNER["email"], "wrong password!")
     assert bad.status_code == 401
-    r = anon.post("/api/v1/auth/login", json={"email": OWNER["email"].upper(), "password": OWNER["password"]})
+    r = login(anon, OWNER["email"].upper(), OWNER["password"])
     assert r.status_code == 200
     cookie = r.headers["set-cookie"]
     assert "HttpOnly" in cookie and "SameSite=lax" in cookie
@@ -49,8 +49,8 @@ def test_changes_need_the_csrf_token(client: TestClient, site_id: str) -> None:
 def test_login_is_throttled(anon: TestClient) -> None:
     anon.post("/api/v1/auth/setup", json=OWNER)
     for _ in range(10):
-        anon.post("/api/v1/auth/login", json={"email": OWNER["email"], "password": "wrong password!"})
-    r = anon.post("/api/v1/auth/login", json={"email": OWNER["email"], "password": OWNER["password"]})
+        login(anon, OWNER["email"], "wrong password!")
+    r = login(anon, OWNER["email"], OWNER["password"])
     assert r.status_code == 429
 
 

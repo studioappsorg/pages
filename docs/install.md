@@ -12,6 +12,7 @@ Use a fresh Ubuntu or Debian server with 1 GB of memory or more and a public IPv
    ```
 
 3. Open the address it prints. The first person to open it becomes the owner.
+4. In **Owner**, set up [email, your business's look and your people](standalone.md).
 
 The installer:
 
@@ -72,6 +73,7 @@ The site is served by Pages itself, from the files **Publish** wrote. Caddy adds
 | `pages sites` | Sites, ids and domains |
 | `pages publish [SITE]` | Publishes one site, or all of them |
 | `pages reset-password EMAIL` | A new password for someone who's locked out |
+| `pages reset-two-step EMAIL` | Turns off two-step sign-in for someone who's lost their phone and recovery codes |
 | `pages template-install FILE.zip` | Installs a template, with the same checks as uploading one |
 | `pages apply-domains` | Hands the domains to the shared Caddy. This happens automatically |
 | `restart`, `stop`, `start`, `version` | |

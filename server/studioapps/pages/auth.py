@@ -2,7 +2,8 @@
 
 - Passwords are hashed with scrypt (standard library), each with its own salt.
 - A session is a random token in an HttpOnly cookie. The database keeps only its SHA-256, so a
-  copy of the database can't be used to sign in. Sessions last 30 days from the last use.
+  copy of the database can't be used to sign in. Sessions last 30 days from the last use with "Keep
+  me signed in"; without it, until the browser closes or 12 hours without use (0.38).
 - Every request that changes something must send the session's CSRF token in `X-CSRF-Token`.
   The web app reads it from `GET /auth/me`.
 - The first person to set up an install becomes its owner; after that, setup is closed.
@@ -30,6 +31,7 @@ from .ids import new_id
 
 COOKIE = "ps_session"
 SESSION_DAYS = 30
+BRIEF_HOURS = 12
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 MIN_PASSWORD = 10
 Role = Literal["owner", "user"]
@@ -106,8 +108,8 @@ def _stamp(moment: datetime) -> str:
     return moment.isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
-def _expiry() -> str:
-    return _stamp(datetime.now(UTC) + timedelta(days=SESSION_DAYS))
+def _lifetime(remember: bool) -> timedelta:
+    return timedelta(days=SESSION_DAYS) if remember else timedelta(hours=BRIEF_HOURS)
 
 
 def user_count(conn: sqlite3.Connection) -> int:
@@ -123,14 +125,15 @@ def create_user(conn: sqlite3.Connection, email: str, name: str, password: str, 
     return user_id
 
 
-def start_session(conn: sqlite3.Connection, user_id: str) -> tuple[str, str]:
+def start_session(conn: sqlite3.Connection, user_id: str, *, remember: bool = True) -> tuple[str, str]:
     """A new session: returns (token for the cookie, CSRF token)."""
     token, csrf = secrets.token_urlsafe(32), secrets.token_urlsafe(24)
     with transaction(conn):
         conn.execute("DELETE FROM sessions WHERE expires_at < ?", (now(),))
         conn.execute(
-            "INSERT INTO sessions (token_hash, user_id, csrf, created_at, expires_at) VALUES (?, ?, ?, ?, ?)",
-            (_hash_token(token), user_id, csrf, now(), _expiry()),
+            "INSERT INTO sessions (token_hash, user_id, csrf, created_at, expires_at, remember)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
+            (_hash_token(token), user_id, csrf, now(), _stamp(datetime.now(UTC) + _lifetime(remember)), int(remember)),
         )
     return token, csrf
 
@@ -140,18 +143,32 @@ def end_session(conn: sqlite3.Connection, token: str) -> None:
         conn.execute("DELETE FROM sessions WHERE token_hash = ?", (_hash_token(token),))
 
 
+def end_other_sessions(conn: sqlite3.Connection, user_id: str, keep: str | None) -> None:
+    """Sign someone out everywhere but the session with this token (None: everywhere)."""
+    conn.execute(
+        "DELETE FROM sessions WHERE user_id = ? AND token_hash != ?", (user_id, _hash_token(keep) if keep else "")
+    )
+
+
 def session_user(conn: sqlite3.Connection, token: str) -> User | None:
     row = conn.execute(
-        "SELECT u.id, u.email, u.name, u.role, s.csrf, s.expires_at FROM sessions s"
+        "SELECT u.id, u.email, u.name, u.role, s.csrf, s.expires_at, s.remember FROM sessions s"
         " JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND u.active = 1",
         (_hash_token(token),),
     ).fetchone()
     if row is None or row["expires_at"] < now():
         return None
-    # Sliding expiry, refreshed at most once a day so reads don't write on every request.
-    if row["expires_at"] < _stamp(datetime.now(UTC) + timedelta(days=SESSION_DAYS - 1)):
+    # Sliding expiry, refreshed at most once a day (or half-hour) so reads don't write on every request.
+    lifetime = _lifetime(bool(row["remember"]))
+    moment = datetime.now(UTC)
+    if row["expires_at"] < _stamp(
+        moment + lifetime - (timedelta(days=1) if row["remember"] else timedelta(minutes=30))
+    ):
         with transaction(conn):
-            conn.execute("UPDATE sessions SET expires_at = ? WHERE token_hash = ?", (_expiry(), _hash_token(token)))
+            conn.execute(
+                "UPDATE sessions SET expires_at = ? WHERE token_hash = ?",
+                (_stamp(moment + lifetime), _hash_token(token)),
+            )
     return User(row["id"], row["email"], row["name"], row["role"], row["csrf"])
 
 

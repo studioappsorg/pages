@@ -1,6 +1,6 @@
 [project]
 name = "studioapps-pages"
-version = "0.37.0"
+version = "0.38.0"
 description = "Simple, elegant websites from templates and sections"
 readme = "README.md"
 license = "MIT"
@@ -22,6 +22,9 @@ dependencies = [
   "tinycss2>=1.3",
   "fonttools[woff]>=4.50",
   "maxminddb>=2.6",  # reading DB-IP's location database (geo.py)
+  # What every Studio app shares: two-step sign-in and passkeys (signin.py). From the tag's
+  # archive, so no git is needed.
+  "studioapps-common[auth] @ https://github.com/studioappsorg/studioapps-common/archive/refs/tags/v0.9.0.tar.gz#subdirectory=python",
 ]
 
 [project.optional-dependencies]

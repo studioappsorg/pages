@@ -7,6 +7,7 @@
     pages sites                          the sites, their ids and domains
     pages publish SITE|--all             publish a site, or every site
     pages reset-password --email EMAIL   a new password for someone locked out
+    pages reset-two-step --email EMAIL   turn off two-step sign-in for someone who's lost their phone
     pages template install ZIP           install a template from a zip
 
 Behind StudioHub, `sites`, `publish`, `reset-password` and `template install` take
@@ -155,6 +156,25 @@ def _reset_password(args: argparse.Namespace) -> int:
     return 0
 
 
+def _reset_two_step(args: argparse.Namespace) -> int:
+    from .db import transaction
+    from .signin import clear
+    from .sites import main_db
+
+    settings = Settings.from_env()
+    if settings.hub:
+        raise SystemExit("Behind StudioHub, two-step sign-in is looked after in StudioHub.")
+    migrate(settings)
+    with main_db(settings) as conn, transaction(conn):
+        row = conn.execute("SELECT id FROM users WHERE email = ?", (args.email,)).fetchone()
+        if row is None:
+            print(f"No one signs in as {args.email}.", file=sys.stderr)
+            return 1
+        gone = clear(conn, row["id"])
+    print(f"Two-step sign-in is off for {args.email}." if gone else f"It wasn't on for {args.email}.")
+    return 0
+
+
 def _template_install(args: argparse.Namespace) -> int:
     from .render.components import core_library
     from .templates import install_zip
@@ -208,6 +228,10 @@ def main(argv: list[str] | None = None) -> int:
     reset = with_account(commands.add_parser("reset-password", help="a new password for someone locked out"))
     reset.add_argument("--email", required=True)
     reset.set_defaults(func=_reset_password)
+
+    two_step = commands.add_parser("reset-two-step", help="turn off two-step sign-in for someone locked out")
+    two_step.add_argument("--email", required=True)
+    two_step.set_defaults(func=_reset_two_step)
 
     template = commands.add_parser("template", help="templates")
     template_commands = template.add_subparsers(dest="template_command", required=True)

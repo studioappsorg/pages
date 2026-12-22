@@ -9,6 +9,8 @@ import { api, type Change, type PublishResult } from './api';
 import { OPEN_PUBLISH } from './sides';
 import { Link, usePath } from './router';
 import { can, useCurrentSite } from './site';
+import { MoonIcon, SunIcon } from './icons';
+import { Colours, PaletteIcon } from './pages/Colours';
 import { useSession } from './session';
 import { useTheme } from './theme';
 import { HUB } from './studio';
@@ -42,7 +44,22 @@ export function Brand() {
 
 export function AppBar() {
   const path = usePath();
-  const [theme, setTheme] = useTheme();
+  const [, setTheme] = useTheme();
+  const [colours, setColours] = useState(false);
+  // What's showing now: Colours and Appearance (look.js) can change it too, so follow the page itself.
+  const [, redraw] = useState(0);
+  useEffect(() => {
+    const changed = () => redraw((n) => n + 1);
+    window.addEventListener('studiolook', changed);
+    return () => window.removeEventListener('studiolook', changed);
+  }, []);
+  const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+  const switchTheme = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    setTheme(next);
+    redraw((n) => n + 1);
+  };
   const { user, signOut } = useSession();
   const current = (href: string, also: string[] = []) => [href, ...also].some((h) => path === h || path.startsWith(`${h}/`));
   // Messages from contact forms: how many are new, checked when the screen changes and every few minutes.
@@ -68,20 +85,35 @@ export function AppBar() {
             {item.href === '/messages' && unread > 0 && <span class="app-bar__count" aria-label={`${unread} new`}>{unread}</span>}
           </Link>
         ))}
+        {/* For the whole install; behind StudioHub it's the hub's. */}
+        {!HUB && user.role === 'owner' && (
+          <Link href="/owner/people" class={`app-bar__link${current('/owner') ? ' is-active' : ''}`}
+                aria-current={current('/owner') ? 'page' : undefined}>Owner</Link>
+        )}
       </nav>
       <div class="app-bar__user">
         <PanelButtons />
         {allowed.edit && <PublishButton />}
         <button type="button" class="app-bar__link app-bar__button"
-                onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+                onClick={switchTheme}
                 aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
                 title={theme === 'dark' ? 'Light mode' : 'Dark mode'}>
-          {theme === 'dark' ? '☀' : '☾'}
+          {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
         </button>
+        {!HUB && (
+          <button type="button" class="app-bar__link app-bar__button" onClick={() => setColours(true)}
+                  aria-label="Colours" title="Colours: background and accent"><PaletteIcon /></button>
+        )}
         {/* Behind StudioHub, the hub's bar above has the person's menu and signing out. */}
-        {!HUB && <span class="app-bar__account" title={user.email}>{user.name || user.email}</span>}
+        {!HUB && (
+          <Link href="/me/sign-in" class={`app-bar__link app-bar__account${current('/me') ? ' is-active' : ''}`}
+                aria-label={`My settings (${user.name || user.email})`} aria-current={current('/me') ? 'page' : undefined}>
+            {user.name || user.email}
+          </Link>
+        )}
         {!HUB && <button type="button" class="app-bar__link app-bar__button" onClick={() => void signOut()}>Log out</button>}
       </div>
+      {colours && <Colours onClose={() => setColours(false)} />}
     </header>
   );
 }

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import secrets
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -22,12 +23,15 @@ from .api import (
     history,
     hooks,
     integrations,
+    looks,
     media,
     messages,
+    owner,
     packs,
     people,
     publishing,
     redirects,
+    signin,
     sites,
     system,
     templates,
@@ -98,12 +102,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.library.packs = load_packs(settings, app.state.library)
     own_sections.reload(settings, app.state.library)
     app.state.login_throttle = LoginThrottle()
+    app.state.login_key = secrets.token_bytes(32)  # signs the sign-in page's first step
     errors.install(app)
 
     v1 = APIRouter(prefix="/api/v1")
     for module in (
         system,
         auth_api,
+        signin,
+        looks,
+        owner,
         sites,
         settings_api,
         media,
@@ -128,6 +136,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(devsite.public_router)
     app.include_router(devsite.router)
     app.include_router(publishing.router)
+    app.include_router(owner.logos)
     if not settings.hub:
 
         @app.get("/_studio/health", include_in_schema=False)

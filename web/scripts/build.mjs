@@ -41,6 +41,8 @@ const options = {
 
 const STATIC = [
   ['index.html', 'dist/index.html'],
+  // Each person's look, for Pages on its own: a copy of StudioHub's /_hub/look.js.
+  ['src/look.js', 'dist/look.js'],
   ['node_modules/grapesjs/dist/css/grapes.min.css', 'dist/grapes.css'],
 ];
 // The shared look (@studioapps/ui) first, then Pages' own styles on top of it.

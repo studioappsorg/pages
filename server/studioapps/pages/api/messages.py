@@ -73,9 +73,15 @@ def test_mail(site_id: str, cfg: Cfg, _: SiteUser) -> dict[str, Any]:
     """Send a test email to the site's address."""
     with sites.site_db(cfg, site_id) as conn:
         name = str(conn.execute("SELECT name FROM site").fetchone()["name"])
+        subject, text = (
+            "A test from Pages",
+            f"This is a test. Messages from {name}'s contact forms will arrive like this.",
+        )
+        fields = {"name": "Pages", "subject": subject, "message": text}
         try:
-            mail.send(conn, cfg.data_dir, subject=f"[{name}] A test from Pages",
-                      body=f"This is a test. Messages from {name}'s contact forms will arrive like this.", name=name)  # fmt: skip
+            rendered = None if cfg.hub else forms.designed(cfg, site_id, name, "/", fields)
+            mail.send(conn, cfg.data_dir, subject=rendered.subject if rendered else f"[{name}] {subject}", body=text,
+                      name=name, rendered=rendered)  # fmt: skip
         except mail.MailError as exc:
             return {"sent": False, "error": str(exc)}
         return {"sent": True, "to": mail.read(conn)["to"]}

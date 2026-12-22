@@ -6,8 +6,10 @@
 import { createContext, type ComponentChildren } from 'preact';
 import { useContext, useEffect, useState } from 'preact/hooks';
 import { api, setCsrf, signedOut, type SessionInfo, type User } from './api';
-import { Login } from './pages/Login';
+import { startLook } from './look';
+import { linkPage, LinkPage, SignIn } from './pages/SignIn';
 import { Setup } from './pages/Setup';
+import { appPath, HUB } from './studio';
 
 interface SessionValue {
   user: User;
@@ -22,7 +24,7 @@ export function useSession(): SessionValue {
   return value;
 }
 
-type State = { kind: 'loading' } | { kind: 'setup' } | { kind: 'login' } | { kind: 'in'; user: User };
+type State = { kind: 'loading' } | { kind: 'setup' } | { kind: 'login' } | { kind: 'link'; purpose: 'invite' | 'reset' } | { kind: 'in'; user: User };
 
 export function SessionGate({ children }: { children: ComponentChildren }) {
   const [state, setState] = useState<State>({ kind: 'loading' });
@@ -30,9 +32,13 @@ export function SessionGate({ children }: { children: ComponentChildren }) {
   const signedIn = (info: SessionInfo) => {
     setCsrf(info.csrf);
     setState({ kind: 'in', user: info.user });
+    if (!HUB) startLook(); // each person's own colours, kept for them on the server
   };
 
   useEffect(() => {
+    // A link by email (an invitation, a forgotten password) is for whoever has it, signed in or not.
+    const purpose = HUB ? null : linkPage(appPath(location.pathname));
+    if (purpose) return setState({ kind: 'link', purpose });
     api.me().then(signedIn, async () => {
       try {
         const status = await api.authStatus();
@@ -48,7 +54,8 @@ export function SessionGate({ children }: { children: ComponentChildren }) {
 
   if (state.kind === 'loading') return null;
   if (state.kind === 'setup') return <Setup onDone={signedIn} />;
-  if (state.kind === 'login') return <Login onDone={signedIn} />;
+  if (state.kind === 'link') return <LinkPage purpose={state.purpose} onDone={signedIn} />;
+  if (state.kind === 'login') return <SignIn onDone={signedIn} />;
   const signOut = async () => {
     try {
       await api.logout();

@@ -549,7 +549,7 @@ All under `/api/v1`, JSON, cookie session plus CSRF for the SPA, and bearer toke
 
 | Area | Endpoints |
 |---|---|
-| Auth | `POST /auth/login` · `POST /auth/logout` · `GET /auth/me` · `POST /auth/password-reset` |
+| Auth | `POST /auth/login/start` · `POST /auth/login` · `POST /auth/login/code` · `POST /auth/login/passkey` · `POST /auth/logout` · `GET /auth/me` · `POST /auth/forgot` · `POST /auth/link` · `/me/security` · `/me/look` · `/install/…` (owners; see [standalone.md](standalone.md)) |
 | Sites | `GET /sites` · `POST /sites` **O** (blank or from template) · `GET/PATCH /sites/{site}` · `DELETE /sites/{site}` **O** |
 | Theme & globals | `GET/PUT /sites/{site}/theme` **O** · `GET/PUT /sites/{site}/globals` · `GET/PUT /sites/{site}/globals/schema` **O** (custom globals) |
 | Pages | `GET/POST /sites/{site}/pages` · `GET/PATCH/DELETE /sites/{site}/pages/{page}` · `POST …/pages/{page}/duplicate` · `PUT …/pages/order` |

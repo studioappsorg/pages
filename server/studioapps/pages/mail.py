@@ -1,9 +1,9 @@
-"""Sending email (0.19): the site's own mail server settings (Settings → Email), used to tell you
-about messages from Contact form sections.
+"""Sending email (0.19): telling you about messages from a site's Contact form sections.
 
-Any SMTP server works: your host's, or a service such as Amazon SES, Postmark or Mailgun. The
-password is stored encrypted, like connection keys. Without settings, messages are still kept: they
-wait in Messages.
+It goes through the install's mail server (Owner → Email, 0.38), set up once for every site and for
+Pages' own email; or through a site's own (its Settings → Email), when it has one. Any SMTP server
+works: your host's, or a service such as Amazon SES, Postmark or Mailgun. Passwords are stored
+encrypted, like connection keys. Without either, messages are still kept: they wait in Messages.
 
 Behind StudioHub every email goes through the hub instead (StudioHub design §5.3): only "Send
 messages to" is needed, and send() hands the message to `POST /_hub/api/apps/pages/accounts/{a}/mail`,
@@ -19,12 +19,16 @@ import smtplib
 import sqlite3
 import ssl
 from email.message import EmailMessage
-from email.utils import formataddr, make_msgid
+from email.utils import formataddr, formatdate, make_msgid
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
+from . import install
 from .connections import _decrypt, _encrypt
 from .db import now, transaction
+
+if TYPE_CHECKING:
+    from .email_design import Rendered
 
 SECURITY = ("starttls", "ssl", "none")
 _HOST = re.compile(r"^[A-Za-z0-9.-]{1,253}$")
@@ -47,15 +51,27 @@ def through_hub() -> bool:
     return hooks.HUB is not None
 
 
+def _data_root(conn: sqlite3.Connection) -> Path:
+    from . import hooks
+
+    return hooks._data_root(conn)
+
+
+def _shared(conn: sqlite3.Connection) -> install.Sending:
+    """The install's mail server (Owner → Email), for a site without its own."""
+    return install.Sending() if through_hub() else install.sending_for_sites(_data_root(conn))
+
+
 def read(conn: sqlite3.Connection) -> dict[str, Any]:
     """The settings as the editor shows them (whether a password is kept, never the password)."""
     mail = _raw(conn).get("mail") or {}
-    hub = through_hub()
-    ready = bool(mail.get("to")) if hub else bool(mail.get("host") and mail.get("to"))
+    hub, shared = through_hub(), _shared(conn).configured
+    ready = bool(mail.get("to") and (hub or shared or mail.get("host")))
     return {
         "host": mail.get("host", ""), "port": mail.get("port", 587), "security": mail.get("security", "starttls"),
         "username": mail.get("username", ""), "hasPassword": bool(mail.get("password")),
         "from": mail.get("from", ""), "to": mail.get("to", ""), "configured": ready, "throughHub": hub,
+        "shared": shared,
     }  # fmt: skip
 
 
@@ -94,51 +110,74 @@ def save(conn: sqlite3.Connection, data_root: Path, value: Any) -> dict[str, Any
         kept = _encrypt(data_root, password) if password else (current.get("password", "") if host else "")
         raw["mail"] = {"host": host, "port": port, "security": security,
                        "username": str(value.get("username") or "").strip()[:200], "password": kept,
-                       "from": sender, "to": to} if host else {}  # fmt: skip
+                       "from": sender, "to": to} if host else ({"to": to} if to and _shared(conn).configured else {})  # fmt: skip
         conn.execute("UPDATE site SET settings = ?, updated_at = ?", (json.dumps(raw), now()))
     return read(conn)
 
 
 def send(
-    conn: sqlite3.Connection, data_root: Path, *, subject: str, body: str, reply_to: str = "", name: str = ""
-) -> None:
-    """Send an email to the site's address. Raises MailError with a reason a person can act on."""
+    conn: sqlite3.Connection, data_root: Path, *, subject: str, body: str, reply_to: str = "", name: str = "",
+    rendered: Rendered | None = None,
+) -> None:  # fmt: skip
+    """Send an email to the site's address, in the business's look when it's been `rendered`. Raises
+    MailError with a reason a person can act on."""
     mail = _raw(conn).get("mail") or {}
     if through_hub():
         if not mail.get("to"):
             raise MailError("Say where messages go (Settings → Email).")
         _to_hub(conn, to=mail["to"], subject=subject[:200], body=body, reply_to=reply_to, name=name[:80])
         return
-    if not mail.get("host") or not mail.get("to"):
+    own = install.Sending.model_construct(
+        host=mail.get("host", ""), port=int(mail.get("port") or 587), security=mail.get("security", "starttls"),
+        username=mail.get("username", ""), password=mail.get("password", ""), sender=mail.get("from", ""),
+    )  # fmt: skip
+    server = own if own.host else _shared(conn)
+    if not server.host or not mail.get("to"):
         raise MailError("No mail server is set up (Settings → Email).")
+    message = new_message(to=mail["to"], sender=server.sender, name=name or "Website", subject=subject,
+                          reply_to=reply_to)  # fmt: skip
+    if rendered is None:
+        message.set_content(body)
+    else:
+        from .email_design import fill
+
+        fill(message, rendered)
+    transmit(server, data_root, message)
+
+
+def new_message(*, to: str, sender: str, name: str, subject: str, reply_to: str = "") -> EmailMessage:
     message = EmailMessage()
-    message["Subject"] = subject[:200]
-    message["From"] = formataddr((name[:80] or "Website", mail["from"]))
-    message["To"] = mail["to"]
+    message["Subject"] = " ".join(subject.split())[:200]
+    message["From"] = formataddr((" ".join(name.split())[:80], sender))
+    message["To"] = to
+    message["Date"] = formatdate(localtime=False)
     message["Message-ID"] = make_msgid()
     if reply_to and EMAIL.match(reply_to):
         message["Reply-To"] = reply_to
-    message.set_content(body)
+    return message
+
+
+def transmit(to: install.Sending, data_root: Path, message: EmailMessage) -> None:
+    """Hand a message to a mail server. Raises MailError with a reason a person can act on."""
     try:
-        password = _decrypt(data_root, mail.get("password", ""))
+        password = _decrypt(data_root, to.password)
     except Exception as exc:
-        raise MailError("The mail password can't be read; enter it again in Settings → Email.") from exc
-    host, port, security = mail["host"], int(mail.get("port") or 587), mail.get("security", "starttls")
+        raise MailError("The mail password can't be read; enter it again in the email settings.") from exc
     try:
-        if security == "ssl":
-            server: smtplib.SMTP = smtplib.SMTP_SSL(host, port, timeout=20, context=ssl.create_default_context())
+        if to.security == "ssl":
+            server: smtplib.SMTP = smtplib.SMTP_SSL(to.host, to.port, timeout=20, context=ssl.create_default_context())
         else:
-            server = smtplib.SMTP(host, port, timeout=20)
+            server = smtplib.SMTP(to.host, to.port, timeout=20)
         with server:
-            if security == "starttls":
+            if to.security == "starttls":
                 server.starttls(context=ssl.create_default_context())
-            if mail.get("username"):
-                server.login(mail["username"], password)
+            if to.username:
+                server.login(to.username, password)
             server.send_message(message)
     except smtplib.SMTPAuthenticationError as exc:
         raise MailError("The mail server didn't accept the username and password.") from exc
     except (smtplib.SMTPException, OSError) as exc:
-        raise MailError(f"Couldn't send through {host}:{port} ({exc.__class__.__name__}: {exc}).") from exc
+        raise MailError(f"Couldn't send through {to.host}:{to.port} ({exc.__class__.__name__}: {exc}).") from exc
 
 
 HUB_OPEN: Any = None
