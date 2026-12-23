@@ -78,7 +78,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - run: shellcheck install/install.sh
+      - run: shellcheck install/install.sh install/dns-test.sh
+      - run: bash install/dns-test.sh
       - run: bash install/install.sh --dry-run --yes --domain pages.example.com --dir "$RUNNER_TEMP/ps"
       - run: shellcheck -s bash "$RUNNER_TEMP/ps/pages"
 

@@ -195,19 +195,46 @@ public_ip() {
     || true
 }
 
+# The IPv4 addresses a name points to, or nothing. getent fails for a name that doesn't exist, which
+# is an answer here, not a fault: without `|| true` it would stop the installer.
+resolved_ips() {
+  { getent ahostsv4 "$1" 2>/dev/null || true; } | awk '{print $1}' | sort -u | tr '\n' ' '
+}
+
 check_dns() {
   step "Checking $DOMAIN points to this server"
   if [ "$SKIP_DNS" -eq 1 ] || [ "$DRY_RUN" -eq 1 ]; then say "${dim}(skipped)${reset}"; return; fi
   [ -n "$SERVER_IP" ] || { warn "Couldn't find this server's public IP address; skipping the check."; return; }
-  local found
+  local found answer
   while :; do
-    found=$(getent ahostsv4 "$DOMAIN" 2>/dev/null | awk '{print $1}' | sort -u | tr '\n' ' ')
-    if printf ' %s ' "$found" | grep -q " $SERVER_IP "; then ok "$DOMAIN → $SERVER_IP"; return; fi
-    warn "$DOMAIN points to: ${found:-nothing yet}. It needs to point to this server: $SERVER_IP"
-    say "Add (or fix) an A record for $DOMAIN with the value ${bold}$SERVER_IP${reset} at your domain's DNS provider."
-    if [ "$YES" -eq 1 ] || ! has_tty; then die "The address doesn't point here yet. Run the installer again once it does."; fi
-    ask "Press Enter to check again (or Ctrl+C to stop)" "" >/dev/null
+    # A server remembers for a while that a name didn't exist; ask afresh each time.
+    resolvectl flush-caches >/dev/null 2>&1 || true
+    found=$(resolved_ips "$DOMAIN")
+    if [[ " $found " == *" $SERVER_IP "* ]]; then ok "$DOMAIN → $SERVER_IP"; return; fi
+    if [ -z "$found" ]; then
+      warn "$DOMAIN doesn't exist yet: it has no DNS record."
+      say "At your domain's DNS provider, add this record:"
+    else
+      warn "$DOMAIN points somewhere else: ${found% }"
+      say "At your domain's DNS provider, change its record to this:"
+    fi
+    say ""
+    say "  Type:  ${bold}A${reset}"
+    say "  Name:  ${bold}$DOMAIN${reset}"
+    say "  Value: ${bold}$SERVER_IP${reset}  (this server)"
+    say ""
+    say "New records usually work within a few minutes, sometimes longer."
+    if [ "$YES" -eq 1 ] || ! has_tty; then stop_for_dns; fi
+    answer=$(ask "Press Enter to check again, or type q to stop")
+    case $answer in [qQ]*) stop_for_dns ;; esac
   done
+}
+
+# Not a fault, so no "Error": there's something to do first.
+stop_for_dns() {
+  say ""
+  say "Stopped: Pages isn't installed yet. Once $DOMAIN points to this server, run the installer again."
+  exit 1
 }
 
 # ---------------------------------------------------------------------------
