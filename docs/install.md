@@ -17,7 +17,7 @@ Use a fresh Ubuntu or Debian server with 1 GB of memory or more and a public IPv
 The installer:
 
 - Installs Docker if it isn't there.
-- Checks the address points at the server.
+- Checks the address points at the server. If it doesn't exist yet or points elsewhere, it says so, shows the record to add, and lets you check again or stop.
 - Sets up the server's **shared Caddy**: the `studioapps` command from [studio-edge](https://github.com/studioappsorg/studio-edge), pinned to the version this installer was tested with. Every Studio app on the server shares it. It holds ports 80 and 443 and gets every HTTPS certificate.
 - Runs Pages behind it, in `/opt/studioapps/pages`:
 

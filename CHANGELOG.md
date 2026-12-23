@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.38.1 — 23 December 2026
+
+- **The installer says when its address isn't ready.** If the address had no DNS record, the installer
+  stopped with "stopped unexpectedly (line 204)". It now says the address doesn't exist yet, or where it
+  points instead, shows the record to add, and lets you press Enter to check again or q to stop.
+
 ## 0.38.0 — 22 December 2026
 
 **Pages on its own now does what StudioHub does for it**, as Inbox does ([docs/standalone.md](docs/standalone.md)). Behind StudioHub nothing changes.
