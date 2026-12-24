@@ -115,7 +115,7 @@ interface Help { title?: string; steps?: string[]; good?: string[] }
 
 /** Most specific first. */
 const HELP: Array<[RegExp, Help]> = [
-  [/^\/me\/sign-in/, {
+  [/^\/me\/account/, {
     title: 'Signing in',
     steps: [
       'Press Set up beside Authenticator app, or Add a passkey.',
@@ -123,11 +123,6 @@ const HELP: Array<[RegExp, Help]> = [
       'Save the ten recovery codes somewhere safe.',
     ],
     good: ['A passkey signs you in with your fingerprint, face or screen lock, without a password.'],
-  }],
-  [/^\/me\/appearance/, {
-    title: 'How Pages looks to you',
-    steps: ['Choose light or dark, a background and a colour. Each shows straight away.', 'Press Use the standard look to go back.'],
-    good: ['Only you see it, on any computer you sign in on. Your websites have their own look, in Design.'],
   }],
   [/^\/owner\/people/, {
     title: 'People',

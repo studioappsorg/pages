@@ -1,33 +1,39 @@
 /**
- * The app bar across the top of every screen: the logo, the main sections and the light/dark
- * switch. Everything is one click away.
+ * The app bar across the top of every screen (0.39): Pages and Posts, the everyday work, then one
+ * Manage button for the rest. On the right: Publish, light or dark and, on Pages' own install, the
+ * palette (Appearance) and the menu under your name (Account, Sign out), as in Inbox.
  */
 
-import { PanelButtons } from '@studioapps/ui';
+import { Menu, MenuAction, MenuLink, PanelButtons } from '@studioapps/ui';
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api, type Change, type PublishResult } from './api';
 import { OPEN_PUBLISH } from './sides';
 import { Link, usePath } from './router';
 import { can, useCurrentSite } from './site';
-import { MoonIcon, SunIcon } from './icons';
-import { Colours, PaletteIcon } from './pages/Colours';
+import { DesignIcon, MessagesIcon, MoonIcon, OwnerIcon, PaletteIcon, SettingsIcon, SunIcon } from './icons';
+import { Appearance } from './pages/Appearance';
 import { useSession } from './session';
 import { useTheme } from './theme';
 import { HUB } from './studio';
 
+interface Section { href: string; label: string; needs: 'write' | 'edit' | 'manage'; also?: string[]; icon?: () => ComponentChildren }
+
 /**
- * The main sections, and the least a person's role on the site needs for each (0.20). Five, so
- * the app is simple at first glance (0.28): Design holds templates, brand, sections and media;
- * Settings holds visits and everything a site sets up once. `also`: addresses inside a section.
+ * The main sections, and the least a person's role on the site needs for each (0.20). Design holds
+ * templates, brand, sections and media; Settings holds visits and everything a site sets up once.
+ * `also`: addresses inside a section. `icon`: it's in the Manage menu (0.39), not the bar itself.
  */
-export const NAV: { href: string; label: string; needs: 'write' | 'edit' | 'manage'; also?: string[] }[] = [
+export const NAV: Section[] = [
   { href: '/pages', label: 'Pages', needs: 'edit' },
   { href: '/posts', label: 'Posts', needs: 'write' },
-  { href: '/messages', label: 'Messages', needs: 'edit' },
+  { href: '/messages', label: 'Messages', needs: 'edit', icon: MessagesIcon },
   // Authors (write) reach Design for Media only; its other tabs need more.
-  { href: '/design', label: 'Design', needs: 'write', also: ['/builder'] },
-  { href: '/settings', label: 'Settings', needs: 'edit' },
+  { href: '/design', label: 'Design', needs: 'write', also: ['/builder'], icon: DesignIcon },
+  { href: '/settings', label: 'Settings', needs: 'edit', icon: SettingsIcon },
 ];
+/** For the whole install, for owners; behind StudioHub it's the hub's. */
+const OWNER: Section = { href: '/owner', label: 'Owner', needs: 'write', icon: OwnerIcon };
 
 /** The logo on its own (sign-in screens). */
 export function BrandMark() {
@@ -42,11 +48,37 @@ export function Brand() {
   );
 }
 
+/** "Olive Owner" → "OO"; an address → its first letter. */
+function initials(name: string): string {
+  const words = name.split('@')[0]!.trim().split(/\s+/).filter(Boolean);
+  return ((words[0]?.[0] ?? '?') + (words.length > 1 ? words[words.length - 1]![0] : '')).toUpperCase();
+}
+
+const PHONE = window.matchMedia('(max-width: 760px)'); // as in styles.css
+function usePhone(): boolean {
+  const [phone, setPhone] = useState(PHONE.matches);
+  useEffect(() => {
+    const changed = () => setPhone(PHONE.matches);
+    PHONE.addEventListener('change', changed);
+    return () => PHONE.removeEventListener('change', changed);
+  }, []);
+  return phone;
+}
+
+function NavLink({ item, active, count = 0 }: { item: Section; active: boolean; count?: number }) {
+  return (
+    <Link href={item.href} class={`app-bar__link${active ? ' is-active' : ''}`} aria-current={active ? 'page' : undefined}>
+      {item.label}{count > 0 && <span class="app-bar__count" aria-label={`${count} new`}>{count}</span>}
+    </Link>
+  );
+}
+
 export function AppBar() {
+  const phone = usePhone();
   const path = usePath();
   const [, setTheme] = useTheme();
-  const [colours, setColours] = useState(false);
-  // What's showing now: Colours and Appearance (look.js) can change it too, so follow the page itself.
+  const [appearance, setAppearance] = useState(false);
+  // What's showing now: Appearance (look.js) can change it too, so follow the page itself.
   const [, redraw] = useState(0);
   useEffect(() => {
     const changed = () => redraw((n) => n + 1);
@@ -61,6 +93,7 @@ export function AppBar() {
     redraw((n) => n + 1);
   };
   const { user, signOut } = useSession();
+  const name = user.name || user.email;
   const current = (href: string, also: string[] = []) => [href, ...also].some((h) => path === h || path.startsWith(`${h}/`));
   // Messages from contact forms: how many are new, checked when the screen changes and every few minutes.
   const { siteId, role } = useCurrentSite();
@@ -74,46 +107,63 @@ export function AppBar() {
     window.addEventListener('ps-messages', check);
     return () => { window.clearInterval(timer); window.removeEventListener('ps-messages', check); };
   }, [siteId, path, allowed.edit]);
+  const isIn = (item: Section) => current(item.href, item.also);
+  const count = (item: Section) => (item.href === '/messages' ? unread : 0);
+  const manage = [...NAV.filter((item) => item.icon && allowed[item.needs]), ...(!HUB && user.role === 'owner' ? [OWNER] : [])];
+  const here = manage.find(isIn);
   return (
     <header class="app-bar">
       <Brand />
       <nav aria-label="Main" class="app-bar__nav">
-        {NAV.filter((item) => allowed[item.needs]).map((item) => (
-          <Link key={item.href} href={item.href} class={`app-bar__link${current(item.href, item.also) ? ' is-active' : ''}`}
-                aria-current={current(item.href, item.also) ? 'page' : undefined}>
-            {item.label}
-            {item.href === '/messages' && unread > 0 && <span class="app-bar__count" aria-label={`${unread} new`}>{unread}</span>}
-          </Link>
-        ))}
-        {/* For the whole install; behind StudioHub it's the hub's. */}
-        {!HUB && user.role === 'owner' && (
-          <Link href="/owner/people" class={`app-bar__link${current('/owner') ? ' is-active' : ''}`}
-                aria-current={current('/owner') ? 'page' : undefined}>Owner</Link>
+        {NAV.filter((item) => !item.icon && allowed[item.needs]).map((item) => <NavLink key={item.href} item={item} active={isIn(item)} />)}
+        {/* One thing to manage (an author's Media, say) needs no menu. */}
+        {manage.length === 1 && <NavLink item={manage[0]!} active={isIn(manage[0]!)} count={count(manage[0]!)} />}
+        {manage.length > 1 && (
+          // It reads as the section you're in, so you can always see where you are.
+          <Menu path={path} active={Boolean(here)} label={<>
+            {here ? here.label : 'Manage'}
+            {unread > 0 && manage.some((m) => m.href === '/messages') && <span class="app-bar__count" aria-label={`${unread} new messages`}>{unread}</span>}
+          </>}>
+            {manage.map((item) => (
+              <Link key={item.href} href={item.href} role="menuitem" aria-current={isIn(item) ? 'page' : undefined}
+                    class={`app-menu__item manage__item${isIn(item) ? ' is-active' : ''}${item === OWNER && manage.length > 1 ? ' manage__item--apart' : ''}`}>
+                {item.icon?.()}<span class="app-menu__label">{item.label}</span>
+                {count(item) > 0 && <span class="app-bar__count">{count(item)} new</span>}
+              </Link>
+            ))}
+          </Menu>
         )}
       </nav>
       <div class="app-bar__user">
         <PanelButtons />
         {allowed.edit && <PublishButton />}
-        <button type="button" class="app-bar__link app-bar__button"
-                onClick={switchTheme}
-                aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-                title={theme === 'dark' ? 'Light mode' : 'Dark mode'}>
-          {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
-        </button>
-        {!HUB && (
-          <button type="button" class="app-bar__link app-bar__button" onClick={() => setColours(true)}
-                  aria-label="Colours" title="Colours: background and accent"><PaletteIcon /></button>
+        {/* On a phone with the menu under your name, it's in there. */}
+        {(HUB || !phone) && (
+          <button type="button" class="app-bar__link app-bar__button"
+                  onClick={switchTheme}
+                  aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                  title={theme === 'dark' ? 'Light mode' : 'Dark mode'}>
+            {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+          </button>
         )}
-        {/* Behind StudioHub, the hub's bar above has the person's menu and signing out. */}
-        {!HUB && (
-          <Link href="/me/sign-in" class={`app-bar__link app-bar__account${current('/me') ? ' is-active' : ''}`}
-                aria-label={`My settings (${user.name || user.email})`} aria-current={current('/me') ? 'page' : undefined}>
-            {user.name || user.email}
-          </Link>
+        {!HUB && !phone && (
+          <button type="button" class="app-bar__link app-bar__button" onClick={() => setAppearance(true)}
+                  aria-label="Appearance" title="Appearance: colours, text size and buttons"><PaletteIcon /></button>
         )}
-        {!HUB && <button type="button" class="app-bar__link app-bar__button" onClick={() => void signOut()}>Log out</button>}
+        {/* As in Inbox. Behind StudioHub, it's in the hub's bar above. */}
+        {!HUB && (
+          <Menu label={phone ? <><span class="sr-only">Menu: {name}</span><span class="avatar" aria-hidden="true">{initials(name)}</span></> : name}
+                align="right" path={path} active={current('/me')}
+                buttonClass={phone ? 'app-bar__who' : ''}>
+            {phone && <p class="app-bar__name"><strong>{name}</strong>{user.name && <span>{user.email}</span>}</p>}
+            <MenuLink href="/me/account" label="Account" />
+            {phone && <MenuAction label={theme === 'dark' ? 'Light mode' : 'Dark mode'} onClick={switchTheme} />}
+            {phone && <MenuAction label="Appearance" onClick={() => setAppearance(true)} />}
+            <MenuAction label="Sign out" onClick={() => void signOut()} />
+          </Menu>
+        )}
       </div>
-      {colours && <Colours onClose={() => setColours(false)} />}
+      {appearance && <Appearance onClose={() => setAppearance(false)} />}
     </header>
   );
 }

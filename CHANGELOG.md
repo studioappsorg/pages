@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.39.0 — 24 December 2026
+
+- **A shorter top bar.** Pages and Posts, then one **Manage** button for the rest: Messages, Design, Settings and, for owners on Pages' own install, Owner. The button shows how many messages are new, and reads as the section you're in. It's the same behind StudioHub, without Owner. The page editor and its panels are as they were.
+- **The right-hand side is as in Inbox**, on its own install: light or dark, the palette, and your name with Account and Sign out under it.
+- **Appearance in one box.** The palette button now opens everything: light or dark, the backgrounds, accent colour, text size and buttons. The Appearance tab is gone, and My settings is now Account.
+- **On a phone**, your name is your initials, with light or dark and Appearance in its menu, and the bar no longer runs off the side.
+
 ## 0.38.1 — 23 December 2026
 
 - **The installer says when its address isn't ready.** If the address had no DNS record, the installer

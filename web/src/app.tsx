@@ -11,7 +11,7 @@ import { Editor } from './pages/Editor';
 import { MANAGER_SETTINGS, Settings } from './pages/Settings';
 import { Soon } from './pages/Soon';
 import { Messages } from './pages/Messages';
-import { MySettings } from './pages/MySettings';
+import { Account } from './pages/Account';
 import { Owner } from './pages/Owner';
 import { useSession } from './session';
 import { HUB } from './studio';
@@ -26,6 +26,8 @@ const MOVED: Array<[string, string]> = [
   ['/library', '/design/sections'],
   ['/media', '/design/media'],
   ['/visits', '/settings/visits'],
+  ['/me/sign-in', '/me/account'],
+  ['/me/appearance', '/me/account'],
 ];
 
 function movedTo(path: string): string | null {
@@ -51,7 +53,7 @@ export function App() {
     const home = role === 'author' ? '/posts' : '/pages';
     if (path === '/' || path === '') navigate(home, { replace: true });
     else if (path === '/settings') navigate('/settings/site', { replace: true });
-    else if (path === '/me') navigate('/me/sign-in', { replace: true });
+    else if (path === '/me') navigate('/me/account', { replace: true });
     else if (path === '/owner') navigate('/owner/people', { replace: true });
     else if (path.startsWith('/owner/') && role && role !== 'owner') navigate(home, { replace: true });
     else if (path === '/design' && role) navigate(DESIGN_TABS.find((t) => allowed[t.needs])?.href ?? home, { replace: true });
@@ -69,7 +71,7 @@ export function App() {
   useEffect(() => openDrawer(null), [path]);
 
   // The person's own settings and the install's (0.38): on its own, and whatever sites they have.
-  if (!HUB && path.startsWith('/me/')) return <Framed path={path}><MySettings address={path + location.search} /></Framed>;
+  if (!HUB && path.startsWith('/me/')) return <Framed path={path}><Account /></Framed>;
   if (!HUB && path.startsWith('/owner/') && user.role === 'owner') {
     return <Framed path={path}><Owner address={path + location.search} /></Framed>;
   }

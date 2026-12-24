@@ -119,7 +119,7 @@ function AddPerson({ onClose }: { onClose: (sent?: Invite) => void }) {
           )}
           {how === 'password' && (
             <Field label="Starting password" type="password" value={password} onValue={setPassword} autoComplete="new-password" required
-                   hint="At least 10 characters. They can change it in My settings, by pressing their name." />
+                   hint="At least 10 characters. They can change it: under their name, then Account." />
           )}
           {error && <Notice tone="error">{error}</Notice>}
         </div>
@@ -177,7 +177,7 @@ function PersonBox({ person, me, onChanged, onClose, onLink }: {
               <Button busy={busy} onClick={() => void run(async () => { await call(`/people/${person.id}/clear-two-step`, 'POST'); onChanged(); })}>Turn it off</Button>
             </div>
           )}
-          {me && <p class="muted small">Your password and two-step sign-in are in <Link href="/me/sign-in">My settings</Link>.</p>}
+          {me && <p class="muted small">Your password and two-step sign-in are in <Link href="/me/account">Account</Link>.</p>}
           {error && <Notice tone="error">{error}</Notice>}
         </div>
         <div class="ui-modal__foot">
