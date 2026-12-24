@@ -804,6 +804,9 @@ export const api = {
   recentVisits: (site: string, before?: number) =>
     get<{ visits: DetailedVisit[]; more: boolean }>(`/sites/${enc(site)}/visits/recent${before ? `?before=${before}` : ''}`),
   forgetVisitor: (site: string, visitor: string) => send<void>('DELETE', `/sites/${enc(site)}/visitors/${enc(visitor)}`),
+  /** Whether to show the advanced tools here (0.40, advanced.ts), and choosing to. */
+  tools: (site: string) => get<{ advanced: boolean }>(`/sites/${enc(site)}/tools`),
+  setTools: (advanced: boolean) => send<{ advanced: boolean }>('PUT', '/me/tools', { advanced }),
   unreadMessages: (site: string) => get<{ unread: number }>(`/sites/${enc(site)}/messages/unread`),
   markMessage: (site: string, id: string, read: boolean) =>
     send<{ read: boolean; unread: number }>('PATCH', `/sites/${enc(site)}/messages/${enc(id)}`, { read }),

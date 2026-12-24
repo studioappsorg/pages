@@ -4,6 +4,7 @@
  * layouts) and Media (pictures and files). Each tab has its own address: /design/templates, …
  */
 
+import { useAdvanced } from '../advanced';
 import type { ComponentChildren } from 'preact';
 import { PageHeader, Tabs, type Tab } from '@studioapps/ui';
 import { useEffect, useState } from 'preact/hooks';
@@ -15,16 +16,17 @@ import { Media } from './Media';
 import { Templates } from './Templates';
 
 /** Who sees which tab: the same rules as before Design brought them together (0.20). */
-export const DESIGN_TABS: Array<{ href: string; label: string; needs: 'write' | 'edit' | 'manage' }> = [
+export const DESIGN_TABS: Array<{ href: string; label: string; needs: 'write' | 'edit' | 'manage'; advanced?: boolean }> = [
   { href: '/design/templates', label: 'Templates', needs: 'manage' },
   { href: '/design/brand', label: 'Brand', needs: 'manage' },
-  { href: '/design/sections', label: 'Sections', needs: 'edit' },
+  { href: '/design/sections', label: 'Sections', needs: 'edit', advanced: true },
   { href: '/design/media', label: 'Media', needs: 'write' },
 ];
 
 export function Design({ address }: { address: string }) {
   const { siteId, role } = useCurrentSite();
   const allowed = can(role);
+  const advanced = useAdvanced();
   const [pages, setPages] = useState<PageSummary[]>([]);
   useEffect(() => {
     if (siteId) api.pages(siteId).then(setPages, () => setPages([]));
@@ -35,10 +37,12 @@ export function Design({ address }: { address: string }) {
     '/design/sections': () => <LibraryScreen />,
     '/design/media': () => <Media />,
   };
-  const tabs: Tab[] = DESIGN_TABS.filter((t) => allowed[t.needs]).map((t) => [t.href, t.label, render[t.href]!]);
+  const tabs: Tab[] = DESIGN_TABS
+    .filter((t) => allowed[t.needs] && (advanced || !t.advanced || address.split('?')[0] === t.href))
+    .map((t) => [t.href, t.label, render[t.href]!]);
   return (
     <>
-      <PageHeader title="Design" intro="How your site looks: its template, brand, sections and pictures." />
+      <PageHeader title="Design" intro="How your site looks." />
       <Tabs label="Design" tabs={tabs} address={address} />
     </>
   );

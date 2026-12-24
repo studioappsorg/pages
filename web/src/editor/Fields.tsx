@@ -43,6 +43,7 @@ export function SectionFields({ component, section, ctx, onValues, onVariant }: 
   onValues: (values: Values) => void;
   onVariant: (variant: string | null) => void;
 }) {
+  const [layouts, setLayouts] = useState(false);
   const variations = component.variations ?? [];
   const variation = variations.find((v) => v.id === section.variant) ?? variations[0];
   // The layout's fields: the type's (those it uses), then its own.
@@ -52,21 +53,22 @@ export function SectionFields({ component, section, ctx, onValues, onVariant }: 
   ];
   return (
     <div class="fields">
+      <FieldList fields={fields} values={section.values} ctx={ctx} onValues={onValues} />
+      {fields.length === 0 && <p class="muted small">This section has nothing to fill in.</p>}
+      {/* Words and pictures first (0.40); the other ways to lay them out are a click away. */}
       {variations.length > 1 && (
-        <div class="field">
-          <span>Layout{variations.length > 2 && <small class="muted"> · {variations.length} to choose from</small>}</span>
-          {ctx.pageId ? (
+        <details class="change-layout" open={layouts} onToggle={(e) => setLayouts(e.currentTarget.open)}>
+          <summary>Change layout <small class="muted">· {variation?.name ?? 'Standard'}, one of {variations.length}</small></summary>
+          {layouts && (ctx.pageId ? (
             <LayoutGrid siteId={ctx.siteId} pageId={ctx.pageId} component={component} values={section.values}
                         current={section.variant} onPick={onVariant} />
           ) : (
             <select value={section.variant ?? ''} onChange={(e) => onVariant(e.currentTarget.value || null)}>
               {variations.map((v) => <option key={v.id} value={v.default ? '' : v.id}>{v.name}</option>)}
             </select>
-          )}
-        </div>
+          ))}
+        </details>
       )}
-      <FieldList fields={fields} values={section.values} ctx={ctx} onValues={onValues} />
-      {fields.length === 0 && <p class="muted small">This section has nothing to fill in.</p>}
     </div>
   );
 }

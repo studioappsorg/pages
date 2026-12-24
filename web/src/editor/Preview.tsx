@@ -21,12 +21,13 @@ export function Preview({ siteId, pageId, sections, selected, onSelect, width, r
   pageId: string;
   sections: Section[];
   selected: string | null;
-  onSelect: (id: string | null) => void;
+  onSelect: (id: string) => void;
   width: string;
   reloadKey: number;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const scroll = useRef(0);
+  const fresh = useRef(true); // the page has just been opened: show the section being worked on
   const selectedRef = useRef(selected);
   selectedRef.current = selected;
   const onSelectRef = useRef(onSelect);
@@ -53,6 +54,7 @@ export function Preview({ siteId, pageId, sections, selected, onSelect, width, r
 
   useEffect(() => {
     scroll.current = 0;
+    fresh.current = true;
   }, [pageId]);
 
   const markSelected = (scrollIntoView: boolean) => {
@@ -77,11 +79,15 @@ export function Preview({ siteId, pageId, sections, selected, onSelect, width, r
     doc.head.append(style);
     el.contentWindow?.scrollTo(0, scroll.current);
     markSelected(false);
+    if (fresh.current && selectedRef.current) {
+      fresh.current = false;
+      doc.querySelector('.ps-selected')?.scrollIntoView({ block: 'nearest' });
+    }
     doc.addEventListener('click', (event) => {
       const target = event.target as Element | null;
       if (target?.closest('a, summary')) event.preventDefault(); // stay on this page while editing
-      const section = target?.closest('[data-ps-section]');
-      onSelectRef.current(section?.getAttribute('data-ps-section') ?? null);
+      const id = target?.closest('[data-ps-section]')?.getAttribute('data-ps-section');
+      if (id) onSelectRef.current(id);
     }, true);
   };
 

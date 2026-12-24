@@ -1,10 +1,14 @@
 /**
- * The page editor (0.30: simple at first glance).
+ * The page editor. One bar (0.40), and the section being worked on is always open beside the page.
  *
- *   ┌ Sections ┐┌ page ▾ · widths · Design visually · Page settings · Pages ┐┌ How to ┐
- *   │ outline  ││ preview                                 ││  (a section opens here,
- *   │ + Add    ││                                         ││   over How to)
- *   └──────────┘└─────────────────────────────────────────┘└────────┘
+ *   ┌ Home ▾ · Posts · Manage ▾                              Preview ▾ · Publish ┐
+ *   ├ Sections ┬ preview                                  ┬ the section's fields ┤
+ *   │ outline  │                                          │                      │
+ *   │ + Add    │                                          │                      │
+ *   └──────────┴──────────────────────────────────────────┴──────────────────────┘
+ *
+ * It opens on the page and section you last worked on, or the page's navigation bar. Where there
+ * isn't room (a phone), a section opens over the page when it's tapped, and closes again.
  *
  * Typing changes the page here at once; the preview follows a moment later, and each changed
  * section is saved shortly after you stop typing. Adding, moving, copying and deleting sections
@@ -12,7 +16,7 @@
  */
 
 import type { ComponentChildren } from 'preact';
-import { Modal, openDrawer, Pages, toCss, Workspace, type PanelContent } from '@studioapps/ui';
+import { Menu, MenuAction, Modal, openDrawer, Pages, toCss, Workspace, type PanelContent } from '@studioapps/ui';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
   api, type Asset, type Component, type PageDetail, type PageSummary, type Preset, type Section, type SiteDetail,
@@ -26,14 +30,38 @@ import { Palette } from '../editor/Palette';
 import { LayoutDialog } from '../editor/Layouts';
 import { Preview } from '../editor/Preview';
 import { navigate, onLeave } from '../router';
-import { oneOf, usePref } from '../prefs';
+import { useAdvanced } from '../advanced';
+import { CheckIcon } from '../icons';
+import { AppBar } from '../nav';
+import { getPref, oneOf, setPref, usePref } from '../prefs';
 import { describe, humanise, Notice } from '../ui';
-import { helpFor } from '../sides';
 
 type Width = 'desktop' | 'tablet' | 'phone';
 const WIDTHS: Record<Width, string> = { desktop: '100%', tablet: '820px', phone: '390px' };
 const isWidth = oneOf<Width>('desktop', 'tablet', 'phone');
 const SAVE_DELAY = 700;
+
+/** The sections last worked on, newest first, one a page: [page, section]. */
+const WORKED_ON = 'worked-on';
+const KEEP = 20;
+type WorkedOn = Array<[string, string]>;
+const isWorkedOn = (v: unknown): v is WorkedOn =>
+  Array.isArray(v) && v.every((x) => Array.isArray(x) && x.length === 2 && x.every((y) => typeof y === 'string'));
+const workedOn = () => getPref<WorkedOn>(WORKED_ON, [], isWorkedOn);
+const remember = (page: string, section: string) =>
+  setPref(WORKED_ON, [[page, section], ...workedOn().filter(([p]) => p !== page)].slice(0, KEEP));
+
+/** Is there room for the section beside the page? Keep in step with .side-pop--docked in styles.css. */
+const ROOM = window.matchMedia('(min-width: 1000px)');
+function useRoom(): boolean {
+  const [room, setRoom] = useState(ROOM.matches);
+  useEffect(() => {
+    const changed = () => setRoom(ROOM.matches);
+    ROOM.addEventListener('change', changed);
+    return () => ROOM.removeEventListener('change', changed);
+  }, []);
+  return room;
+}
 
 type SaveState = 'saved' | 'saving' | 'unsaved' | 'error';
 
@@ -47,6 +75,16 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
   const [pages, setPages] = useState<PageSummary[] | null>(null);
   const [page, setPage] = useState<PageDetail | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const room = useRoom();
+  const [popped, setPopped] = useState(false); // without room: the section is open over the page
+  const chosen = useRef(false); // picked by you, rather than opened for you
+  const advanced = useAdvanced();
+  const choose = (id: string) => {
+    chosen.current = true;
+    setSelected(id);
+    setPopped(true);
+    openDrawer(null);
+  };
   const [error, setError] = useState<string | null>(null);
   const [pageError, setPageError] = useState<string | null>(null);
   const [save, setSave] = useState<SaveState>('saved');
@@ -95,7 +133,8 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
 
   useEffect(() => {
     if (siteId && !pageId && pages?.length) {
-      const home = pages.find((p) => p.slug === '/') ?? pages[0]!;
+      const last = workedOn().map(([id]) => pages.find((p) => p.id === id)).find(Boolean);
+      const home = last ?? pages.find((p) => p.slug === '/') ?? pages[0]!;
       navigate(`/pages/${siteId}/${home.id}`, { replace: true });
     }
   }, [siteId, pageId, pages]);
@@ -104,9 +143,24 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
     if (!siteId || !pageId) return;
     setPage(null);
     setSelected(null);
+    setPopped(false);
+    chosen.current = false;
     setPageError(null);
     api.page(siteId, pageId).then(setPage, fail);
   }, [siteId, pageId]);
+
+  // There's always a section open: the last one worked on here, or the navigation bar.
+  useEffect(() => {
+    if (!page || page.id !== pageId || !components.length || page.sections.some((s) => s.id === selected)) return;
+    const last = workedOn().find(([id]) => id === page.id)?.[1];
+    const open = page.sections.find((s) => s.id === last)
+      ?? page.sections.find((s) => byId.get(s.component)?.placement === 'header')
+      ?? page.sections[0];
+    setSelected(open?.id ?? null);
+  }, [page, components, selected]);
+  useEffect(() => {
+    if (chosen.current && page && selected && page.sections.some((s) => s.id === selected)) remember(page.id, selected);
+  }, [selected, page?.id]);
 
   const refreshPages = () => siteId && api.pages(siteId).then(setPages, fail);
   const reloadPage = () => siteId && pageId && api.page(siteId, pageId).then((p) => { setPage(p); setReloadKey((k) => k + 1); }, fail);
@@ -169,10 +223,11 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
   const addSection = (componentId: string, position?: number, preset?: Preset, variant?: string | null) =>
     run(async () => {
       if (!siteId || !page) return;
-      // Below the selected section; otherwise at the end of the page, above its footer.
+      const below = chosen.current ? selected : null;
+      // Below the section you chose; otherwise at the end of the page. Always above its footer.
       const footer = page.sections.findIndex((s) => byId.get(s.component)?.placement === 'footer');
       const end = footer === -1 ? page.sections.length : footer;
-      const at = position ?? (selected ? page.sections.findIndex((s) => s.id === selected) + 1 : end);
+      const at = position ?? (below ? Math.min(page.sections.findIndex((s) => s.id === below) + 1, end) : end);
       const section = await api.addSection(siteId, page.id, componentId, at, preset?.values, preset ? preset.variant : variant);
       setPage((p) => {
         if (!p) return p;
@@ -180,7 +235,7 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
         sections.splice(at, 0, section);
         return { ...p, sections };
       });
-      setSelected(section.id);
+      choose(section.id);
       setAdding(false);
     });
 
@@ -210,7 +265,7 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
         sections.splice(sections.findIndex((s) => s.id === id) + 1, 0, copy);
         return { ...p, sections };
       });
-      setSelected(copy.id);
+      choose(copy.id);
     });
 
   const deleteSection = (id: string) =>
@@ -222,7 +277,12 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
       pending.current.delete(id);
       await api.deleteSection(siteId, id);
       setPage((p) => p && { ...p, sections: p.sections.filter((x) => x.id !== id) });
-      if (selected === id) setSelected(null);
+      if (selected === id) {
+        const at = page.sections.findIndex((x) => x.id === id);
+        const next = page.sections[at + 1] ?? page.sections[at - 1];
+        setPopped(false);
+        setSelected(next?.id ?? null);
+      }
     });
 
   const setVariant = (id: string, variant: string | null) =>
@@ -295,37 +355,102 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
   // ------------------------------------------------------------------ render
 
   if (sites && !sites.length)
-    return <main class="content"><div class="empty"><h2>No sites yet</h2><p>Start one from a template: open <strong>Templates</strong>, choose one and press <strong>Start a new site with it</strong>.</p></div></main>;
+    return <><AppBar /><main class="content"><div class="empty"><h2>No sites yet</h2><p>Start one from a template: open <strong>Templates</strong>, choose one and press <strong>Start a new site with it</strong>.</p></div></main></>;
 
   const current = page?.sections.find((s) => s.id === selected) ?? null;
   const component = current ? byId.get(current.component) : undefined;
   const colors = Object.keys(site?.theme.colors?.light ?? {});
   const saveLabel = { saved: 'All changes saved', saving: 'Saving…', unsaved: 'Unsaved changes', error: "Couldn't save" }[save];
 
+  const list = pages ?? [];
+  const inMenu = list.slice(0, IN_MENU);
+  const here = list.find((p) => p.id === pageId);
+  if (here && !inMenu.includes(here)) inMenu[IN_MENU - 1] = here;
+  const pageMenu = (
+    <Menu key="page" path={pageId} active label={<><span class="sr-only">Page: </span><span class="page-menu__name">{here?.title ?? 'Pages'}</span></>}>
+      {inMenu.map((p) => (
+        <button key={p.id} type="button" role="menuitem" class={`app-menu__item app-menu__action page-menu__item${p.id === pageId ? ' is-active' : ''}`}
+                aria-current={p.id === pageId ? 'page' : undefined} onClick={() => navigate(`/pages/${siteId}/${p.id}`)}>
+          <span class="app-menu__label">{p.title}</span><PageBadges p={p} brief />
+        </button>
+      ))}
+      {list.length > IN_MENU && <MenuAction label={`All ${list.length} pages`} onClick={() => { void refreshPages(); setOpen('pages'); }} />}
+      <hr class="page-menu__line" />
+      <MenuAction label="New page" onClick={() => { setNewPageTitle(''); setOpen('pages'); }} />
+      {page && !visualMode && <MenuAction label="Page settings" onClick={() => setOpen('settings')} />}
+      {page && !visualMode && advanced && !page.is_item_template && (
+        <MenuAction label="Design visually" onClick={() => { setOpen(null); setDesigning(true); }} />
+      )}
+    </Menu>
+  );
+
+  const pagesModal = open === 'pages' && (
+    <Modal title="Pages" onClose={() => { setOpen(null); setNewPageTitle(null); }} intro="Click a page to work on it.">
+      <div class="ui-modal__body">
+        <Pages items={pages ?? []} row={50} head={0}>
+          {(shown) => (
+            <ul class="page-list">
+              {shown.map((p) => (
+                <li key={p.id}>
+                  <button type="button" class={`page-list__item${p.id === pageId ? ' is-active' : ''}`}
+                          aria-current={p.id === pageId ? 'page' : undefined}
+                          onClick={() => { setOpen(null); navigate(`/pages/${siteId}/${p.id}`); }}>
+                    <span class="page-list__title">
+                      {p.title}
+                      <PageBadges p={p} />
+                    </span>
+                    <span class="page-list__meta">{p.slug} · {p.visual ? 'designed visually' : `${p.section_count} sections`}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Pages>
+      </div>
+      <div class="ui-modal__foot">
+        {newPageTitle === null ? (
+          <button type="button" class="btn btn--primary" onClick={() => setNewPageTitle('')}>New page</button>
+        ) : (
+          <form class="new-page new-page--inline" onSubmit={(e) => { e.preventDefault(); if (newPageTitle.trim()) { setOpen(null); void createPage(newPageTitle); } }}>
+            <label class="field">
+              <span>New page title</span>
+              <input autoFocus value={newPageTitle} onInput={(e) => setNewPageTitle(e.currentTarget.value)} />
+            </label>
+            <button type="submit" class="btn btn--primary" disabled={!newPageTitle.trim()}>Create</button>
+            <button type="button" class="btn" onClick={() => setNewPageTitle(null)}>Cancel</button>
+          </form>
+        )}
+      </div>
+    </Modal>
+  );
+
   if (visualMode && siteId && page && site) {
     const Visual = visualModule?.VisualEditor;
-    return Visual ? (
+    return <><AppBar page={pageMenu} />{pagesModal}{Visual ? (
       <Visual key={page.id} siteId={siteId} page={page} components={byId}
               ctx={{ siteId: site.id, base: site.preview_base, assets, pages: pages ?? [], colors, collections, pageId: page?.id }}
-              pageSwitcher={(
-                <label class="site-picker">
-                  <span class="panel-title">Page</span>
-                  <select value={page.id} onChange={(e) => navigate(`/pages/${siteId}/${e.currentTarget.value}`)}>
-                    {(pages ?? []).map((p) => <option key={p.id} value={p.id}>{p.title}{p.visual ? '' : ' (sections)'}</option>)}
-                  </select>
-                </label>
-              )}
               onConverted={() => void refreshPages()}
               onExit={() => { setDesigning(false); void refreshPages(); api.page(siteId, page.id).then(setPage, () => undefined); }} />
-    ) : <main class="content"><p class="muted">Opening the visual editor…</p></main>;
+    ) : <main class="content"><p class="muted">Opening the visual editor…</p></main>}</>;
   }
 
   const choosingComponent = choosing ? byId.get(choosing.component) : undefined;
   const context = site && { siteId: site.id, base: site.preview_base, assets, pages: pages ?? [], colors, collections, pageId: page?.id };
 
-  // At first glance (0.30): the page's sections on the left, the page in the middle, how to on
-  // the right. A section opens in a pop-up docked on the right, so the preview stays in view
-  // while it changes; the page's own settings, and the list of pages, open from the bar.
+  const status = <span class={`save-state save-state--${save}`} role="status">{saveLabel}</span>;
+  const previewMenu = page && (
+    <Menu align="right" label={width === 'desktop' ? 'Preview' : humanise(width)}>
+      {(Object.keys(WIDTHS) as Width[]).map((w) => (
+        <button key={w} type="button" role="menuitemradio" aria-checked={width === w} class="app-menu__item app-menu__action manage__item" onClick={() => setWidth(w)}>
+          <span class="manage__tick">{width === w && <CheckIcon />}</span><span class="app-menu__label">{humanise(w)}</span>
+        </button>
+      ))}
+      <a class="app-menu__item manage__item manage__item--apart" role="menuitem" href={api.siteUrl(siteId ?? '', page.slug)} target="_blank" rel="noopener">
+        <span class="manage__tick" /><span class="app-menu__label">Open in a new tab ↗</span>
+      </a>
+    </Menu>
+  );
+
   const left: PanelContent = {
     title: 'Sections',
     count: page?.sections.length,
@@ -340,7 +465,7 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
           </label>
         )}
         {page && (
-          <Outline sections={page.sections} components={byId} selected={selected} onSelect={(id) => { setSelected(id); openDrawer(null); }}
+          <Outline sections={page.sections} components={byId} selected={selected} onSelect={choose}
                    onMove={(f, t) => void moveSection(f, t)}
                    onDropComponent={(c, at) => chooseLayout(c, at)}
                    onDuplicate={(id) => void duplicateSection(id)} onDelete={(id) => void deleteSection(id)} />
@@ -351,64 +476,43 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
   };
 
   return (
-    <Workspace left={left} right={helpFor('/pages')}>
+    <>
+    <AppBar page={pageMenu} status={status} tools={previewMenu} />
+    <Workspace left={left}>
       <main class="content ed-main" aria-label="Preview">
         {choosing && choosingComponent && siteId && page && (
           <LayoutDialog siteId={siteId} pageId={page.id} component={choosingComponent} onClose={() => setChoosing(null)}
                         onPick={(variant) => { const c = choosing; setChoosing(null); void addSection(c.component, c.at, undefined, variant); }} />
         )}
-        <div class="preview-bar">
-          <div class="preview-bar__title">
-            <label class="ed-page-pick">
-              <span class="sr-only">Page</span>
-              <select value={pageId ?? ''} onChange={(e) => navigate(`/pages/${siteId}/${e.currentTarget.value}`)} aria-label="Page">
-                {(pages ?? []).map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
-              </select>
-            </label>
-            {page && <span class="muted small">{page.slug}{page.status === 'draft' ? ' · draft' : ''}</span>}
-            <span class={`save-state save-state--${save}`} role="status">{saveLabel}</span>
-          </div>
-          <div class="segmented" role="group" aria-label="Preview width">
-            {(Object.keys(WIDTHS) as Width[]).map((w) => (
-              <button key={w} type="button" aria-pressed={width === w} onClick={() => setWidth(w)}>{humanise(w)}</button>
-            ))}
-          </div>
-          <div class="actions">
-            {page && !page.is_item_template && (
-              <button type="button" class="btn" onClick={() => { setOpen(null); setDesigning(true); }}
-                      title="Design this page on a canvas: move things, change text in place, and style it. You can come back to sections later."><span class="lbl-long">Design visually</span><span class="lbl-short">Visual</span></button>
-            )}
-            <button type="button" class="btn" disabled={!page} onClick={() => setOpen('settings')}><span class="lbl-long">Page settings</span><span class="lbl-short">Settings</span></button>
-            <button type="button" class="btn" onClick={() => { void refreshPages(); setOpen('pages'); }}>Pages</button>
-            {siteId && page && <a class="btn" href={api.siteUrl(siteId, page.slug)} target="_blank" rel="noopener" title="Open the page as visitors see it" aria-label="Open the page as visitors see it"><span class="lbl-long">Open </span>↗</a>}
-          </div>
-        </div>
         {error && <div class="editor__notice"><Notice tone="error">{error}</Notice></div>}
         <div class="preview-stage">
           {siteId && page && (
             <Preview siteId={siteId} pageId={page.id} sections={page.sections} selected={selected}
-                     onSelect={setSelected} width={WIDTHS[width]} reloadKey={reloadKey} />
+                     onSelect={choose} width={WIDTHS[width]} reloadKey={reloadKey} />
           )}
         </div>
       </main>
 
-      {current && (
-        <SidePop title={component?.name ?? current.component} onClose={() => setSelected(null)}
-                 actions={component && <button type="button" class="btn btn--small" onClick={() => void savePreset(current)}
-                                               title="Keep this section, as it is now, to add again from + Add section">Save to palette</button>}>
-          {component && context && (
+      {(room || (popped && current)) && (
+        <SidePop key={room ? 'docked' : 'over'} title={current ? (component?.name ?? current.component) : 'Section'}
+                 onClose={room ? undefined : () => setPopped(false)}
+                 actions={advanced && current && component && (
+                   <button type="button" class="btn btn--small" onClick={() => void savePreset(current)}
+                           title="Keep this section, as it is now, to add again from + Add section">Save to palette</button>)}>
+          {current && component && context && (
             <SectionFields key={current.id} component={component} section={current} ctx={context}
                            onValues={(v) => setValues(current.id, v)}
                            onVariant={(v) => void setVariant(current.id, v)} />
           )}
-          {!component && (
+          {current && !component && components.length > 0 && (
             <Notice tone="error">This section uses {current.component}, which isn't installed. You can delete it or leave it.</Notice>
           )}
+          {page && !page.sections.length && <p class="muted">This page is empty. Add a section on the left to start.</p>}
         </SidePop>
       )}
 
       {adding && (
-        <Modal title={`Add a section${selected ? ' below the selected one' : ''}`} onClose={() => setAdding(false)}
+        <Modal title={`Add a section${chosen.current ? ' below the selected one' : ''}`} onClose={() => setAdding(false)}
                intro="Choose what kind of section. You choose its layout next, if it has more than one.">
           <div class="ui-modal__body ed-palette">
             <Palette components={components} onAdd={(id) => { setAdding(false); chooseLayout(id); }}
@@ -426,72 +530,47 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
                           siteId={siteId ?? ''} onRestored={() => { void reloadPage(); void refreshPages(); }}
                           onHold={(hold) => { setPage((p) => p && { ...p, hold }); void refreshPages(); }}
                           onSave={(c) => void savePage(c)} onDuplicate={() => { setOpen(null); void duplicatePage(); }}
-                          onDesign={page.is_item_template ? undefined : () => { setOpen(null); setDesigning(true); }}
+                          onDesign={page.is_item_template || !advanced ? undefined : () => { setOpen(null); setDesigning(true); }}
                           onDelete={() => { setOpen(null); void deletePage(); }} />
           </div>
         </Modal>
       )}
 
-      {open === 'pages' && (
-        <Modal title="Pages" onClose={() => { setOpen(null); setNewPageTitle(null); }} intro="Click a page to work on it.">
-          <div class="ui-modal__body">
-            <Pages items={pages ?? []} row={50} head={0}>
-              {(shown) => (
-                <ul class="page-list">
-                  {shown.map((p) => (
-                    <li key={p.id}>
-                      <button type="button" class={`page-list__item${p.id === pageId ? ' is-active' : ''}`}
-                              aria-current={p.id === pageId ? 'page' : undefined}
-                              onClick={() => { setOpen(null); navigate(`/pages/${siteId}/${p.id}`); }}>
-                        <span class="page-list__title">
-                          {p.title}
-                          {p.is_item_template ? <span class="badge">Item page</span> : p.status === 'draft' && <span class="badge">Draft</span>}
-                          {p.hold ? <span class="badge badge--hold">Held back</span> : p.changed && p.status === 'published' && <span class="badge badge--changed" title="Different from what's on the site">Changed</span>}
-                        </span>
-                        <span class="page-list__meta">{p.slug} · {p.visual ? 'designed visually' : `${p.section_count} sections`}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Pages>
-          </div>
-          <div class="ui-modal__foot">
-            {newPageTitle === null ? (
-              <button type="button" class="btn btn--primary" onClick={() => setNewPageTitle('')}>New page</button>
-            ) : (
-              <form class="new-page new-page--inline" onSubmit={(e) => { e.preventDefault(); if (newPageTitle.trim()) { setOpen(null); void createPage(newPageTitle); } }}>
-                <label class="field">
-                  <span>New page title</span>
-                  <input autoFocus value={newPageTitle} onInput={(e) => setNewPageTitle(e.currentTarget.value)} />
-                </label>
-                <button type="submit" class="btn btn--primary" disabled={!newPageTitle.trim()}>Create</button>
-                <button type="button" class="btn" onClick={() => setNewPageTitle(null)}>Cancel</button>
-              </form>
-            )}
-          </div>
-        </Modal>
-      )}
     </Workspace>
+    {pagesModal}
+    </>
+  );
+}
+
+/** How many pages the page's menu lists; the rest are behind All pages. */
+const IN_MENU = 8;
+
+/** `brief`: in the page's menu, without what's merely waiting to be published. */
+function PageBadges({ p, brief = false }: { p: PageSummary; brief?: boolean }) {
+  return (
+    <>
+      {p.is_item_template ? <span class="badge">Item page</span> : p.status === 'draft' && <span class="badge">Draft</span>}
+      {p.hold ? <span class="badge badge--hold">Held back</span> : !brief && p.changed && p.status === 'published' && <span class="badge badge--changed" title="Different from what's on the site">Changed</span>}
+    </>
   );
 }
 
 /**
- * A pop-up docked on the right, over the How to panel, for one section's fields. It doesn't
- * cover the page, so the preview shows each change as it's typed. Escape or ✕ closes it.
+ * One section's fields, on the right. With room it's part of the screen, always there. Without
+ * (`onClose` given) it's over the page, and Escape or ✕ closes it.
  */
 function SidePop({ title, actions, onClose, children }: {
-  title: string; actions?: ComponentChildren; onClose: () => void; children: ComponentChildren;
+  title: string; actions?: ComponentChildren; onClose?: () => void; children: ComponentChildren;
 }) {
   const box = useRef<HTMLElement>(null);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       // Escape closes it, unless a dialog opened from it (a picture picker, say) is on top.
-      if (e.key === 'Escape' && !document.querySelector('dialog[open]')) onClose();
+      if (e.key === 'Escape' && onClose && !document.querySelector('dialog[open]')) onClose();
     };
     addEventListener('keydown', key);
-    box.current?.querySelector<HTMLElement>('input, textarea, select, [contenteditable="true"]')?.focus({ preventScroll: true });
-    // The pop-up is wider than How to, so the page column gives up the difference and stays in view (0.32).
+    if (onClose) box.current?.querySelector<HTMLElement>('input, textarea, select, [contenteditable="true"]')?.focus({ preventScroll: true });
+    // The page column gives up the room it takes, so all of the page stays in view (0.32).
     // (Below 1400px the stylesheet already narrows the page.)
     const workspace = box.current?.closest<HTMLElement>('.workspace');
     const main = workspace?.querySelector<HTMLElement>(':scope > .ed-main');
@@ -511,11 +590,11 @@ function SidePop({ title, actions, onClose, children }: {
     return () => { removeEventListener('keydown', key); observer?.disconnect(); if (main) main.style.maxWidth = ''; };
   }, []);
   return (
-    <section class="side-pop" role="dialog" aria-label={title} ref={box}>
+    <section class={`side-pop${onClose ? '' : ' side-pop--docked'}`} role={onClose ? 'dialog' : 'region'} aria-label={`Section: ${title}`} ref={box}>
       <header class="side-pop__head">
         <h2>{title}</h2>
         {actions}
-        <button type="button" class="ui-modal__close side-pop__close" aria-label="Close" onClick={onClose}>✕</button>
+        {onClose && <button type="button" class="ui-modal__close side-pop__close" aria-label="Close" onClick={onClose}>✕</button>}
       </header>
       <div class="side-pop__body">{children}</div>
     </section>

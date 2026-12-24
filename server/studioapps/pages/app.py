@@ -35,6 +35,7 @@ from .api import (
     sites,
     system,
     templates,
+    tools,
     visits,
     visual,
 )
@@ -130,6 +131,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         visits,
         people,
         hooks,
+        tools,
     ):
         v1.include_router(module.router)
     app.include_router(v1)

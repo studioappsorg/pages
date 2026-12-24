@@ -4,7 +4,7 @@ import { openDrawer, Workspace } from '@studioapps/ui';
 import { AppBar, NAV } from './nav';
 import { can, useCurrentSite } from './site';
 import { match, navigate, usePath } from './router';
-import { helpFor, useNextSteps } from './sides';
+import { useNextSteps } from './sides';
 import { Collections } from './pages/Collections';
 import { Design, DESIGN_TABS } from './pages/Design';
 import { Editor } from './pages/Editor';
@@ -103,13 +103,14 @@ export function App() {
     // The editors bring their own panels (0.30); the builder fills the window as before.
     return (
       <div class={`shell${path === '/builder' ? '' : ' shell--app'}`}>
-        <AppBar />
+        {/* The page editor has its page and preview menus in the bar, so it draws the bar itself (0.40). */}
+        {!path.startsWith('/pages') && <AppBar />}
         {full}
       </div>
     );
   }
 
-  // Everything else sits between the two panels, as in the other Studio apps.
+  // Everything else sits beside What to do next.
   let screen: ComponentChildren;
   if (path === '/messages') screen = <Messages />;
   else if (path.startsWith('/design/')) screen = <Design address={address} />;
@@ -124,7 +125,7 @@ function Framed({ path, children }: { path: string; children: ComponentChildren 
   return (
     <div class="shell shell--app">
       <AppBar />
-      <Workspace left={left} right={helpFor(path)}>
+      <Workspace left={left}>
         <main class="content"><div class="content__page">{children}</div></main>
       </Workspace>
     </div>

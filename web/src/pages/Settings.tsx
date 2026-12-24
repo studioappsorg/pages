@@ -3,6 +3,7 @@
  * and the owner's own site values, usable as {{globals.<key>}} in any text.
  */
 
+import { useAdvanced } from '../advanced';
 import type { ComponentChildren } from 'preact';
 import { Modal, PageHeader, Pages, Tabs, type Tab } from '@studioapps/ui';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -25,12 +26,16 @@ import { describe, humanise, Notice } from '../ui';
  * nothing needs scrolling to find. Everyday tabs come first; the ones most sites never need are
  * at the end. The brand moved to Design (0.28).
  */
+/** Settings tabs most sites never need: shown with advanced tools (0.40), or when a link opens one. */
+const ADVANCED_SETTINGS = ['/settings/values', '/settings/apps', '/settings/connections', '/settings/redirects', '/settings/hooks'];
+
 /** Settings tabs only the site's managers and owners see (the server refuses the rest too). */
 export const MANAGER_SETTINGS = ['/settings/email', '/settings/apps', '/settings/connections', '/settings/hooks'];
 
 export function Settings({ address }: { address: string }) {
   const { siteId, error, role } = useCurrentSite();
   const owner = can(role).manage; // the site's owners and managers (0.20)
+  const advanced = useAdvanced();
   const [globals, setGlobals] = useState<Globals | null>(null);
   const [schema, setSchema] = useState<CustomField[]>([]);
   const [pages, setPages] = useState<PageSummary[]>([]);
@@ -58,7 +63,11 @@ export function Settings({ address }: { address: string }) {
     ['/settings/redirects', 'Redirects', true, () => siteId && <RedirectsTab siteId={siteId} />],
     ['/settings/hooks', 'Hooks', owner, () => siteId && <HooksTab siteId={siteId} />],
   ];
-  const tabs: Tab[] = all.filter(([, , shown]) => shown).map(([href, label, , render]) => [href, label, render]);
+  const tabs: Tab[] = all
+    .filter(([href, , shown]) => shown && (advanced || !ADVANCED_SETTINGS.includes(href)
+      || (href === '/settings/values' && schema.length > 0) // the template's own, such as the footer's text
+      || address.split('?')[0] === href))
+    .map(([href, label, , render]) => [href, label, render]);
   return (
     <>
       <PageHeader title="Settings" intro={globals?.siteName ?? ''} />
