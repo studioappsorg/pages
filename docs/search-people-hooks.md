@@ -27,7 +27,7 @@ Owners can do everything, on every site. Everyone else sees only the sites they'
 
 Only owners look after the install itself: its people, templates (uploading, deleting, starting a new site) and section packs (installing, removing).
 
-**Settings → People** shows who works on the site. Managers give the site to someone, change their role or take it away. Owners also see **Everyone who can sign in**, where they add people with a password they hand over, make someone an owner, or remove them. There's always at least one owner.
+**Settings → Site people** shows who works on the site. Managers give the site to someone, change their role or take it away. Owners also see **Everyone who can sign in**, where they add people with a password they hand over, make someone an owner, or remove them. There's always at least one owner.
 
 Behind **StudioHub**, people and their passwords come from the hub, and a hub owner is an owner here. Who works on which site, and as what, is still set here.
 

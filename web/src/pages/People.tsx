@@ -95,7 +95,7 @@ export function PeopleTab({ siteId }: { siteId: string }) {
                intro="They'll see this site when they sign in, and can do what their role allows.">
           <div class="ui-modal__body part-modal">
         {manage && everyone && candidates.length === 0 && (
-          <p class="muted small people-none">Everyone who can sign in already works on this site.{user.role === 'owner' && !HUB ? ' Add someone new under Owner, then People.' : ''}</p>
+          <p class="muted small people-none">Everyone who can sign in already works on this site.{user.role === 'owner' && !HUB ? ' Add someone new under your name: Owner, then People.' : ''}</p>
         )}
         {manage && candidates.length > 0 && (
           <form class="people-add" onSubmit={(e) => {

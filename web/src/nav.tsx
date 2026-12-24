@@ -1,16 +1,17 @@
 /**
- * The app bar across the top of every screen: the logo, the main sections and the light/dark
- * switch. Everything is one click away.
+ * The app bar across the top of every screen: the logo, the main sections, Publish, the light/dark
+ * switch and, on Pages' own install, the menu under your name (account, the owner's area,
+ * appearance, sign out). The sections are the same on its own and behind StudioHub (0.39).
  */
 
-import { PanelButtons } from '@studioapps/ui';
+import { Menu, MenuAction, MenuLink, PanelButtons } from '@studioapps/ui';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api, type Change, type PublishResult } from './api';
 import { OPEN_PUBLISH } from './sides';
 import { Link, usePath } from './router';
 import { can, useCurrentSite } from './site';
 import { MoonIcon, SunIcon } from './icons';
-import { Colours, PaletteIcon } from './pages/Colours';
+import { Appearance } from './pages/Appearance';
 import { useSession } from './session';
 import { useTheme } from './theme';
 import { HUB } from './studio';
@@ -42,11 +43,29 @@ export function Brand() {
   );
 }
 
+/** "Olive Owner" → "OO"; an address → its first letter. */
+function initials(name: string): string {
+  const words = name.split('@')[0]!.trim().split(/\s+/).filter(Boolean);
+  return ((words[0]?.[0] ?? '?') + (words.length > 1 ? words[words.length - 1]![0] : '')).toUpperCase();
+}
+
+const PHONE = window.matchMedia('(max-width: 760px)'); // as in styles.css
+function usePhone(): boolean {
+  const [phone, setPhone] = useState(PHONE.matches);
+  useEffect(() => {
+    const changed = () => setPhone(PHONE.matches);
+    PHONE.addEventListener('change', changed);
+    return () => PHONE.removeEventListener('change', changed);
+  }, []);
+  return phone;
+}
+
 export function AppBar() {
+  const phone = usePhone();
   const path = usePath();
   const [, setTheme] = useTheme();
-  const [colours, setColours] = useState(false);
-  // What's showing now: Colours and Appearance (look.js) can change it too, so follow the page itself.
+  const [appearance, setAppearance] = useState(false);
+  // What's showing now: Appearance (look.js) can change it too, so follow the page itself.
   const [, redraw] = useState(0);
   useEffect(() => {
     const changed = () => redraw((n) => n + 1);
@@ -61,6 +80,7 @@ export function AppBar() {
     redraw((n) => n + 1);
   };
   const { user, signOut } = useSession();
+  const name = user.name || user.email;
   const current = (href: string, also: string[] = []) => [href, ...also].some((h) => path === h || path.startsWith(`${h}/`));
   // Messages from contact forms: how many are new, checked when the screen changes and every few minutes.
   const { siteId, role } = useCurrentSite();
@@ -85,35 +105,33 @@ export function AppBar() {
             {item.href === '/messages' && unread > 0 && <span class="app-bar__count" aria-label={`${unread} new`}>{unread}</span>}
           </Link>
         ))}
-        {/* For the whole install; behind StudioHub it's the hub's. */}
-        {!HUB && user.role === 'owner' && (
-          <Link href="/owner/people" class={`app-bar__link${current('/owner') ? ' is-active' : ''}`}
-                aria-current={current('/owner') ? 'page' : undefined}>Owner</Link>
-        )}
       </nav>
       <div class="app-bar__user">
         <PanelButtons />
         {allowed.edit && <PublishButton />}
-        <button type="button" class="app-bar__link app-bar__button"
-                onClick={switchTheme}
-                aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-                title={theme === 'dark' ? 'Light mode' : 'Dark mode'}>
-          {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
-        </button>
-        {!HUB && (
-          <button type="button" class="app-bar__link app-bar__button" onClick={() => setColours(true)}
-                  aria-label="Colours" title="Colours: background and accent"><PaletteIcon /></button>
+        {/* On a phone with the menu under your name, it's in there. */}
+        {(HUB || !phone) && (
+          <button type="button" class="app-bar__link app-bar__button"
+                  onClick={switchTheme}
+                  aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                  title={theme === 'dark' ? 'Light mode' : 'Dark mode'}>
+            {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+          </button>
         )}
-        {/* Behind StudioHub, the hub's bar above has the person's menu and signing out. */}
+        {/* Everything about you and the install, as in Inbox. Behind StudioHub it's in the hub's bar above. */}
         {!HUB && (
-          <Link href="/me/sign-in" class={`app-bar__link app-bar__account${current('/me') ? ' is-active' : ''}`}
-                aria-label={`My settings (${user.name || user.email})`} aria-current={current('/me') ? 'page' : undefined}>
-            {user.name || user.email}
-          </Link>
+          <Menu label={phone ? <><span class="sr-only">Menu: {name}</span><span class="avatar" aria-hidden="true">{initials(name)}</span></> : name} align="right" path={path} active={current('/me') || current('/owner')}
+                buttonClass={phone ? 'app-bar__who' : ''}>
+            {phone && <p class="app-bar__name"><strong>{name}</strong>{user.name && <span>{user.email}</span>}</p>}
+            <MenuLink href="/me/account" label="Account" />
+            {user.role === 'owner' && <MenuLink href="/owner/people" label="Owner" />}
+            {phone && <MenuAction label={theme === 'dark' ? 'Light mode' : 'Dark mode'} onClick={switchTheme} />}
+            <MenuAction label="Appearance" onClick={() => setAppearance(true)} />
+            <MenuAction label="Sign out" onClick={() => void signOut()} />
+          </Menu>
         )}
-        {!HUB && <button type="button" class="app-bar__link app-bar__button" onClick={() => void signOut()}>Log out</button>}
       </div>
-      {colours && <Colours onClose={() => setColours(false)} />}
+      {appearance && <Appearance onClose={() => setAppearance(false)} />}
     </header>
   );
 }

@@ -1,19 +1,22 @@
+/** Appearance, from the menu under your name (Pages on its own): the same box as Inbox's, with
+ * everything StudioHub's Appearance has. Light or dark, the backgrounds, the accent colour, text size
+ * and which side buttons sit, with small previews of light and dark. Each choice shows, and saves,
+ * straight away. */
+
+import { Button, Modal, Notice, TEXT_SIZES, useTextSize, type TextSize } from '@studioapps/ui';
 import type { ComponentChildren } from 'preact';
 import { useRef, useState } from 'preact/hooks';
 import { look, PAGES_OWN, saveLook, useLook, type Look, type Mode } from '../look';
-import { Button, Notice, TEXT_SIZES, useTextSize, type TextSize } from '@studioapps/ui';
 import { describe } from '../ui';
 
-/** Your own look for Pages (My settings > Appearance, on its own install): the same screen as
- * StudioHub's Appearance. Each choice shows, and saves, straight away. */
-export function Appearance() {
+export function Appearance({ onClose }: { onClose: () => void }) {
   const kit = look();
   const mine = useLook();
   const [size, setSize] = useTextSize();
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
-  if (!kit) return <Notice tone="error">Couldn't load this screen. Reload the page to try again.</Notice>;
+  if (!kit) return null;
 
   // Until something's chosen, keep showing the light or dark they have now.
   const picked = /(?:^|;\s*)studio_theme=(light|dark)/.exec(document.cookie)?.[1] as Mode | undefined;
@@ -40,9 +43,10 @@ export function Appearance() {
   };
 
   return (
-    <div class="look">
+    <Modal title="Appearance" intro="Each choice shows straight away, and is kept for your account." onClose={onClose}>
+      <div class="ui-modal__body look">
       {error && <Notice tone="error">{error}</Notice>}
-      <div class="card look__rows">
+      <div class="look__rows">
         <Row label="Light or dark">
           <Choice name="mode" value={now.mode} onValue={(mode) => choose({ mode })}
                   options={[['light', 'Light'], ['dark', 'Dark'], ['system', 'Match my device']]} />
@@ -95,11 +99,13 @@ export function Appearance() {
         <Preview look={now} mode="light" />
         <Preview look={now} mode="dark" />
       </div>
-      <div class="actions look__end">
-        <Button onClick={reset} disabled={!mine}>Use the standard look</Button>
-        <span class="muted small" role="status">{saved ? 'Saved' : ''}</span>
       </div>
-    </div>
+      <div class="ui-modal__foot">
+        <Button variant="primary" onClick={onClose}>Done</Button>
+        <Button onClick={reset} disabled={!mine}>Use the standard look</Button>
+        <span class="muted small look__saved" role="status">{saved ? 'Saved' : ''}</span>
+      </div>
+    </Modal>
   );
 }
 

@@ -1,7 +1,7 @@
 /**
  * Signing in on its own, without StudioHub (server: signin.py): the sign-in screen with its second
  * step and passkeys, a forgotten password, the page a link by email opens (an invitation or a
- * reset), and My settings > Sign-in.
+ * reset), and Account.
  */
 
 import { Button, Field, Modal, Notice, createPasskey, passkeysSupported, usePasskey } from '@studioapps/ui';
@@ -305,7 +305,7 @@ export function LinkPage({ purpose, onDone }: { purpose: 'invite' | 'reset'; onD
   );
 }
 
-// ---------------------------------------------------------------------------- My settings > Sign-in
+// ---------------------------------------------------------------------------- Account
 
 interface Security {
   authenticator: { id: string; added_at: string; last_used_at: string | null } | null;

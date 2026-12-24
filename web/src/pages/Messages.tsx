@@ -66,7 +66,7 @@ export function Messages() {
       {!mail && (
         <Notice tone="info">
           Messages arrive here. To have them emailed to you as well, set up <button type="button" class="link-btn"
-            onClick={() => navigate('/settings/email')}>Settings → Email</button>.
+            onClick={() => navigate('/settings/email')}>Settings → Site email</button>.
         </Notice>
       )}
       {list && list.length === 0 && (

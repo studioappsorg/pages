@@ -47,8 +47,8 @@ export function Settings({ address }: { address: string }) {
     ['/settings/site', 'Site', true, () => globals && siteId && <SiteParts siteId={siteId} owner={owner} globals={globals} onSaved={setGlobals} />],
     ['/settings/menu', 'Menu', true, () => globals && siteId && <MenuTab siteId={siteId} globals={globals} pages={pages} onSaved={setGlobals} />],
     ['/settings/visits', 'Visits', true, () => <Visits />],
-    ['/settings/people', 'People', true, () => siteId && <PeopleTab siteId={siteId} />],
-    ['/settings/email', 'Email', owner, () => siteId && <EmailTab siteId={siteId} />],
+    ['/settings/people', 'Site people', true, () => siteId && <PeopleTab siteId={siteId} />],
+    ['/settings/email', 'Site email', owner, () => siteId && <EmailTab siteId={siteId} />],
     ['/settings/values', 'Site values', true, () => globals && siteId && (
       <ValuesTab siteId={siteId} globals={globals} schema={schema} owner={owner}
                  onSaved={(g, s) => { setGlobals(g); setSchema(s); }} />

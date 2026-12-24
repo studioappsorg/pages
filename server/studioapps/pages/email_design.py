@@ -81,7 +81,7 @@ TEMPLATES: dict[str, Template] = {
             "[{site}] {subject}",
             "**{from}** sent a message from {site} ({page}):\n\n{details}\n\n{message}\n\n"
             "[[Open Messages|{link}]]\n\nReply to this email to write back to them.",
-            "Each site's own address (its Settings > Email)",
+            "Each site's own address (its Settings > Site email)",
         ),
     )
 }

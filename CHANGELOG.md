@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.39.0 — 24 December 2026
+
+- **The same simple top bar everywhere.** On its own, Pages now has the same five sections it has in StudioHub: Pages, Posts, Messages, Design and Settings.
+- **A menu under your name**, as in Inbox: Account, Owner (for owners), Appearance and Sign out. Owner, the palette button and Log out no longer take up room in the bar.
+- **Appearance in one box.** The Colours box and the Appearance tab are now one: light or dark, the backgrounds, accent colour, text size and buttons.
+- **Settings tabs renamed:** People is now **Site people** and Email is **Site email**, so they aren't mistaken for the Owner's, which are for every site.
+- **On a phone**, the menu is behind your initials, with light or dark in it, and the bar no longer runs off the side.
+- Old addresses (`/me/sign-in`, `/me/appearance`) open Account.
+
 ## 0.38.1 — 23 December 2026
 
 - **The installer says when its address isn't ready.** If the address had no DNS record, the installer
