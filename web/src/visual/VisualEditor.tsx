@@ -32,12 +32,11 @@ function liveSection(model: GComponent, n: string): Section {
   return { id: n, component: attrs['data-ps-live'] ?? '', values, variant: attrs['data-ps-variant'] || null } as Section;
 }
 
-export function VisualEditor({ siteId, page, components, ctx, pageSwitcher, onExit, onConverted }: {
+export function VisualEditor({ siteId, page, components, ctx, onExit, onConverted }: {
   siteId: string;
   page: PageDetail;
   components: Map<string, Component>;
   ctx: FieldContext;
-  pageSwitcher?: preact.ComponentChildren;
   onExit: () => void;
   /** The page was built from sections and is now saved as a visual page. */
   onConverted?: () => void;
@@ -226,7 +225,6 @@ export function VisualEditor({ siteId, page, components, ctx, pageSwitcher, onEx
   return (
     <div class="visual">
       <aside class="visual__left" aria-label="Blocks and layers">
-        {pageSwitcher}
         <div class="tabs" role="tablist" aria-label="Show">
           <button type="button" role="tab" aria-selected={panel === 'blocks'} onClick={() => setPanel('blocks')}>Blocks</button>
           <button type="button" role="tab" aria-selected={panel === 'layers'} onClick={() => setPanel('layers')}>Layers</button>

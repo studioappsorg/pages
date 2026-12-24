@@ -163,6 +163,18 @@ a.btn:not(.btn--primary) { color: var(--ui-text); }
 .manage__item .app-bar__count { margin-left: auto; padding: 0 7px; }
 .manage__item--apart { margin-top: 5px; border-top: 1px solid var(--ui-border); border-top-left-radius: 0; border-top-right-radius: 0; }
 
+/* The page's menu, and its saving, in the bar (0.40, Editor.tsx) */
+.page-menu__name { display: inline-block; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+.page-menu__item { display: flex; align-items: center; gap: 8px; }
+.page-menu__item .app-menu__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.page-menu__line { margin: 5px 0; border: 0; border-top: 1px solid var(--ui-border); }
+.manage__tick { flex: none; display: inline-grid; place-items: center; width: 17px; height: 17px; }
+.app-bar__nav .save-state { align-self: center; margin-left: 10px; }
+@media (max-width: 1100px) { .app-bar__nav .save-state--saved { display: none; } }
+.change-layout { border-top: 1px solid var(--ui-border); padding-top: 14px; }
+.change-layout > summary { cursor: pointer; font-weight: 650; }
+.change-layout[open] > summary { margin-bottom: 12px; }
+
 /* On a phone, your name is your initials, and heads the menu they open (nav.tsx). */
 .avatar { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--ui-accent); color: var(--ui-on-accent, #fff); font-size: 13px; font-weight: 700; }
 .app-bar__link.app-bar__who { padding: 2px; border-radius: 50%; }
@@ -923,10 +935,6 @@ button.image-input__thumb:hover { border-color: var(--ui-accent); }
 .side-stat { display: block; padding: 9px 12px; border: 1px solid var(--ui-border); border-radius: 8px; color: var(--ui-text); text-decoration: none; font-size: 14px; }
 .side-stat:hover { background: var(--ui-surface-hover); }
 .side-stat strong { font-size: 18px; }
-.howto__steps { list-style: none; margin: 0 0 22px; padding: 0; display: grid; gap: 12px; }
-.howto__steps li { display: flex; gap: 10px; }
-.howto__n { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--ui-accent); color: var(--ui-on-accent, #fff); font-size: 13px; font-weight: 700; }
-.howto__good { margin: 0; padding-left: 18px; display: grid; gap: 8px; color: var(--ui-label); }
 
 /* A screen shown inside a Design or Settings tab: the tab already names it, so its own heading
    goes, and its intro and buttons stay as one line above it. */
@@ -1034,10 +1042,7 @@ ul.library__layouts { list-style: none; margin: 0; padding: 0; }
 /* ---- The page editor (0.30): the page's sections, the page, and a section in a pop-up -- */
 
 .content.ed-main { display: flex; flex-direction: column; min-height: 0; padding: 0; overflow: hidden; }
-.ed-main .preview-bar { flex-wrap: wrap; row-gap: 8px; }
 .ed-main .preview-stage { flex: 1; min-height: 0; }
-.ed-page-pick select { font: inherit; font-size: 18px; font-weight: 700; padding: 4px 28px 4px 8px; border: 1px solid transparent; border-radius: 8px; background-color: transparent; color: var(--ui-text); max-width: 320px; }
-.ed-page-pick select:hover, .ed-page-pick select:focus { border-color: var(--ui-border); }
 .ed-sections { display: flex; flex-direction: column; gap: 12px; }
 .ed-sections .outline { margin: 0; }
 .ed-palette { min-height: 200px; }
@@ -1048,6 +1053,9 @@ ul.library__layouts { list-style: none; margin: 0; padding: 0; }
 .side-pop { position: fixed; z-index: 40; right: 0; top: calc(var(--studiohub-bar, 0px) + var(--bar-height, 52px)); bottom: 0;
   width: min(440px, calc(92 * var(--ui-vw, 1vw))); display: flex; flex-direction: column; background: var(--ui-surface); border-left: 1px solid var(--ui-border);
   box-shadow: -12px 0 32px rgba(0, 0, 0, .14); animation: side-pop-in .16s ease-out; }
+/* With room, it's always there: part of the screen, under the bar's menus. */
+.side-pop--docked { z-index: 5; width: 420px; box-shadow: none; animation: none; }
+.workspace--narrow:has(.side-pop--docked) > .ed-main { width: calc(100% - 420px); }
 @keyframes side-pop-in { from { transform: translateX(24px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .side-pop { animation: none; } }
 .side-pop__head { display: flex; align-items: center; gap: 10px; padding: 14px 16px 12px; border-bottom: 1px solid var(--ui-border); }
@@ -1060,22 +1068,10 @@ ul.library__layouts { list-style: none; margin: 0; padding: 0; }
 .ed-page-settings > .fields > .notice { grid-column: 1 / -1; }
 .page-settings__col { display: grid; gap: 16px; align-content: start; }
 @media (max-width: 760px) { .ed-page-settings > .fields { grid-template-columns: 1fr; } }
-/* The editor's bar on one line: a narrower page choice and small buttons. */
-.ed-page-pick select { max-width: 240px; }
-.ed-main .preview-bar .btn { padding: 6px 12px; font-size: 14px; }
-.ed-main .preview-bar__title .muted { white-space: nowrap; }
 .workspace > .content.ed-main, .workspace--narrow > .content.ed-main { padding: 0; }
-.ed-main .preview-bar { flex-wrap: nowrap; padding: 8px 14px; }
-.ed-main .preview-bar__title { flex: 1; align-items: center; }
-.ed-main .preview-bar__title .muted { overflow: hidden; text-overflow: ellipsis; }
-.ed-main .preview-bar .actions { flex-wrap: nowrap; }
-@media (max-width: 1100px) { .ed-main .save-state { display: none; } }
-/* Below 1400px there's no How to panel for the pop-up to cover: the page makes room for it. */
+/* The page makes room for the section. */
 .workspace--narrow:has(.side-pop) > .ed-main { width: calc(100% - min(440px, calc(92 * var(--ui-vw, 1vw)))); }
-.workspace--narrow:has(.side-pop) .ed-main .preview-bar__title .muted { display: none; }
-.workspace--narrow:has(.side-pop) .ed-page-pick select { max-width: 170px; }
-.ed-main .save-state { white-space: nowrap; }
-
+.workspace--narrow:has(.side-pop) .workspace--narrow:has(.side-pop) 
 /* ---- Posts (0.30): the list on the left, writing full width, preview and settings on demand -- */
 
 .workspace > .content.posts-main, .workspace--narrow > .content.posts-main { padding: 0; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
@@ -1140,43 +1136,6 @@ ul.library__layouts { list-style: none; margin: 0; padding: 0; }
 .palette .block-tile__remove { position: absolute; top: 2px; right: 2px; }
 .ui-modal:has(.palette--tiles) { width: min(860px, calc(94 * var(--ui-vw, 1vw))); }
 
-/* The editor's bar when the page column is narrow, e.g. with a section open (0.32): shorter labels. */
-.ed-main { container: edmain / inline-size; }
-.ed-main .lbl-short { display: none; }
-@container edmain (max-width: 900px) {
-  .ed-main .lbl-long { display: none; }
-  .ed-main .lbl-short { display: inline; }
-  .ed-main .save-state, .ed-main .preview-bar__title .muted { display: none; }
-  .ed-page-pick select { max-width: 170px; }
-}
-
-/* ==== On its own, without StudioHub (0.38) ==== */
-
-.ic { vertical-align: -3px; }
-.modal-form { display: flex; flex-direction: column; gap: 14px; }
-.btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
-.people-table .table__actions { width: 1%; white-space: nowrap; text-align: right; }
-.people-table .table__actions .btn { margin-left: 8px; }
-.recovery-codes ~ .check { margin-top: 12px; }
-.choice { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
-.choice legend { margin-bottom: 6px; padding: 0; color: var(--ui-label); font-size: 13px; font-weight: 700; }
-.person-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--ui-border); font-size: 14px; }
-.person-row .btn { flex: none; }
-.activity__when { width: 210px; color: var(--ui-muted); white-space: nowrap; }
-.colour-pair { display: flex; gap: 8px; }
-.field .colour-pair input[type="color"] { flex: none; width: 44px; height: auto; padding: 3px; cursor: pointer; }
-.logo-slot { display: grid; gap: 8px; margin-top: 14px; }
-.logo-slot__box { display: grid; place-items: center; min-height: 72px; padding: 12px; border: 1px solid var(--ui-border); border-radius: 8px; font-size: 13px; }
-.logo-slot__box--light { background: #fff; color: #5f6672; }
-.logo-slot__box--dark { background: #17151f; color: #a9abb0; }
-.logo-slot__box img { max-width: 180px; max-height: 48px; }
-
-/* ---- The sign-in pages on their own: the business's name at the top, a card, its links below ---- */
-.auth2 {
-  --auth-accent: var(--ui-accent); --auth-ink: #fff;
-  min-height: calc(100 * var(--ui-vh, 1dvh)); display: flex; flex-direction: column;
-  background: radial-gradient(ellipse 70% 60% at 50% 40%, color-mix(in srgb, var(--auth-accent) 22%, transparent), transparent 70%), var(--ui-bg);
-}
 .auth2__top { display: flex; align-items: center; justify-content: space-between; padding: 26px 40px; }
 .auth2__brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ui-text); font-size: 20px; font-weight: 700; text-decoration: none; }
 .auth2__brand svg { width: 28px; height: 28px; color: var(--auth-accent); }

@@ -1,17 +1,19 @@
 /**
- * The app bar across the top of every screen (0.39): Pages and Posts, the everyday work, then one
- * Manage button for the rest. On the right: Publish, light or dark and, on Pages' own install, the
- * palette (Appearance) and the menu under your name (Account, Sign out), as in Inbox.
+ * The app bar across the top of every screen: Pages and Posts, the everyday work, then one Manage
+ * button for the rest (0.39). On the page editor there's no second bar under it (0.40): Pages becomes
+ * the page's own menu, and Preview sits beside Publish. On the right, on Pages' own install, the
+ * palette (Appearance, light or dark included) and the menu under your name.
  */
 
 import { Menu, MenuAction, MenuLink, PanelButtons } from '@studioapps/ui';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { setAdvanced, useAdvanced, useAdvancedFrom } from './advanced';
 import { api, type Change, type PublishResult } from './api';
 import { OPEN_PUBLISH } from './sides';
 import { Link, usePath } from './router';
 import { can, useCurrentSite } from './site';
-import { DesignIcon, MessagesIcon, MoonIcon, OwnerIcon, PaletteIcon, SettingsIcon, SunIcon } from './icons';
+import { CheckIcon, DesignIcon, MessagesIcon, MoonIcon, OwnerIcon, PaletteIcon, SettingsIcon, SunIcon } from './icons';
 import { Appearance } from './pages/Appearance';
 import { useSession } from './session';
 import { useTheme } from './theme';
@@ -73,7 +75,8 @@ function NavLink({ item, active, count = 0 }: { item: Section; active: boolean; 
   );
 }
 
-export function AppBar() {
+/** `page`: the page editor's menu, in place of the Pages link; `status`: its saving; `tools`: Preview. */
+export function AppBar({ page, status, tools }: { page?: ComponentChildren; status?: ComponentChildren; tools?: ComponentChildren } = {}) {
   const phone = usePhone();
   const path = usePath();
   const [, setTheme] = useTheme();
@@ -98,6 +101,8 @@ export function AppBar() {
   // Messages from contact forms: how many are new, checked when the screen changes and every few minutes.
   const { siteId, role } = useCurrentSite();
   const allowed = can(role);
+  useAdvancedFrom(siteId);
+  const advanced = useAdvanced();
   const [unread, setUnread] = useState(0);
   useEffect(() => {
     if (!siteId || !allowed.edit) return;
@@ -115,7 +120,9 @@ export function AppBar() {
     <header class="app-bar">
       <Brand />
       <nav aria-label="Main" class="app-bar__nav">
-        {NAV.filter((item) => !item.icon && allowed[item.needs]).map((item) => <NavLink key={item.href} item={item} active={isIn(item)} />)}
+        {NAV.filter((item) => !item.icon && allowed[item.needs]).map((item) => (
+          item.href === '/pages' && page ? page : <NavLink key={item.href} item={item} active={isIn(item)} />
+        ))}
         {/* One thing to manage (an author's Media, say) needs no menu. */}
         {manage.length === 1 && <NavLink item={manage[0]!} active={isIn(manage[0]!)} count={count(manage[0]!)} />}
         {manage.length > 1 && (
@@ -131,14 +138,21 @@ export function AppBar() {
                 {count(item) > 0 && <span class="app-bar__count">{count(item)} new</span>}
               </Link>
             ))}
+            <button type="button" role="menuitemcheckbox" aria-checked={advanced} onClick={() => setAdvanced(!advanced)}
+                    class="app-menu__item app-menu__action manage__item manage__item--apart"
+                    title="Design visually, the section library, and the Settings most sites never need">
+              <span class="manage__tick">{advanced && <CheckIcon />}</span><span class="app-menu__label">Show advanced tools</span>
+            </button>
           </Menu>
         )}
+        {status}
       </nav>
       <div class="app-bar__user">
         <PanelButtons />
+        {tools}
         {allowed.edit && <PublishButton />}
-        {/* On a phone with the menu under your name, it's in there. */}
-        {(HUB || !phone) && (
+        {/* On its own install, light or dark is in Appearance, beside it. */}
+        {HUB && (
           <button type="button" class="app-bar__link app-bar__button"
                   onClick={switchTheme}
                   aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
@@ -157,7 +171,6 @@ export function AppBar() {
                 buttonClass={phone ? 'app-bar__who' : ''}>
             {phone && <p class="app-bar__name"><strong>{name}</strong>{user.name && <span>{user.email}</span>}</p>}
             <MenuLink href="/me/account" label="Account" />
-            {phone && <MenuAction label={theme === 'dark' ? 'Light mode' : 'Dark mode'} onClick={switchTheme} />}
             {phone && <MenuAction label="Appearance" onClick={() => setAppearance(true)} />}
             <MenuAction label="Sign out" onClick={() => void signOut()} />
           </Menu>

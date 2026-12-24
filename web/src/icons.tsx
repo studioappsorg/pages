@@ -25,3 +25,4 @@ export const MessagesIcon = () => <Icon><rect x="3" y="5" width="18" height="14"
 export const DesignIcon = () => <Icon><path d="M4 20c3.5 0 5-1.200 5-3.500a2.500 2.500 0 0 0-5 0c0 1.500-.5 2.500-1.500 3 .5.300 1 .5 1.500.5z" /><path d="M8.500 14 18.800 3.700a1.700 1.700 0 0 1 2.400 2.400L11 16.500" /></Icon>;
 export const SettingsIcon = () => <Icon><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></Icon>;
 export const OwnerIcon = () => <Icon><path d="M4 10v9.500h16V10M3 10l1.800-5.500h14.400L21 10zM10 19.500V14h4v5.500" /></Icon>;
+export const CheckIcon = () => <Icon><path d="m5 12.500 4.500 4.500L19 7.500" /></Icon>;

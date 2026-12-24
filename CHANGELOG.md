@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.40.0 — 25 December 2026
+
+Simpler to start with, with the rest there when you want it.
+
+- **The section you're working on is always open on the right**, and nothing else ever is. The How to panels are gone from every screen. Pages opens on the page and section you last worked on, or the page's navigation bar the first time. On a phone, tap a section to open it.
+- **Words and pictures first.** A section's other layouts are under **Change layout**, below its fields.
+- **One bar instead of two on the page editor.** Pages becomes the page's own menu: your pages, New page and Page settings. **Preview** holds Desktop, Tablet, Phone and Open in a new tab. On Pages' own install, light or dark is in the palette button's Appearance box.
+- **Show advanced tools**, at the bottom of the Manage menu, for each person. It's off to begin with, and on where a site already uses any of them: Design visually, Save to palette, the Sections library, and Settings' Site values (unless your template has some), Studio Apps, Connections, Redirects and Hooks. Nothing stops working when it's off, and links to those screens still open them.
+- **+ Add section** puts the new section below the one you picked, and never below the footer.
+
 ## 0.39.0 — 24 December 2026
 
 - **A shorter top bar.** Pages and Posts, then one **Manage** button for the rest: Messages, Design, Settings and, for owners on Pages' own install, Owner. The button shows how many messages are new, and reads as the section you're in. It's the same behind StudioHub, without Owner. The page editor and its panels are as they were.

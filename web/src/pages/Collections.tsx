@@ -18,7 +18,6 @@ import { can, useCurrentSite } from '../site';
 import { BASE } from '../studio';
 import { describe, humanise, Notice } from '../ui';
 import { oneOf, usePref } from '../prefs';
-import { helpFor } from '../sides';
 import { GridPages } from '../parts';
 
 const isView = oneOf<'write' | 'preview'>('write', 'preview');
@@ -89,8 +88,8 @@ export function Collections({ collectionId, itemId }: { collectionId?: string; i
     }
   };
 
-  // At first glance (0.30): the posts on the left, the one being written in the middle, how to on
-  // the right. Which collection, its settings and a new one are choices at the top of the list.
+  // At first glance (0.30): the posts on the left, the one being written beside them.
+  // Which collection, its settings and a new one are choices at the top of the list.
   const left: PanelContent = {
     title: collection ? collection.name : 'Posts',
     count: items?.length,
@@ -140,7 +139,7 @@ export function Collections({ collectionId, itemId }: { collectionId?: string; i
   };
 
   return (
-    <Workspace left={left} right={helpFor('/posts')}>
+    <Workspace left={left}>
       <main class="content posts-main">
         {error && <Notice tone="error">{error}</Notice>}
         {siteId && collection && item ? (
