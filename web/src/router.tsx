@@ -72,6 +72,7 @@ export function match(pattern: string, path: string): Record<string, string> | n
 }
 
 interface LinkProps {
+  role?: 'menuitem';
   href: string;
   children: ComponentChildren;
   class?: string;

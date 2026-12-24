@@ -1,4 +1,4 @@
-/** The person's own look on Pages' own install (My settings > Appearance). The work is in look.js
+/** The person's own look on Pages' own install (Appearance, the palette button). The work is in look.js
  * (a copy of StudioHub's /_hub/look.js), which the server's page loads before anything is drawn. */
 
 import { useEffect, useState } from 'preact/hooks';
