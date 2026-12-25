@@ -85,6 +85,19 @@
       "key": "note",
       "type": "text",
       "label": "Small print under the plans"
+    },
+    {
+      "key": "columns",
+      "type": "select",
+      "label": "Columns",
+      "options": [
+        "Automatic",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ]
     }
   ],
   "variations": [

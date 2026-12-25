@@ -131,6 +131,7 @@ def ensure_account(settings: Settings, username: str, library: Any) -> Settings:
         return own
     with _ready_lock:
         if key not in _ready:
+            from .frame import settle_all
             from .sites import seed_sample
             from .templates import register_starters
 
@@ -138,6 +139,7 @@ def ensure_account(settings: Settings, username: str, library: Any) -> Settings:
             migrate(own)
             register_starters(own, library)
             seed_sample(own)
+            settle_all(own, library)
             _ready.add(key)
     return own
 

@@ -86,7 +86,7 @@ def test_going_back_to_a_version(client: TestClient, site_id: str) -> None:
     section = _heading_section(about)
     old = section["values"]["heading"]
     client.patch(f"{api}/sections/{section['id']}", json={"values": {**section["values"], "heading": "Oops"}})
-    client.delete(f"{api}/sections/{about['sections'][-1]['id']}")
+    client.delete(f"{api}/sections/{about['sections'][-2]['id']}")  # (the footer is every page's)
     listed = client.get(f"{api}/pages/{about['id']}/versions").json()
     live = next(v for v in listed if v["live"])
     preview = client.get(f"{api}/pages/{about['id']}/versions/{live['id']}/preview").text

@@ -234,11 +234,14 @@ export interface Live {
   readonly doc: Document | null;
 }
 
-export function LiveFrame({ live, title, sandbox, width, onReady, onChange }: {
+export function LiveFrame({ live, title, sandbox, width, drawAt, onReady, onChange }: {
   live: Ref<Live>;
   title: string;
   sandbox: string;
   width?: string;
+  /** Draw the page at least this wide (px) and shrink it to fit, so a narrow editor still shows the
+      layout a real screen of that size gets. */
+  drawAt?: number;
   /** A frame has loaded. `opened`: the page was just opened, rather than updated. */
   onReady?: (doc: Document, opened: boolean) => void;
   /** The page on screen was changed in place. */
@@ -319,6 +322,19 @@ export function LiveFrame({ live, title, sandbox, width, onReady, onChange }: {
   }), []);
 
   useEffect(() => () => state.current.loading?.(), []);
+
+  useEffect(() => {
+    const el = host.current;
+    if (!el) return;
+    const fit = () => {
+      const scale = drawAt && el.clientWidth ? Math.min(1, el.clientWidth / drawAt) : 1;
+      el.style.setProperty('--fit', String(scale));
+    };
+    fit();
+    const watch = new ResizeObserver(fit);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [drawAt]);
 
   return <div ref={host} class="preview-frame live-frame" style={width ? { width } : undefined} />;
 }

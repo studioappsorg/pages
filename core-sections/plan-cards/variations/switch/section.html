@@ -5,7 +5,7 @@
       <button type="button" :aria-pressed="(!perYear).toString()" @click="perYear = false">{{monthlyLabel}}</button>
       <button type="button" :aria-pressed="perYear.toString()" @click="perYear = true">{{yearlyLabel}}</button>
     </div>
-    <div class="plans__grid">{{#each plans}}
+    <div class="plans__grid" data-ps-cols="{{columns}}">{{#each plans}}
       <article class="plans__card{{#if featured}} plans__card--featured{{/if}}">
         {{#if heading}}<h3 class="plans__name">{{name}}</h3>{{else}}<h2 class="plans__name">{{name}}</h2>{{/if}}
         {{#if yearly}}<p class="plans__price" x-show="!perYear"><strong>{{price}}</strong>{{#if period}}<span>{{period}}</span>{{/if}}</p><p class="plans__price" x-show="perYear" x-cloak><strong>{{yearly}}</strong><span>{{yearlyPeriod}}</span></p>{{else}}{{#if price}}<p class="plans__price"><strong>{{price}}</strong>{{#if period}}<span>{{period}}</span>{{/if}}</p>{{/if}}{{/if}}

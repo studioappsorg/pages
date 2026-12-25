@@ -1,1 +1,41 @@
-{"name": "Featured first"}
+{
+  "name": "Featured first",
+  "fields": [
+    {
+      "key": "largePost",
+      "type": "select",
+      "label": "Large post",
+      "options": [
+        "across the top",
+        "tall, on the left",
+        "tall, on the right"
+      ]
+    },
+    {
+      "key": "pictureWidth",
+      "type": "select",
+      "label": "Picture width",
+      "options": [
+        "three fifths",
+        "half",
+        "one quarter",
+        "one third",
+        "two fifths",
+        "two thirds"
+      ]
+    },
+    {
+      "key": "columns",
+      "type": "select",
+      "label": "Columns for the others",
+      "options": [
+        "3",
+        "2",
+        "4",
+        "5",
+        "6",
+        "1"
+      ]
+    }
+  ]
+}

@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from .. import sites, templates, versions, visual
+from .. import frame, sites, templates, versions, visual
 from ..access import site_access
 from ..config import Settings
 from ..db import now, transaction
@@ -89,7 +89,7 @@ class DesignBody(BaseModel):
 
 
 @router.put("/sites/{site_id}/pages/{page_id}/design")
-def put_design(site_id: str, page_id: str, body: DesignBody, cfg: Cfg) -> dict[str, Any]:
+def put_design(site_id: str, page_id: str, body: DesignBody, cfg: Cfg, lib: Lib) -> dict[str, Any]:
     row = _page_row(cfg, site_id, page_id)
     if row["is_item_template"]:
         raise HTTPException(409, "Item pages are built from sections.")
@@ -97,6 +97,10 @@ def put_design(site_id: str, page_id: str, body: DesignBody, cfg: Cfg) -> dict[s
     with sites.site_db(cfg, site_id) as conn, transaction(conn):
         conn.execute("UPDATE pages SET design = ?, updated_at = ? WHERE id = ?", (json.dumps(design), now(), page_id))
         versions.checkpoint(conn, "page", page_id)
+    ends = frame.placements(_site_lib(cfg, site_id, lib))
+    with sites.site_db(cfg, site_id) as conn:
+        frame.from_design(conn, page_id, ends)
+        frame.spread(conn, page_id, ends)
     return {"saved": True, "sections": len(visual.to_sections(design)) - 1}
 
 

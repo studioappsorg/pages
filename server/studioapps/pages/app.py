@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager
 import anyio
 from fastapi import APIRouter, FastAPI
 
-from . import __version__, devsite, errors, own_sections, refresh, web
+from . import __version__, devsite, errors, frame, own_sections, refresh, web
 from . import hooks as hooks_module
 from .api import auth as auth_api
 from .api import (
@@ -84,6 +84,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         created = seed_sample(settings)
         if created:
             log.info("Created a sample site (%s) from the Product site starter", created)
+        frame.settle_all(settings, app.state.library)
         task = None if settings.hub else asyncio.create_task(_refresher(settings, app.state.library))
         yield
         if task is not None:

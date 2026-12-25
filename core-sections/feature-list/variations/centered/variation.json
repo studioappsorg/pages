@@ -1,3 +1,19 @@
 {
-  "name": "Centred, icons above"
+  "name": "Centred, icons above",
+  "fields": [
+    {
+      "key": "columns",
+      "type": "select",
+      "label": "Columns",
+      "options": [
+        "Automatic",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ]
+    }
+  ]
 }

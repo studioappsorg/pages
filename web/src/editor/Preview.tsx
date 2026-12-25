@@ -17,7 +17,7 @@ const EDITOR_CSS = `
 [data-ps-section].ps-selected { outline: 2px solid #c4602f; outline-offset: -2px; }
 `;
 
-export function Preview({ siteId, pageId, sections, selected, onSelect, width, reloadKey, mode }: {
+export function Preview({ siteId, pageId, sections, selected, onSelect, width, reloadKey, mode, drawAt }: {
   siteId: string;
   pageId: string;
   sections: Section[];
@@ -25,6 +25,8 @@ export function Preview({ siteId, pageId, sections, selected, onSelect, width, r
   onSelect: (id: string) => void;
   width: string;
   reloadKey: number;
+  /** The narrowest screen this width stands for (px). */
+  drawAt?: number;
   /** The colours to show; auto leaves it to the device. */
   mode: 'auto' | 'light' | 'dark';
 }) {
@@ -85,7 +87,7 @@ export function Preview({ siteId, pageId, sections, selected, onSelect, width, r
   };
 
   return (
-    <LiveFrame live={live} width={width} title="Page preview" sandbox="allow-same-origin allow-scripts"
+    <LiveFrame live={live} width={width} drawAt={drawAt} title="Page preview" sandbox="allow-same-origin allow-scripts"
                onReady={onReady} onChange={() => markSelected(false)} />
   );
 }

@@ -2,8 +2,6 @@
 & .pl__head { margin-bottom: var(--ps-space-m); }
 & .pl__head .ps-lead { margin-top: 0.4em; }
 & .pl__items { display: grid; gap: var(--ps-space-m); grid-template-columns: repeat(3, minmax(0, 1fr)); }
-& .pl__items[data-cols="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-& .pl__items[data-cols="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 & .pl__post { display: flex; flex-direction: column; background: var(--ps-card-bg, var(--ps-surface)); border: 1px solid var(--ps-card-border, var(--ps-border)); border-radius: var(--ps-radius); overflow: hidden; }
 & .pl__cover { display: block; }
 & .pl__cover img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: contain; background: var(--ps-surface); }
@@ -17,5 +15,3 @@
 & .pl__summary { margin: 0; color: color-mix(in oklab, var(--ps-text), var(--ps-bg) 15%); }
 & .pl__more { margin: auto 0 0; padding-top: 0.5rem; }
 & .pl__all { margin-top: var(--ps-space-m); text-align: center; }
-@media (max-width: 60rem) { & .pl__items, & .pl__items[data-cols="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 40rem) { & .pl__items, & .pl__items[data-cols] { grid-template-columns: 1fr; } }

@@ -1,5 +1,6 @@
-& .cards__beside { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--ps-space-s); align-items: stretch; }
+& .cards__beside { display: grid; grid-template-columns: var(--ps-pic) var(--ps-rest); gap: var(--ps-space-s); align-items: stretch; }
 & .cards__image { width: 100%; height: auto; align-self: center; border-radius: var(--ps-image-radius, var(--ps-radius)); }
 & div.cards__image { height: 100%; min-height: 20rem; background: var(--ps-surface); }
-& .cards__beside .cards__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (max-width: 52rem) { & .cards__beside, & .cards__beside .cards__grid { grid-template-columns: 1fr; } }
+& .cards__beside[data-side="right"] { grid-template-columns: var(--ps-rest) var(--ps-pic); }
+& .cards__beside[data-side="right"] > .cards__image { order: 2; }
+@media (max-width: 52rem) { & .cards__beside, & .cards__beside[data-side="right"] { grid-template-columns: 1fr; } & .cards__beside[data-side="right"] > .cards__image { order: 0; } }

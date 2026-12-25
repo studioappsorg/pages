@@ -93,6 +93,39 @@ button.ps-btn { font-family: inherit; cursor: pointer; }
 }
 .ps-skip:focus { transform: none; }
 
+/* A navigation bar that stays at the top: it's its section that has to stick, because an element
+   only sticks inside its parent and the section is exactly as tall as the bar. */
+body > .ps-section:has(> [class*="--sticky"]) { position: sticky; top: 0; z-index: 20; }
+html:has(body > .ps-section > [class*="--sticky"]) { scroll-padding-top: 5.5rem; }
+
+/* How many columns a section's cards take, chosen in the editor ("Automatic" leaves it to the
+   section). Fewer on a tablet and one on a phone; small things (logos, photos) keep two there. */
+[data-ps-cols="1"] { --ps-cols: 1; }
+[data-ps-cols="2"] { --ps-cols: 2; }
+[data-ps-cols="3"] { --ps-cols: 3; }
+[data-ps-cols="4"] { --ps-cols: 4; }
+[data-ps-cols="5"] { --ps-cols: 5; }
+[data-ps-cols="6"] { --ps-cols: 6; }
+:is([data-ps-cols="1"], [data-ps-cols="2"], [data-ps-cols="3"], [data-ps-cols="4"], [data-ps-cols="5"], [data-ps-cols="6"]) {
+  grid-template-columns: repeat(var(--ps-cols), minmax(0, 1fr)) !important;
+}
+@media (max-width: 60rem) {
+  :is([data-ps-cols="3"], [data-ps-cols="4"]) { --ps-cols: 2; }
+  :is([data-ps-cols="5"], [data-ps-cols="6"]) { --ps-cols: 3; }
+}
+@media (max-width: 40rem) {
+  :is([data-ps-cols="2"], [data-ps-cols="3"], [data-ps-cols="4"], [data-ps-cols="5"], [data-ps-cols="6"]) { --ps-cols: 1; }
+  [data-ps-tiles]:not([data-ps-cols="1"], [data-ps-cols="Automatic"]) { --ps-cols: 2; }
+}
+
+/* How much of the width a picture takes beside its cards or words. */
+[data-ps-picture] { --ps-pic: minmax(0, 1fr); --ps-rest: minmax(0, 1fr); }
+[data-ps-picture="one quarter"] { --ps-rest: minmax(0, 3fr); }
+[data-ps-picture="one third"] { --ps-rest: minmax(0, 2fr); }
+[data-ps-picture="two fifths"] { --ps-pic: minmax(0, 2fr); --ps-rest: minmax(0, 3fr); }
+[data-ps-picture="three fifths"] { --ps-pic: minmax(0, 3fr); --ps-rest: minmax(0, 2fr); }
+[data-ps-picture="two thirds"] { --ps-pic: minmax(0, 2fr); }
+
 /* Brand logo: the version for dark backgrounds replaces the main one in dark mode. */
 .ps-logo { display: inline-block; height: 2rem; width: auto; object-fit: contain; vertical-align: middle; }
 .ps-logo--dark { display: none; }

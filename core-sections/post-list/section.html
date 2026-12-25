@@ -2,7 +2,7 @@
   <div class="ps-container">
     {{#if heading}}<header class="pl__head"><h2>{{heading}}</h2>{{#if intro}}<p class="ps-lead">{{intro}}</p>{{/if}}</header>{{/if}}
     {{#if posts}}
-    <div class="pl__items" data-cols="{{columns}}" data-page="1" data-ps-paging="{{postsPaging}}">{{#each posts}}<article class="pl__post">
+    <div class="pl__items" data-page="1" data-ps-paging="{{postsPaging}}">{{#each posts}}<article class="pl__post">
       {{#if cover}}<a class="pl__cover" href="{{url}}" tabindex="-1" aria-hidden="true"><img src="{{cover}}" alt="" loading="lazy"></a>{{/if}}
       <div class="pl__body">
         <p class="pl__meta">{{#if date}}<time datetime="{{dateISO}}">{{date}}</time>{{/if}}{{#if author}}<span class="pl__author">{{author}}</span>{{/if}}{{#if category}}{{#if categoryUrl}}<a class="pl__cat" href="{{categoryUrl}}">{{category}}</a>{{else}}<span class="pl__cat">{{category}}</span>{{/if}}{{/if}}</p>

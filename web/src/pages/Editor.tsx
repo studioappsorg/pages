@@ -42,6 +42,8 @@ const WIDTHS: Record<Width, string> = { desktop: '100%', tablet: '820px', phone:
 /** Which colours the preview shows; auto is the device's own. */
 type Mode = 'auto' | 'light' | 'dark';
 const isMode = (v: unknown): v is Mode => v === 'auto' || v === 'light' || v === 'dark';
+/** Just past the widths where sections go to fewer columns, so Desktop shows the desktop layout. */
+const DRAW_AT: Partial<Record<Width, number>> = { desktop: 1000, tablet: 720 };
 const isWidth = oneOf<Width>('desktop', 'tablet', 'phone');
 const SAVE_DELAY = 700;
 
@@ -280,7 +282,8 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
       if (!siteId || !page) return;
       const s = page.sections.find((x) => x.id === id);
       const name = s ? (byId.get(s.component)?.name ?? s.component) : 'this section';
-      if (!confirm(`Delete ${name}? This can't be undone.`)) return;
+      const shared = s && byId.get(s.component)?.placement !== undefined && byId.get(s.component)?.placement !== 'main';
+      if (!confirm(`Delete ${name}${shared ? ' from every page' : ''}? This can't be undone.`)) return;
       pending.current.delete(id);
       await api.deleteSection(siteId, id);
       setPage((p) => p && { ...p, sections: p.sections.filter((x) => x.id !== id) });
@@ -501,7 +504,7 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
         <div class="preview-stage">
           {siteId && page && (
             <Preview siteId={siteId} pageId={page.id} sections={page.sections} selected={selected}
-                     onSelect={choose} width={WIDTHS[width]} reloadKey={reloadKey + (dark?.version ?? 0)} mode={mode} />
+                     onSelect={choose} width={WIDTHS[width]} drawAt={DRAW_AT[width]} reloadKey={reloadKey + (dark?.version ?? 0)} mode={mode} />
           )}
         </div>
       </main>
@@ -512,6 +515,9 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
                  actions={advanced && current && component && (
                    <button type="button" class="btn btn--small" onClick={() => void savePreset(current)}
                            title="Keep this section, as it is now, to add again from + Add section">Save to palette</button>)}>
+          {component && component.placement !== 'main' && (
+            <p class="hint everywhere">On every page: what you change here changes on all of them.</p>
+          )}
           {current && component && context && (
             <SectionFields key={current.id} component={component} section={current} ctx={context}
                            onValues={(v) => setValues(current.id, v)}

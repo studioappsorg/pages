@@ -1,3 +1,18 @@
 {
-  "name": "A photo beside each quote"
+  "name": "A photo beside each quote",
+  "fields": [
+    {
+      "key": "pictureWidth",
+      "type": "select",
+      "label": "Photo width",
+      "options": [
+        "two fifths",
+        "half",
+        "one quarter",
+        "one third",
+        "three fifths",
+        "two thirds"
+      ]
+    }
+  ]
 }

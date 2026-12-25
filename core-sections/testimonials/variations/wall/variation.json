@@ -1,3 +1,17 @@
 {
-  "name": "A wall of cards"
+  "name": "A wall of cards",
+  "fields": [
+    {
+      "key": "columns",
+      "type": "select",
+      "label": "Columns",
+      "options": [
+        "Automatic",
+        "2",
+        "3",
+        "4",
+        "5"
+      ]
+    }
+  ]
 }

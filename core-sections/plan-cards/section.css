@@ -15,3 +15,5 @@
 & .plans__action { margin-top: auto; padding-top: var(--ps-space-xs); }
 & .plans__action .ps-btn { width: 100%; }
 & .plans__note { margin-top: var(--ps-space-m); text-align: center; font-size: var(--ps-step--1); color: var(--ps-muted); }
+& .plans__grid:is([data-ps-cols="4"], [data-ps-cols="5"]) { max-width: none; }
+& .plans__grid { width: 100%; }
