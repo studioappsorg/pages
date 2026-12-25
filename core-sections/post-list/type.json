@@ -50,16 +50,6 @@
       ]
     },
     {
-      "key": "columns",
-      "type": "select",
-      "label": "Cards across",
-      "options": [
-        "3",
-        "2",
-        "4"
-      ]
-    },
-    {
       "key": "readMore",
       "type": "text",
       "label": "Button on each post",

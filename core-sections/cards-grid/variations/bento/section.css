@@ -1,5 +1,13 @@
-& .cards__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: dense; }
+& .cards__grid { grid-auto-flow: dense; }
 & .card:first-child { grid-column: span 2; grid-row: span 2; display: flex; flex-direction: column; justify-content: flex-end; min-height: 22rem; }
+& [data-wide="1"] > .card:first-child { grid-column: span 1; }
+& [data-wide="3"] > .card:first-child { grid-column: span 3; }
+& [data-side="right"] > .card:first-child { grid-column: -3 / -1; }
+& [data-side="right"][data-wide="1"] > .card:first-child { grid-column: -2 / -1; }
+& [data-side="right"][data-wide="3"] > .card:first-child { grid-column: -4 / -1; }
+& [data-high="1"] > .card:first-child { grid-row: span 1; min-height: 0; }
+& [data-high="3"] > .card:first-child { grid-row: span 3; }
+& [data-ps-cols="2"]:not([data-wide="1"]) > .card:first-child { grid-column: 1 / -1; }
 & .card:first-child .card__title { font-size: var(--ps-step-3); }
 & .card:first-child .card__icon { width: 3.4rem; height: 3.4rem; font-size: 1.6rem; }
-@media (max-width: 52rem) { & .cards__grid { grid-template-columns: 1fr; } & .card:first-child { grid-column: auto; grid-row: auto; min-height: 0; } }
+@media (max-width: 60rem) { & .cards__grid > .card:first-child { grid-column: 1 / -1 !important; grid-row: auto !important; min-height: 0; } }

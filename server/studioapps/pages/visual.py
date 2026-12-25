@@ -183,6 +183,11 @@ def live_placeholder(component_id: str, values: dict[str, Any], variant: str | N
     return f"<div {attrs}></div>"
 
 
+def live_component(tag: str) -> str:
+    """The section type a live block's tag stands for."""
+    return htmllib.unescape(dict(_ATTR.findall(tag)).get("data-ps-live", ""))
+
+
 def _live_section(attrs_text: str, n: int) -> SectionData | None:
     attrs = {k: htmllib.unescape(v) for k, v in _ATTR.findall(attrs_text)}
     component_id = attrs.get("data-ps-live", "")

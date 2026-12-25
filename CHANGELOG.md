@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.44.0 — 25 December 2026
+
+- **One navigation bar and footer for the whole site.** They're on every page, posts included, and a
+  change on any page changes them all. Sites made before this take the home page's; a page that had
+  its own keeps it in its history. A deleted one can be brought back from a page's history.
+- **"Stay at the top when scrolling" works**, on every template's navigation bar.
+- **Choose the columns** in every section that shows cards or tiles: cards, numbers, features, team,
+  testimonials, plans, posts, collections, galleries, logos, columns, lists from an API and slides in
+  view. Tablets show fewer and phones one (two for small tiles).
+- **Layouts with a large part are adjustable:** the bento's large card (width, height, side), the
+  picture beside cards or numbers (width, side), the featured post (across the top, or tall on
+  either side) and the picture width in alternating posts and photo testimonials.
+- The editor's Desktop preview is drawn at a desktop width and scaled to fit, so columns show as
+  they will on the site.
+
 ## 0.43.0 — 25 December 2026
 
 - **Images can have a dark version.** Add one beside any image field, or in Media. It belongs to the

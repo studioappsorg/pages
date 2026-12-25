@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
-from .. import editing, sites, templates
+from .. import editing, frame, sites, templates
 from ..access import SiteUser, role_of, site_access
 from ..config import Settings
 from ..integrations import frame_origins
@@ -216,6 +216,13 @@ def duplicate_page(site_id: str, page_id: str, cfg: Cfg) -> dict[str, Any]:
 # --------------------------------------------------------------------------- sections
 
 
+def _share_frame(conn: Any, lib: Library, page_id: str, component_id: str) -> None:
+    """The navigation bar and footer are on every page: a change to either goes to all of them."""
+    ends = frame.placements(templates.site_library(conn, lib))
+    if component_id in ends:
+        frame.spread(conn, page_id, ends)
+
+
 class NewSection(BaseModel):
     component: str = Field(max_length=80)
     values: dict[str, Any] = Field(default_factory=dict)
@@ -243,13 +250,15 @@ def add_section(site_id: str, page_id: str, body: NewSection, cfg: Cfg, lib: Lib
         section_id = editing.add_section(
             conn, page_id, component.id, component.version, values, variant, body.position,
         )  # fmt: skip
+        _share_frame(conn, lib, page_id, component.id)
         return editing.section_dict(editing.section_row(conn, section_id))
 
 
 @router.put("/sites/{site_id}/pages/{page_id}/sections/order", status_code=204)
-def order_sections(site_id: str, page_id: str, body: Order, cfg: Cfg) -> None:
+def order_sections(site_id: str, page_id: str, body: Order, cfg: Cfg, lib: Lib) -> None:
     with sites.site_db(cfg, site_id) as conn:
         editing.order_sections(conn, page_id, body.ids)
+        frame.spread(conn, page_id, frame.placements(templates.site_library(conn, lib)))
 
 
 @router.patch("/sites/{site_id}/sections/{section_id}")
@@ -268,20 +277,25 @@ def update_section(site_id: str, section_id: str, body: SectionChanges, cfg: Cfg
             current = changes.get("values", json.loads(row["values"] or "{}"))
             changes["values"] = variation_defaults(component, changes["variant"], current)
         editing.update_section(conn, section_id, changes)
+        _share_frame(conn, lib, row["page_id"], row["component_id"])
         return editing.section_dict(editing.section_row(conn, section_id))
 
 
 @router.delete("/sites/{site_id}/sections/{section_id}", status_code=204)
-def delete_section(site_id: str, section_id: str, cfg: Cfg) -> None:
+def delete_section(site_id: str, section_id: str, cfg: Cfg, lib: Lib) -> None:
     with sites.site_db(cfg, site_id) as conn:
+        row = editing.section_row(conn, section_id)
         editing.delete_section(conn, section_id)
+        _share_frame(conn, lib, row["page_id"], row["component_id"])
 
 
 @router.post("/sites/{site_id}/sections/{section_id}/copy", status_code=201)
-def copy_section(site_id: str, section_id: str, body: CopyTo, cfg: Cfg) -> dict[str, Any]:
+def copy_section(site_id: str, section_id: str, body: CopyTo, cfg: Cfg, lib: Lib) -> dict[str, Any]:
     with sites.site_db(cfg, site_id) as conn:
         new_section = editing.copy_section(conn, section_id, body.page_id)
-        return editing.section_dict(editing.section_row(conn, new_section))
+        copied = editing.section_row(conn, new_section)
+        _share_frame(conn, lib, copied["page_id"], copied["component_id"])
+        return editing.section_dict(copied)
 
 
 # --------------------------------------------------------------------------- preview

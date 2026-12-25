@@ -1,3 +1,15 @@
 {
-  "name": "List beside the intro"
+  "name": "List beside the intro",
+  "fields": [
+    {
+      "key": "columns",
+      "type": "select",
+      "label": "Columns",
+      "options": [
+        "1",
+        "2",
+        "3"
+      ]
+    }
+  ]
 }

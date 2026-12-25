@@ -27,6 +27,18 @@
           "label": "Text"
         }
       ]
+    },
+    {
+      "key": "across",
+      "type": "select",
+      "label": "Columns side by side",
+      "options": [
+        "Automatic",
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
     }
   ],
   "variations": [

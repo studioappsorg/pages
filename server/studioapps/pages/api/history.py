@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
-from .. import sites, templates, versions
+from .. import frame, sites, templates, versions
 from ..access import site_access
 from ..auth import User, current_user
 from ..config import Settings
@@ -63,7 +63,13 @@ def list_versions(site_id: str, kind: Kind, target: str, cfg: Cfg) -> list[dict[
 
 @router.post("/sites/{site_id}/{kind}/{target}/versions/{version_id}/restore")
 def restore(
-    site_id: str, kind: Kind, target: str, version_id: str, cfg: Cfg, user: Annotated[User, Depends(current_user)]
+    site_id: str,
+    kind: Kind,
+    target: str,
+    version_id: str,
+    cfg: Cfg,
+    lib: Lib,
+    user: Annotated[User, Depends(current_user)],
 ) -> dict[str, Any]:
     with sites.site_db(cfg, site_id) as conn:
         try:
@@ -71,6 +77,8 @@ def restore(
                 versions.restore(conn, _kind(kind), target, version_id, user.name or user.email)
         except versions.NotFound as exc:
             raise HTTPException(404) from exc
+        if kind == "pages":  # the header and footer stay the site's, not the older version's
+            frame.adopt(conn, [target], frame.placements(templates.site_library(conn, lib)))
     return {"restored": version_id}
 
 

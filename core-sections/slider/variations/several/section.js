@@ -2,6 +2,7 @@
 if (!window.Swiper) return;
 var controls = el.querySelector('.slider__controls');
 var several = el.classList.contains('ps-v-several');
+var view = Number(el.querySelector('.swiper').getAttribute('data-view')) || 3;
 controls.hidden = false;
 new Swiper(el.querySelector('.swiper'), {
   slidesPerView: 1,
@@ -11,5 +12,5 @@ new Swiper(el.querySelector('.swiper'), {
   a11y: { enabled: true, prevSlideMessage: 'Previous', nextSlideMessage: 'Next' },
   navigation: { prevEl: el.querySelector('.slider__prev'), nextEl: el.querySelector('.slider__next') },
   pagination: { el: el.querySelector('.slider__dots'), clickable: true },
-  breakpoints: several ? { 720: { slidesPerView: 2, spaceBetween: 20 }, 1040: { slidesPerView: 3, spaceBetween: 24 } } : {}
+  breakpoints: several ? { 720: { slidesPerView: view > 4 ? 3 : 2, spaceBetween: 20 }, 1040: { slidesPerView: view, spaceBetween: 24 } } : {}
 });

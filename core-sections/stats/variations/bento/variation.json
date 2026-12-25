@@ -1,3 +1,37 @@
 {
-  "name": "Bento with a picture"
+  "name": "Bento with a picture",
+  "fields": [
+    {
+      "key": "pictureWidth",
+      "type": "select",
+      "label": "Picture width",
+      "options": [
+        "half",
+        "one quarter",
+        "one third",
+        "two fifths",
+        "three fifths",
+        "two thirds"
+      ]
+    },
+    {
+      "key": "pictureSide",
+      "type": "select",
+      "label": "Picture side",
+      "options": [
+        "left",
+        "right"
+      ]
+    },
+    {
+      "key": "columns",
+      "type": "select",
+      "label": "Columns of numbers",
+      "options": [
+        "2",
+        "1",
+        "3"
+      ]
+    }
+  ]
 }

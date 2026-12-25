@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel, Field
 
-from .. import sites, templates
+from .. import frame, sites, templates
 from ..access import SiteUser, site_access
 from ..auth import Owner, SignedIn
 from ..config import Settings
@@ -153,9 +153,10 @@ class NewSite(TemplateRef):
 
 
 @router.post("/sites", status_code=201)
-def create_site(body: NewSite, cfg: Cfg, _: Owner) -> dict[str, Any]:
+def create_site(body: NewSite, cfg: Cfg, lib: Lib, _: Owner) -> dict[str, Any]:
     _found(cfg, body.template)
     site_id = sites.create_from_template_folder(cfg, templates.template_folder(cfg, body.template), body.name)
+    frame.settle_site(cfg, site_id, lib)
     return sites.get_site(cfg, site_id)
 
 
@@ -164,10 +165,12 @@ class ImportPages(TemplateRef):
 
 
 @router.post("/sites/{site_id}/pages/import", status_code=201)
-def import_pages(site_id: str, body: ImportPages, cfg: Cfg, _: SignedIn) -> dict[str, list[str]]:
+def import_pages(site_id: str, body: ImportPages, cfg: Cfg, lib: Lib, _: SignedIn) -> dict[str, list[str]]:
     _found(cfg, body.template)
     with sites.site_db(cfg, site_id) as conn:
-        return {"pages": templates.import_pages(conn, cfg, site_id, body.template, body.pages)}
+        added = templates.import_pages(conn, cfg, site_id, body.template, body.pages)
+        frame.adopt(conn, added, frame.placements(templates.site_library(conn, lib)))
+        return {"pages": added}
 
 
 class Export(BaseModel):

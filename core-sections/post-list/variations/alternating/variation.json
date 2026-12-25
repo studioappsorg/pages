@@ -1,1 +1,18 @@
-{"name": "Alternating"}
+{
+  "name": "Alternating",
+  "fields": [
+    {
+      "key": "pictureWidth",
+      "type": "select",
+      "label": "Picture width",
+      "options": [
+        "half",
+        "one quarter",
+        "one third",
+        "two fifths",
+        "three fifths",
+        "two thirds"
+      ]
+    }
+  ]
+}

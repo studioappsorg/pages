@@ -1,3 +1,19 @@
 {
-  "name": "Grid"
+  "name": "Grid",
+  "fields": [
+    {
+      "key": "columns",
+      "type": "select",
+      "label": "Columns",
+      "options": [
+        "Automatic",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ]
+    }
+  ]
 }

@@ -116,13 +116,14 @@ function FieldInput({ field, value, onValue, ctx }: {
       );
     case 'select': {
       const options = field.options ?? [];
+      const chosen = options.includes(text) ? text : String(field.default ?? options[0] ?? ''); // what the page shows
       if (options.length <= 3) {
         return (
           <div class="field">
             <span id={id}>{label}</span>
             <div class="segmented segmented--field" role="group" aria-labelledby={id}>
               {options.map((o) => (
-                <button key={o} type="button" aria-pressed={text === o} onClick={() => onValue(o)}>{humanise(o)}</button>
+                <button key={o} type="button" aria-pressed={chosen === o} onClick={() => onValue(o)}>{humanise(o)}</button>
               ))}
             </div>
           </div>
@@ -131,7 +132,7 @@ function FieldInput({ field, value, onValue, ctx }: {
       return (
         <label class="field" for={id}>
           <span>{label}</span>
-          <select id={id} value={text} onChange={(e) => onValue(e.currentTarget.value)}>
+          <select id={id} value={chosen} onChange={(e) => onValue(e.currentTarget.value)}>
             {options.map((o) => <option key={o} value={o}>{humanise(o)}</option>)}
           </select>
         </label>
