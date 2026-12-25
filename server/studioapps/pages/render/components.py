@@ -10,6 +10,7 @@ The built-in library is read from `core-sections/`, a folder per type:
 
     hero/type.json                  id, version, name, category, icon, fields, variations (in order)
     hero/section.html, section.css  shared by the variations
+    hero/section.js                 optional: the script of variations without their own
     hero/variations/<id>/variation.json   name, extra fields, which type fields it shows
     hero/variations/<id>/section.html     optional: its own layout
     hero/variations/<id>/section.css      optional: its own styles (written for the section, `&`)
@@ -298,7 +299,7 @@ def read_type_folder(folder: Path) -> dict[str, Any]:
             item["html"] = own
         if (own_css := text(vf / "section.css")) is not None:
             item["css"] = own_css
-        if (own_js := text(vf / "section.js")) is not None:
+        if (own_js := text(vf / "section.js") or text(folder / "section.js")) is not None:
             item["script"] = own_js
         variations.append(item)
     data["variations"] = variations

@@ -1,0 +1,4 @@
+& .vid__row { display: grid; gap: var(--ps-space-m) var(--ps-space-l); grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; }
+& .vid__row--left { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+& .vid__row--left .vid__figure { order: -1; }
+@media (max-width: 48rem) { & .vid__row { grid-template-columns: minmax(0, 1fr); } & .vid__row--left .vid__figure { order: 0; } }

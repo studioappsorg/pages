@@ -1,0 +1,22 @@
+& .loc { padding-block: var(--ps-space-l); }
+& .loc__head { max-width: 40rem; margin-bottom: var(--ps-space-m); }
+& .loc__inner { display: grid; gap: var(--ps-space-m); grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+& .loc__list { display: grid; gap: var(--ps-space-m); align-content: start; }
+& .loc__item { display: flex; gap: var(--ps-space-s); align-items: flex-start; }
+& .loc__item h3 { margin: 0 0 0.25rem; font-size: var(--ps-step-0); }
+& .loc__item p { margin: 0; overflow-wrap: anywhere; }
+& .loc__item .loc__more { margin-top: 0.25rem; font-weight: 600; font-size: var(--ps-step--1); }
+& .loc__item .loc__note { margin-top: 0.5rem; font-size: var(--ps-step--1); }
+& .loc__grow { flex: 1; min-width: 0; }
+& .loc__hours { margin: 0; }
+& .loc__hours > div { display: flex; justify-content: space-between; gap: var(--ps-space-s); padding-block: 0.35rem; border-bottom: 1px solid var(--ps-border); }
+& .loc__hours > div:last-child { border-bottom: 0; }
+& .loc__hours dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+& .loc__map { position: relative; min-height: 22rem; border: 1px solid var(--ps-border); border-radius: var(--ps-radius); overflow: hidden; background: var(--ps-surface); }
+& .loc__cover { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--ps-space-s); padding: var(--ps-space-m); text-align: center;
+  background: linear-gradient(var(--ps-border) 1px, transparent 1px) 0 0 / 100% 3.5rem, linear-gradient(90deg, var(--ps-border) 1px, transparent 1px) 0 0 / 3.5rem 100%, var(--ps-surface); }
+& .loc__pin { font-size: 2.4rem; line-height: 1; color: var(--ps-accent-text); }
+& .loc__from { margin: 0; padding: 0.2em 0.7em; font-size: var(--ps-step--1); background: var(--ps-surface); border-radius: var(--ps-radius); }
+& .loc__show[hidden] { display: none; }
+& .loc__frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+@media (max-width: 48rem) { & .loc__inner { grid-template-columns: minmax(0, 1fr); } & .loc__map { min-height: 18rem; } }

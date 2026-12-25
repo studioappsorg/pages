@@ -32,13 +32,17 @@ PAGE_CSP = (
 )
 
 
+# What the Video and Map sections load once a visitor asks for it.
+EMBED_ORIGINS = ("https://www.youtube-nocookie.com", "https://player.vimeo.com", "https://www.google.com")
+
+
 def page_csp(site: SiteData | None = None) -> str:
     """The preview's policy: scripts only from the app itself (the runner, section scripts and known
     libraries, never inline); calls to the app itself (connections) and the public APIs the site lists;
-    and frames only from a connected Forms."""
-    frames = " ".join(frame_origins(site.apps)) if site else ""
+    and frames only from a connected Forms and the players and map that sections open."""
+    frames = " ".join([*EMBED_ORIGINS, *(frame_origins(site.apps) if site else [])])
     reach = " ".join(["'self'", *(site.fetch_origins if site else [])])
-    return PAGE_CSP + f"; connect-src {reach}" + (f"; frame-src {frames}" if frames else "")
+    return PAGE_CSP + f"; connect-src {reach}; frame-src {frames}"
 
 
 _SCRIPT_TAG = re.compile(r"<script\b[^>]*>.*?</script>", re.S)
@@ -257,9 +261,11 @@ def add_section(site_id: str, page_id: str, body: NewSection, cfg: Cfg, lib: Lib
     # Start from the component's defaults, so what's stored is what you see.
     variant = _variant(component, body.variant)
     values = {f["key"]: f["default"] for f in component.fields_for(variant) if "default" in f} | body.values
+    # An announcement goes above everything, wherever on the page it was asked for.
+    position = 0 if component.id == "core/announcement" else body.position
     with sites.site_db(cfg, site_id) as conn:
         section_id = editing.add_section(
-            conn, page_id, component.id, component.version, values, variant, body.position,
+            conn, page_id, component.id, component.version, values, variant, position,
         )  # fmt: skip
         _share_frame(conn, lib, page_id, component.id)
         return editing.section_dict(editing.section_row(conn, section_id))

@@ -1,0 +1,180 @@
+{
+  "id": "core/price-list",
+  "version": "1.0.0",
+  "name": "Price list or menu",
+  "category": "Actions",
+  "icon": "receipt",
+  "fields": [
+    {
+      "key": "eyebrow",
+      "type": "text",
+      "label": "Small line above"
+    },
+    {
+      "key": "heading",
+      "type": "text",
+      "label": "Heading",
+      "default": "Our prices"
+    },
+    {
+      "key": "intro",
+      "type": "text",
+      "label": "Introduction",
+      "multiline": true
+    },
+    {
+      "key": "groups",
+      "type": "list",
+      "label": "Groups",
+      "max": 12,
+      "fields": [
+        {
+          "key": "title",
+          "type": "text",
+          "label": "Group name",
+          "help": "Like Starters, or Haircuts"
+        },
+        {
+          "key": "text",
+          "type": "text",
+          "label": "About the group"
+        },
+        {
+          "key": "items",
+          "type": "list",
+          "label": "Items",
+          "max": 40,
+          "fields": [
+            {
+              "key": "name",
+              "type": "text",
+              "label": "Name"
+            },
+            {
+              "key": "price",
+              "type": "text",
+              "label": "Price",
+              "help": "Like $12, or From $80"
+            },
+            {
+              "key": "text",
+              "type": "text",
+              "label": "Description",
+              "multiline": true
+            },
+            {
+              "key": "tag",
+              "type": "text",
+              "label": "Label (optional)",
+              "help": "Like New, V or GF"
+            },
+            {
+              "key": "image",
+              "type": "image",
+              "label": "Picture (for the Pictures layout)"
+            }
+          ]
+        }
+      ],
+      "default": [
+        {
+          "title": "Coffee",
+          "text": "",
+          "items": [
+            {
+              "name": "Flat white",
+              "price": "$5",
+              "text": "",
+              "tag": ""
+            },
+            {
+              "name": "Long black",
+              "price": "$4.50",
+              "text": "",
+              "tag": ""
+            },
+            {
+              "name": "Iced latte",
+              "price": "$6.50",
+              "text": "With a scoop of vanilla ice cream",
+              "tag": "New"
+            }
+          ]
+        },
+        {
+          "title": "Breakfast",
+          "text": "Until 11.30 am",
+          "items": [
+            {
+              "name": "Avocado toast",
+              "price": "$17",
+              "text": "Sourdough, feta, lemon and herbs",
+              "tag": "V"
+            },
+            {
+              "name": "Eggs your way",
+              "price": "$14",
+              "text": "On toast, with tomato relish",
+              "tag": ""
+            },
+            {
+              "name": "Banana bread",
+              "price": "$8",
+              "text": "Toasted, with butter",
+              "tag": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "note",
+      "type": "text",
+      "label": "Small print under the list"
+    },
+    {
+      "key": "buttons",
+      "type": "list",
+      "label": "Buttons",
+      "max": 2,
+      "fields": [
+        {
+          "key": "label",
+          "type": "text",
+          "label": "Label"
+        },
+        {
+          "key": "link",
+          "type": "link",
+          "label": "Link"
+        },
+        {
+          "key": "style",
+          "type": "select",
+          "label": "Style",
+          "options": [
+            "primary",
+            "secondary"
+          ]
+        }
+      ],
+      "default": []
+    },
+    {
+      "key": "columns",
+      "type": "select",
+      "label": "Columns",
+      "options": [
+        "Automatic",
+        "1",
+        "2",
+        "3"
+      ]
+    }
+  ],
+  "variations": [
+    "standard",
+    "cards",
+    "pictures"
+  ]
+}

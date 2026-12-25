@@ -1,0 +1,6 @@
+& .soc { padding-block: var(--ps-space-m); }
+& .soc__inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--ps-space-s) var(--ps-space-m); padding-block: var(--ps-space-m); border-block: 1px solid var(--ps-border); }
+& .soc--left .soc__inner { justify-content: space-between; }
+& .soc__head { text-align: left; }
+& .soc h2 { font-size: var(--ps-step-1); }
+& .soc__links { margin: 0; }

@@ -13,12 +13,12 @@ const SAVED = 'Saved';
 
 /** A symbol for each built-in section, in the same plain style as the other apps. */
 const SYMBOL: Record<string, string> = {
-  'core/hero': '▣', 'core/nav': '▤', 'core/page-header': 'H', 'core/footer': '≡',
+  'core/hero': '▣', 'core/announcement': '!', 'core/nav': '▤', 'core/page-header': 'H', 'core/footer': '≡',
   'core/text': 'Aa', 'core/image': '▧', 'core/image-text': '▥', 'core/gallery': '▦', 'core/slider': '⇆',
   'core/quote': '❝', 'core/testimonials': '★', 'core/faq': '?', 'core/stats': '↗', 'core/team': '☺',
-  'core/logos': '◎', 'core/tabs': '⊟', 'core/code': '>_',
+  'core/logos': '◎', 'core/tabs': '⊟', 'core/video': '▶', 'core/location': '⌖', 'core/code': '>_',
   'core/cards-grid': '⊞', 'core/columns': '‖', 'core/divider': '─', 'core/feature-list': '✓',
-  'core/buttons': '▭', 'core/cta': '➜', 'core/contact-form': '✉', 'core/plan-cards': '$', 'core/search': '⌕',
+  'core/buttons': '▭', 'core/cta': '➜', 'core/contact-form': '✉', 'core/plan-cards': '$', 'core/price-list': '≔', 'core/social': '♡', 'core/search': '⌕',
   'core/post-list': '☷', 'core/collection-list': '☰', 'core/article': '¶', 'core/download-list': '⇩', 'core/api-list': '⇄',
   'studio/form': '✎', 'studio/signup': '@',
 };

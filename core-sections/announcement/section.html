@@ -1,0 +1,6 @@
+<aside class="ann ann--{{colour}}" aria-label="Announcement" data-from="{{from}}" data-until="{{until}}" data-preview="{{preview}}">
+  <div class="ps-container ann__inner">
+    <p class="ann__text">{{#if icon}}<span class="ann__icon" aria-hidden="true">{{> icon icon}}</span> {{/if}}{{text}}{{#if link}} <a class="ann__link" href="{{link}}">{{#if linkLabel}}{{linkLabel}}{{else}}Find out more{{/if}}</a>{{/if}}</p>
+    {{#if close}}<button type="button" class="ann__close" aria-label="Close the announcement" hidden>{{> icon 'x'}}</button>{{/if}}
+  </div>
+</aside>

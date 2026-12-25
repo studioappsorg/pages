@@ -1,0 +1,64 @@
+{
+  "id": "core/announcement",
+  "version": "1.0.0",
+  "name": "Announcement bar",
+  "category": "Headers",
+  "icon": "megaphone",
+  "placement": "header",
+  "fields": [
+    {
+      "key": "text",
+      "type": "text",
+      "label": "Message",
+      "default": "Closed for the holidays from 24 December to 3 January",
+      "multiline": true
+    },
+    {
+      "key": "icon",
+      "type": "icon",
+      "label": "Icon (optional)",
+      "default": "megaphone"
+    },
+    {
+      "key": "linkLabel",
+      "type": "text",
+      "label": "Link label"
+    },
+    {
+      "key": "link",
+      "type": "link",
+      "label": "Link"
+    },
+    {
+      "key": "colour",
+      "type": "select",
+      "label": "Colour",
+      "options": [
+        "accent",
+        "dark",
+        "soft"
+      ]
+    },
+    {
+      "key": "close",
+      "type": "toggle",
+      "label": "Visitors can close it",
+      "default": true,
+      "help": "It stays closed for them until you change the message."
+    },
+    {
+      "key": "from",
+      "type": "date",
+      "label": "Show from (optional)"
+    },
+    {
+      "key": "until",
+      "type": "date",
+      "label": "Last day to show it (optional)",
+      "help": "It goes away by itself after this day."
+    }
+  ],
+  "variations": [
+    "standard"
+  ]
+}

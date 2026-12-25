@@ -1,0 +1,13 @@
+& .price { padding-block: var(--ps-space-l); }
+& .price__head { max-width: 40rem; margin-bottom: var(--ps-space-m); }
+& .price__groups { display: grid; gap: var(--ps-space-m) var(--ps-space-l); grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); align-items: start; }
+& .price__title { margin: 0; font-size: var(--ps-step-2); }
+& .price__text { margin: 0.25rem 0 0; }
+& .price__items { list-style: none; margin: var(--ps-space-s) 0 0; padding: 0; display: grid; gap: 0.9rem; }
+& .price__line { display: flex; align-items: baseline; gap: 0.6rem; }
+& .price__name { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+& .price__dots { flex: 1; min-width: 1rem; border-bottom: 2px dotted var(--ps-border); }
+& .price__price { flex: none; max-width: 50%; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+& .price__tag { display: inline-block; margin-left: 0.25em; padding: 0.1em 0.55em; border-radius: 999px; font-size: 0.72em; font-weight: 650; vertical-align: 0.12em; color: var(--ps-accent-text); background: color-mix(in oklab, var(--ps-accent) 14%, transparent); }
+& .price__about { margin: 0.15rem 0 0; font-size: var(--ps-step--1); max-width: 34rem; }
+& .price__note { margin: var(--ps-space-m) 0 0; font-size: var(--ps-step--1); }

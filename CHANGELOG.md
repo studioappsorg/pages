@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.46.0 — 25 December 2026
+
+- **Announcement bar:** a strip above the navigation bar on every page, for sales or closures. It can
+  have a link, a first and last day (it comes and goes by itself) and a close button.
+- **Map and opening hours:** address, hours, phone and email, beside a map, under a wide one, or
+  without. The map comes from the address, with a link to directions.
+- **Video:** a YouTube or Vimeo address, or a video from your media, centred, wide or beside text.
+- **Price list or menu:** groups of items with prices, descriptions and labels, as dotted lines,
+  cards or with pictures.
+- **Social links:** round icons, icons with names, or one line, on any page.
+- **Drop-downs in the menu:** Settings → Menu, open a link and put it under the one above it. In
+  footers the links are simply listed.
+- Maps and videos load only when a visitor asks for them, so nothing goes to Google, YouTube or Vimeo
+  before that.
+
 ## 0.45.1 — 25 December 2026
 
 - **A light and dark switch in the top bar**, beside the palette, as in Inbox. On phones it's in the

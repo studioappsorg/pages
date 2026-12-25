@@ -1,0 +1,41 @@
+{
+  "name": "Beside text",
+  "fields": [
+    {
+      "key": "side",
+      "type": "select",
+      "label": "Video side",
+      "options": [
+        "right",
+        "left"
+      ]
+    },
+    {
+      "key": "buttons",
+      "type": "list",
+      "label": "Buttons",
+      "max": 2,
+      "fields": [
+        {
+          "key": "label",
+          "type": "text",
+          "label": "Label"
+        },
+        {
+          "key": "link",
+          "type": "link",
+          "label": "Link"
+        },
+        {
+          "key": "style",
+          "type": "select",
+          "label": "Style",
+          "options": [
+            "primary",
+            "secondary"
+          ]
+        }
+      ]
+    }
+  ]
+}

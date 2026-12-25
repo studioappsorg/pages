@@ -411,6 +411,8 @@ export interface NavItem {
   page?: string;
   link?: string;
   style?: 'button';
+  /** Links under this one: it opens as a drop-down (one level). */
+  items?: NavItem[];
 }
 
 export interface Globals extends Record<string, unknown> {

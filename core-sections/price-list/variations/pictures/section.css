@@ -1,0 +1,5 @@
+& .price__item { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: var(--ps-space-s); align-content: center; }
+& .price__item:has(.price__image) { grid-template-columns: 5.5rem minmax(0, 1fr); }
+& .price__image { grid-row: 1 / span 2; align-self: center; width: 100%; height: auto; border-radius: calc(var(--ps-radius) * 0.6); }
+& .price__item:has(.price__image) :is(.price__line, .price__about) { grid-column: 2; }
+& .price__item:has(.price__image):not(:has(.price__about)) .price__line { grid-row: 1 / span 2; align-self: center; }

@@ -1,0 +1,12 @@
+& .ann { background: var(--ps-accent); color: var(--ps-on-accent); font-size: var(--ps-step--1); font-weight: 500; }
+& .ann--dark { background: var(--ps-text); color: var(--ps-bg); }
+& .ann--soft { background: var(--ps-surface); color: var(--ps-text); border-bottom: 1px solid var(--ps-border); }
+/* With dates, its script decides whether today is one of them. */
+& .ann:not([data-from=""][data-until=""], [data-preview="true"], [data-ready]) { display: none; }
+& .ann[hidden], & .ann__close[hidden] { display: none; }
+& .ann__inner { display: flex; align-items: center; justify-content: center; gap: var(--ps-space-s); min-height: 2.75rem; padding-block: 0.5rem; }
+& .ann__text { margin: 0; text-align: center; line-height: 1.4; }
+& .ann__link { color: inherit; font-weight: 650; margin-left: 0.35em; }
+& .ann__close { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; margin-right: -0.5rem; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; }
+& .ann__close:hover { background: color-mix(in oklab, currentColor 16%, transparent); }
+& .ann__close:focus-visible, & .ann__link:focus-visible { outline-color: currentColor; }

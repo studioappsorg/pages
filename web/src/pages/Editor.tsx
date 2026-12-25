@@ -166,7 +166,7 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
     if (!page || page.id !== pageId || !components.length || page.sections.some((s) => s.id === selected)) return;
     const last = workedOn().find(([id]) => id === page.id)?.[1];
     const open = page.sections.find((s) => s.id === last)
-      ?? page.sections.find((s) => byId.get(s.component)?.placement === 'header')
+      ?? page.sections.find((s) => byId.get(s.component)?.placement === 'header' && s.component !== 'core/announcement')
       ?? page.sections[0];
     setSelected(open?.id ?? null);
   }, [page, components, selected]);
@@ -239,7 +239,8 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
       // Below the section you chose; otherwise at the end of the page. Always above its footer.
       const footer = page.sections.findIndex((s) => byId.get(s.component)?.placement === 'footer');
       const end = footer === -1 ? page.sections.length : footer;
-      const at = position ?? (below ? Math.min(page.sections.findIndex((s) => s.id === below) + 1, end) : end);
+      // An announcement goes above everything, the navigation bar included (the server does the same).
+      const at = componentId === 'core/announcement' ? 0 : position ?? (below ? Math.min(page.sections.findIndex((s) => s.id === below) + 1, end) : end);
       const section = await api.addSection(siteId, page.id, componentId, at, preset?.values, preset ? preset.variant : variant);
       setPage((p) => {
         if (!p) return p;

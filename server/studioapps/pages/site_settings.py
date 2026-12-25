@@ -8,7 +8,7 @@ minus lists), kept in the site's settings as `globals_schema`.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import Any
 
 from .editing import Conflict
@@ -17,6 +17,7 @@ from .render.fields import KEY, FieldError, check_fields, safe_url
 RESERVED = {"siteName", "description", "nav"}
 CUSTOM_TYPES = {"text", "markdown", "image", "link", "number", "toggle"}
 MAX_CUSTOM = 40
+MAX_MENU = 20
 
 
 def normalise_schema(schema: Any) -> list[dict[str, Any]]:
@@ -40,6 +41,47 @@ def normalise_schema(schema: Any) -> list[dict[str, Any]]:
     return cleaned
 
 
+def _menu_item(entry: Any, page_ids: set[str], inside: bool = False) -> dict[str, Any] | None:
+    """A link in the menu, or a drop-down: an entry with links under it (one level), which needs no
+    page or address of its own."""
+    label = str(entry.get("label") or "").strip()[:60] if isinstance(entry, Mapping) else ""
+    if not label:
+        return None
+    item: dict[str, Any] = {"label": label}
+    given = entry.get("items")
+    under = [] if inside or not isinstance(given, list) else [i for x in given if (i := _menu_item(x, page_ids, True))]
+    if len(under) > MAX_MENU:
+        raise Conflict(f"Up to {MAX_MENU} links in a drop-down.")
+    if page := str(entry.get("page") or ""):
+        if page not in page_ids:
+            raise Conflict(f"The menu item {label} points at a page that doesn't exist.")
+        item["page"] = page
+    elif link := safe_url(entry.get("link")):
+        item["link"] = link
+    elif not under:
+        raise Conflict(f"The menu item {label} needs a page or a safe address.")
+    if under:
+        item["items"] = under
+    return item
+
+
+def keep_menu(nav: Any, keep: Callable[[Mapping[str, Any]], bool]) -> list[dict[str, Any]]:
+    """The menu with only the links `keep` says yes to, drop-downs included. A drop-down whose own
+    page goes stays for the links under it."""
+    out = []
+    for entry in nav if isinstance(nav, list) else []:
+        if not isinstance(entry, Mapping):
+            continue
+        under = keep_menu(entry.get("items"), keep)
+        rest = {k: v for k, v in entry.items() if k != "items"}
+        if not keep(entry):
+            if not under:
+                continue
+            rest.pop("page", None)
+        out.append({**rest, "items": under} if under else rest)
+    return out
+
+
 def normalise_globals(values: Any, schema: list[dict[str, Any]], page_ids: set[str]) -> dict[str, Any]:
     if not isinstance(values, Mapping):
         raise Conflict("Site values must be an object.")
@@ -48,27 +90,14 @@ def normalise_globals(values: Any, schema: list[dict[str, Any]], page_ids: set[s
         raise Conflict("The site needs a name.")
     nav = []
     for entry in values.get("nav") or []:
-        if not isinstance(entry, Mapping):
+        item = _menu_item(entry, page_ids)
+        if item is None:
             continue
-        label = str(entry.get("label") or "").strip()[:60]
-        if not label:
-            continue
-        item: dict[str, Any] = {"label": label}
-        page = str(entry.get("page") or "")
-        if page:
-            if page not in page_ids:
-                raise Conflict(f"The menu item {label} points at a page that doesn't exist.")
-            item["page"] = page
-        else:
-            link = safe_url(entry.get("link"))
-            if not link:
-                raise Conflict(f"The menu item {label} needs a page or a safe address.")
-            item["link"] = link
         if entry.get("style") == "button":
             item["style"] = "button"
         nav.append(item)
-        if len(nav) > 20:
-            raise Conflict("Up to 20 menu items.")
+        if len(nav) > MAX_MENU:
+            raise Conflict(f"Up to {MAX_MENU} menu items.")
     out: dict[str, Any] = {"siteName": name, "description": str(values.get("description") or "")[:300], "nav": nav}
     for field in schema:
         raw = values.get(field["key"])

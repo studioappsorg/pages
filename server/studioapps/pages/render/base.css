@@ -98,6 +98,24 @@ button.ps-btn { font-family: inherit; cursor: pointer; }
 body > .ps-section:has(> [class*="--sticky"]) { position: sticky; top: 0; z-index: 20; }
 html:has(body > .ps-section > [class*="--sticky"]) { scroll-padding-top: 5.5rem; }
 
+/* Drop-downs in the site's menu (the menu element). */
+.ps-menu { position: relative; }
+.ps-menu > summary { display: inline-flex; align-items: center; gap: 0.45em; list-style: none; cursor: pointer; }
+.ps-menu > summary::-webkit-details-marker { display: none; }
+.ps-menu > summary::after { content: ""; width: 0.42em; height: 0.42em; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-0.12em) rotate(45deg); }
+.ps-menu[open] > summary::after { transform: translateY(0.12em) rotate(225deg); }
+.ps-menu__links {
+  position: absolute; top: calc(100% + 0.4rem); left: 0; z-index: 30; display: grid; gap: 2px;
+  min-width: 12rem; width: max-content; max-width: min(20rem, calc(100vw - 2rem)); padding: 0.4rem;
+  background: var(--ps-bg); border: 1px solid var(--ps-border); border-radius: var(--ps-radius);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.16);
+}
+.ps-menu:not(:has(~ * ~ *)) .ps-menu__links { left: auto; right: 0; }
+.ps-menu__link { padding: 0.55em 0.8em; border-radius: calc(var(--ps-radius) * 0.6); color: var(--ps-text); font-size: var(--ps-step--1); line-height: 1.35; text-decoration: none; }
+.ps-menu__link:hover { background: var(--ps-surface); }
+.ps-menu__link[aria-current] { color: var(--ps-accent-text); font-weight: 600; }
+body > .ps-section:has(.ps-menu):not(:has(> [class*="--sticky"])) { position: relative; z-index: 20; }
+
 /* How many columns a section's cards take, chosen in the editor ("Automatic" leaves it to the
    section). Fewer on a tablet and one on a phone; small things (logos, photos) keep two there. */
 [data-ps-cols="1"] { --ps-cols: 1; }
