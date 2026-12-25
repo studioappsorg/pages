@@ -148,5 +148,5 @@ def test_card_sections_take_a_number_of_columns(lib: Library, component: str, va
     found = lib.get(component)
     assert found is not None
     field = next(f for f in found.fields_for(variant) if f["key"] == key)
-    assert "4" in field["options"]
+    assert {"2", "3"} <= {*field["options"]}
     assert f'data-ps-cols="{{{{{key}}}}}' in found.variation(variant).html
