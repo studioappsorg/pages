@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'preact/hooks';
 import { api, type MediaFolder, type MediaItem } from '../api';
+import { DarkVersion, useDarkImages, type DarkImages } from '../media/DarkVersion';
 import { FolderSelect, formatSize, Library, useMedia } from '../media/Library';
 import { useCurrentSite } from '../site';
 import { describe, Notice } from '../ui';
@@ -11,6 +12,7 @@ export function Media() {
   const media = useMedia(siteId);
   const { items, setItems, error } = media;
   const [selected, setSelected] = useState<MediaItem | null>(null);
+  const dark = useDarkImages(siteId);
   if (siteError || error) return <div class="screen"><Notice tone="error">{siteError ?? error}</Notice></div>;
   return (
     <div class="screen">
@@ -25,7 +27,7 @@ export function Media() {
           <Library siteId={siteId} media={media} selected={selected?.id} onSelect={setSelected} />
         )}
         {siteId && selected && (
-          <Details key={selected.id} siteId={siteId} item={selected} folders={media.folders}
+          <Details key={selected.id} siteId={siteId} item={selected} folders={media.folders} dark={dark}
                    onChange={(item) => { setSelected(item); setItems((items ?? []).map((i) => (i.id === item.id ? item : i))); }}
                    onDeleted={() => { setItems((items ?? []).filter((i) => i.id !== selected.id)); setSelected(null); }} />
         )}
@@ -34,8 +36,8 @@ export function Media() {
   );
 }
 
-function Details({ siteId, item, folders, onChange, onDeleted }: {
-  siteId: string; item: MediaItem; folders: MediaFolder[]; onChange: (item: MediaItem) => void; onDeleted: () => void;
+function Details({ siteId, item, folders, dark, onChange, onDeleted }: {
+  siteId: string; item: MediaItem; folders: MediaFolder[]; dark?: DarkImages; onChange: (item: MediaItem) => void; onDeleted: () => void;
 }) {
   const [alt, setAlt] = useState(item.alt);
   const [name, setName] = useState(item.name);
@@ -90,6 +92,9 @@ function Details({ siteId, item, folders, onChange, onDeleted }: {
         <span>Name</span>
         <input value={name} onInput={(e) => setName(e.currentTarget.value)} />
       </label>
+      {dark && item.kind === 'image' && (
+        <DarkVersion siteId={siteId} image={item.path} dark={dark} base={api.mediaUrl(siteId, '').replace(/\/$/, '')} label={item.name} />
+      )}
       {folders.length > 0 && <FolderSelect folders={folders} value={item.folder} onValue={(f) => void move(f)} label="Folder" />}
       <div class="field">
         <label for="media-alt">Description</label>

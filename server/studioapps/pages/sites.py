@@ -89,6 +89,7 @@ def create_from_template_folder(settings: Settings, folder: Path, name: str | No
     template = json.loads((folder / "template.json").read_text(encoding="utf-8"))
     if template.get("format") != "studiosite/1":
         raise ValueError("Not a studiosite/1 template")
+    from .media import add_dark_images
     from .templates import store_components
 
     site_id = new_id("site")
@@ -120,6 +121,7 @@ def create_from_template_folder(settings: Settings, folder: Path, name: str | No
                 ),
             )
             store_components(conn, template.get("components") or [])
+            add_dark_images(conn, template.get("darkImages") or {})
             for sort, page in enumerate(template.get("pages") or []):
                 conn.execute(
                     "INSERT INTO pages (id, slug, title, seo, is_item_template, sort, status, updated_at, design)"
@@ -238,6 +240,7 @@ def _fetcher(settings: Settings, site_id: str) -> Any:
 
 def load_site(settings: Settings, site_id: str) -> SiteData:
     from .integrations import render_links  # integrations → editing → sites
+    from .media import dark_images
 
     with site_db(settings, site_id) as conn:
         site = conn.execute("SELECT name, theme, globals, settings FROM site").fetchone()
@@ -245,6 +248,7 @@ def load_site(settings: Settings, site_id: str) -> SiteData:
             "SELECT id, slug, title, seo, is_item_template, status, blog FROM pages ORDER BY sort, title"
         ).fetchall()
         library = media_lookup(conn)
+        dark = dark_images(conn)
         collections = load_collections(conn)
     if site is None:
         raise NotFound(site_id)
@@ -260,6 +264,7 @@ def load_site(settings: Settings, site_id: str) -> SiteData:
         fetch_origins=list((settings_json.get("api") or {}).get("fetchOrigins") or []),
         fetch=_fetcher(settings, site_id),
         media=library,
+        dark_images=dark,
         collections=collections,
     )
 

@@ -18,6 +18,7 @@ import { can, useCurrentSite } from '../site';
 import { BASE } from '../studio';
 import { describe, humanise, Notice } from '../ui';
 import { oneOf, usePref } from '../prefs';
+import { useDarkImages } from '../media/DarkVersion';
 import { LiveFrame, type Live } from '../live-frame';
 import { GridPages } from '../parts';
 
@@ -253,6 +254,8 @@ function ItemEditor({ siteId, collection, item, pages, onChange, onDeleted, onRe
     }
   };
 
+  const dark = useDarkImages(siteId, !author);
+
   // Preview, a moment after typing stops.
   useEffect(() => {
     let cancelled = false;
@@ -264,7 +267,7 @@ function ItemEditor({ siteId, collection, item, pages, onChange, onDeleted, onRe
       cancelled = true;
       clearTimeout(t);
     };
-  }, [values, slug, item.published_at]);
+  }, [values, slug, item.published_at, dark?.version]);
 
   const remove = async () => {
     if (!confirm(`Delete "${String(values.title ?? `this ${noun.one}`)}"? This can't be undone.`)) return;
@@ -318,7 +321,7 @@ function ItemEditor({ siteId, collection, item, pages, onChange, onDeleted, onRe
       <div class="item-editor__write" hidden={view !== 'write'}>
         <div class="item-editor__column">
           {author && <p class="muted small">{status === 'published' ? 'Published.' : `A draft. When it's ready, let an editor know: they publish it.`}</p>}
-          <SectionFields component={component} ctx={{ siteId, base: `${BASE}/site/${siteId}`, assets: [], pages, colors: [] }}
+          <SectionFields component={component} ctx={{ siteId, base: `${BASE}/site/${siteId}`, assets: [], pages, colors: [], dark }}
                          section={{ id: item.id, page_id: '', component: 'item', variant: null, values }}
                          onValues={edit} onVariant={() => undefined} />
         </div>

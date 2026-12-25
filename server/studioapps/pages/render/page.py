@@ -75,6 +75,8 @@ class SiteData:
     globals_schema: list[dict[str, Any]] = field(default_factory=list)
     media: dict[str, dict[str, Any]] = field(default_factory=dict)
     """Library images and files by path ("media/med_….webp"): sizes, smaller copies, alt text."""
+    dark_images: dict[str, str] = field(default_factory=dict)
+    """Images with a version for dark mode, by path or address, and that version's."""
     collections: list[CollectionData] = field(default_factory=list)
     apps: dict[str, dict[str, str]] = field(default_factory=dict)
     """Connected Studio apps' public addresses: {"forms": {"url": …}, "campaign": {"url", "account"}}."""
@@ -405,15 +407,37 @@ _IMG = re.compile(r"<img\b[^>]*>")
 _ATTR = re.compile(r'\s([a-z-]+)="([^"]*)"')
 
 
-def _responsive_images(markup: str, media: Mapping[str, Mapping[str, Any]], resolve: Any) -> str:
+_ONE_MODE = ("ps-only-light", "ps-only-dark", "ps-logo--has-dark", "ps-logo--dark")
+
+
+def _responsive_images(
+    markup: str, media: Mapping[str, Mapping[str, Any]], resolve: Any, dark: Mapping[str, str] | None = None
+) -> str:
     """Give library images their smaller copies (srcset), their size (no layout shift once
-    loaded), and the library's alt text when the section left it blank."""
-    if not media:
+    loaded), and the library's alt text when the section left it blank. An image with a dark version
+    is followed by it, and base.css shows the one for the page's mode."""
+    if not media and not dark:
         return markup
+    dark_by_url = {resolve(image): resolve(other) for image, other in (dark or {}).items()}
     by_url = {resolve(path): item for path, item in media.items()}
 
-    def fix(match: re.Match[str]) -> str:
+    def both(match: re.Match[str]) -> str:
         tag = match.group(0)
+        attrs = dict(_ATTR.findall(tag))
+        other = dark_by_url.get(html.unescape(attrs.get("src", "")))
+        if other is None or any(name in _ONE_MODE for name in attrs.get("class", "").split()):
+            return fix(tag)
+        light = fix(_with_class(tag, "ps-only-light"))
+        # The same tag with the other image. It's always lazy: a hidden lazy image is never fetched.
+        twin = re.sub(r'\s(?:src|srcset|sizes|width|height|id|loading|fetchpriority|alt)="[^"]*"', "", tag)
+        # One of the two sets a size (a logo's height); both together are the light image's own shape.
+        given = [key for key in ("width", "height") if key in attrs]
+        size = f' {given[0]}="{attrs[given[0]]}"' if len(given) == 1 else ""
+        alt = dict(_ATTR.findall(light)).get("alt", "")
+        start = f'<img src="{html.escape(other)}" alt="{alt}" loading="lazy"{size}'
+        return light + fix(_with_class(start + twin[len("<img") :], "ps-only-dark"))
+
+    def fix(tag: str) -> str:
         attrs = dict(_ATTR.findall(tag))
         item = by_url.get(html.unescape(attrs.get("src", "")))
         if item is None:
@@ -433,7 +457,13 @@ def _responsive_images(markup: str, media: Mapping[str, Mapping[str, Any]], reso
         end = -2 if tag.endswith("/>") else -1
         return f"{tag[:end].rstrip()} {' '.join(extra)}{tag[end:]}"
 
-    return _IMG.sub(fix, markup)
+    return _IMG.sub(both, markup)
+
+
+def _with_class(tag: str, name: str) -> str:
+    if re.search(r'\sclass="', tag):
+        return re.sub(r'(\sclass="[^"]*)"', rf'\1 {name}"', tag, count=1)
+    return tag.replace("<img", f'<img class="{name}"', 1)
 
 
 def _brand(site: SiteData, resolve: Any) -> dict[str, Any]:
@@ -561,7 +591,9 @@ def render_one(
     component: Component, section: SectionData, site: SiteData, shared: Mapping[str, Any], resolve: Any
 ) -> str:
     """One section, as it appears on a page (the visual editor draws live blocks with this)."""
-    return _responsive_images(render_section(component, section, shared, resolve), site.media, resolve)
+    return _responsive_images(
+        render_section(component, section, shared, resolve), site.media, resolve, site.dark_images
+    )
 
 
 _LAZY_IMG = re.compile(r'<img\b[^>]*\bloading="lazy"[^>]*>')
@@ -603,7 +635,7 @@ def _assemble(
             continue
         if section.component_id == HTML_PIECE:
             piece = resolve_refs(str(section.values.get("html") or ""), resolve)
-            main.append(_responsive_images(piece, site.media, resolve))
+            main.append(_responsive_images(piece, site.media, resolve, site.dark_images))
             # Sections first placed as HTML keep their own classes, so bring their styles along.
             for found in _COMPONENT_CLASS.findall(piece):
                 match = next((c for c in library.all() if c.css_class == f"ps-c-{found}"), None)
@@ -617,7 +649,7 @@ def _assemble(
             continue
         used[component.id] = component
         target = {"header": header, "footer": footer}.get(component.placement, main)
-        target.append(_responsive_images(render_section(component, section, shared, resolve), site.media, resolve))
+        target.append(render_one(component, section, site, shared, resolve))
 
     component_css = "\n".join(
         f".{c.css_class} {{\n{c.css if c.source == 'core' else resolve_css_urls(c.css, resolve)}\n}}"

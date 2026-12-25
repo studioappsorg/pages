@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from 'preact/hooks';
 import { api, type Asset, type Component, type Field, type IconSets, type PageSummary, type Section, type Values } from '../api';
+import { DarkVersion, type DarkImages } from '../media/DarkVersion';
 import { MediaPicker } from '../media/Picker';
 import { LayoutGrid } from './Layouts';
 import { describe, humanise } from '../ui';
@@ -19,6 +20,8 @@ export interface FieldContext {
   collections?: { id: string; name: string }[];
   /** The page being edited (for drawing layouts). */
   pageId?: string;
+  /** The images' versions for dark mode (absent for people who can't change them). */
+  dark?: DarkImages;
 }
 
 let idCounter = 0;
@@ -407,6 +410,7 @@ function ImageInput({ id, label, value, onValue, ctx, help }: {
                  onInput={(e) => onValue(e.currentTarget.value)} />
         </div>
       </div>
+      {value && ctx.dark && <DarkVersion key={value} siteId={ctx.siteId} image={value} dark={ctx.dark} base={ctx.base} label={label} />}
       {help && <small class="hint">{help}</small>}
       {picking && (
         <MediaPicker siteId={ctx.siteId} current={value} onClose={() => setPicking(false)}

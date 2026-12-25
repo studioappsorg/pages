@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.43.0 — 25 December 2026
+
+- **Images can have a dark version.** Add one beside any image field, or in Media. It belongs to the
+  image, so it's shown in dark mode everywhere that image is used: sections, galleries, posts, menus
+  and footers. An image without one shows in both, as before.
+- **Preview → Light mode / Dark mode** shows the page either way while you edit.
+- A site exported as a template takes its dark versions along.
+
 ## 0.42.0 — 25 December 2026
 
 - **Folders in Media**, inside each other if you like (six deep). Upload into the folder you're in, drag

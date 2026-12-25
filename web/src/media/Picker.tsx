@@ -4,10 +4,11 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { MediaItem } from '../api';
 import { Library, useMedia } from './Library';
 
-export function MediaPicker({ siteId, current, onPick, onClose, kind = 'image' }: {
-  siteId: string; current: string; onPick: (item: MediaItem) => void; onClose: () => void; kind?: 'image' | 'video' | 'file';
+export function MediaPicker({ siteId, current, onPick, onClose, kind = 'image', title }: {
+  siteId: string; current: string; onPick: (item: MediaItem) => void; onClose: () => void; kind?: 'image' | 'video' | 'file'; title?: string;
 }) {
   const noun = kind === 'file' ? 'file' : kind === 'video' ? 'video' : 'image';
+  const heading = title ?? `Choose ${noun === 'image' ? 'an' : 'a'} ${noun}`;
   const dialog = useRef<HTMLDialogElement>(null);
   const media = useMedia(siteId);
   const { items, error } = media;
@@ -19,9 +20,9 @@ export function MediaPicker({ siteId, current, onPick, onClose, kind = 'image' }
     if (items && !selected) setSelected(items.find((i) => i.path === current) ?? null);
   }, [items]);
   return (
-    <dialog ref={dialog} class="modal modal--wide" onClose={onClose} aria-label={`Choose a ${noun}`}>
+    <dialog ref={dialog} class="modal modal--wide" onClose={onClose} aria-label={heading}>
       <div class="modal__head">
-        <h2>Choose {noun === 'image' ? 'an' : 'a'} {noun}</h2>
+        <h2>{heading}</h2>
         <button type="button" class="icon-btn" aria-label="Close" onClick={() => dialog.current?.close()}>✕</button>
       </div>
       <div class="modal__body">

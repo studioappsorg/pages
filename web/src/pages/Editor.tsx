@@ -29,6 +29,7 @@ import { PageSettings } from '../editor/PageSettings';
 import { Palette } from '../editor/Palette';
 import { LayoutDialog } from '../editor/Layouts';
 import { Preview } from '../editor/Preview';
+import { useDarkImages } from '../media/DarkVersion';
 import { navigate, onLeave } from '../router';
 import { useAdvanced } from '../advanced';
 import { CheckIcon } from '../icons';
@@ -38,6 +39,9 @@ import { describe, humanise, Notice } from '../ui';
 
 type Width = 'desktop' | 'tablet' | 'phone';
 const WIDTHS: Record<Width, string> = { desktop: '100%', tablet: '820px', phone: '390px' };
+/** Which colours the preview shows; auto is the device's own. */
+type Mode = 'auto' | 'light' | 'dark';
+const isMode = (v: unknown): v is Mode => v === 'auto' || v === 'light' || v === 'dark';
 const isWidth = oneOf<Width>('desktop', 'tablet', 'phone');
 const SAVE_DELAY = 700;
 
@@ -95,6 +99,9 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
   const [newPageTitle, setNewPageTitle] = useState<string | null>(null);
 
   const [width, setWidth] = usePref<Width>('preview-width', 'desktop', isWidth);
+  const [mode, setMode] = usePref<Mode>('preview-mode', 'auto', isMode);
+  const shownMode = mode === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : mode;
+  const dark = useDarkImages(siteId);
   const [open, setOpen] = useState<'settings' | 'pages' | null>(null);
   // The visual editor (GrapesJS) is loaded only when a page is designed visually.
   const [designing, setDesigning] = useState(false);
@@ -428,14 +435,14 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
     const Visual = visualModule?.VisualEditor;
     return <><AppBar page={pageMenu} />{pagesModal}{Visual ? (
       <Visual key={page.id} siteId={siteId} page={page} components={byId}
-              ctx={{ siteId: site.id, base: site.preview_base, assets, pages: pages ?? [], colors, collections, pageId: page?.id }}
+              ctx={{ siteId: site.id, base: site.preview_base, assets, pages: pages ?? [], colors, collections, pageId: page?.id, dark }}
               onConverted={() => void refreshPages()}
               onExit={() => { setDesigning(false); void refreshPages(); api.page(siteId, page.id).then(setPage, () => undefined); }} />
     ) : <main class="content"><p class="muted">Opening the visual editor…</p></main>}</>;
   }
 
   const choosingComponent = choosing ? byId.get(choosing.component) : undefined;
-  const context = site && { siteId: site.id, base: site.preview_base, assets, pages: pages ?? [], colors, collections, pageId: page?.id };
+  const context = site && { siteId: site.id, base: site.preview_base, assets, pages: pages ?? [], colors, collections, pageId: page?.id, dark };
 
   const status = <span class={`save-state save-state--${save}`} role="status">{saveLabel}</span>;
   const previewMenu = page && (
@@ -443,6 +450,12 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
       {(Object.keys(WIDTHS) as Width[]).map((w) => (
         <button key={w} type="button" role="menuitemradio" aria-checked={width === w} class="app-menu__item app-menu__action manage__item" onClick={() => setWidth(w)}>
           <span class="manage__tick">{width === w && <CheckIcon />}</span><span class="app-menu__label">{humanise(w)}</span>
+        </button>
+      ))}
+      {(['light', 'dark'] as const).map((m) => (
+        <button key={m} type="button" role="menuitemradio" aria-checked={shownMode === m} onClick={() => setMode(m)}
+                class={`app-menu__item app-menu__action manage__item${m === 'light' ? ' manage__item--apart' : ''}`}>
+          <span class="manage__tick">{shownMode === m && <CheckIcon />}</span><span class="app-menu__label">{humanise(m)} mode</span>
         </button>
       ))}
       <a class="app-menu__item manage__item manage__item--apart" role="menuitem" href={api.siteUrl(siteId ?? '', page.slug)} target="_blank" rel="noopener">
@@ -488,7 +501,7 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
         <div class="preview-stage">
           {siteId && page && (
             <Preview siteId={siteId} pageId={page.id} sections={page.sections} selected={selected}
-                     onSelect={choose} width={WIDTHS[width]} reloadKey={reloadKey} />
+                     onSelect={choose} width={WIDTHS[width]} reloadKey={reloadKey + (dark?.version ?? 0)} mode={mode} />
           )}
         </div>
       </main>

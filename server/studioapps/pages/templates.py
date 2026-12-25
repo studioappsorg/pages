@@ -367,8 +367,19 @@ def read_template(folder: Path, core: Library, report: Report) -> tuple[dict[str
         "globalsSchema": schema,
         "pages": pages,
         "collections": _read_collections(data, pages, report),
+        "darkImages": _read_dark_images(data, folder),
     }
     return clean, components
+
+
+def _read_dark_images(data: dict[str, Any], folder: Path) -> dict[str, str]:
+    """The template's images with a version for dark mode (0.43): both are its own files."""
+    given = data.get("darkImages")
+
+    def own(path: Any) -> bool:
+        return isinstance(path, str) and path.startswith("assets/") and ".." not in path and (folder / path).is_file()
+
+    return {k: v for k, v in given.items() if own(k) and own(v)} if isinstance(given, dict) else {}
 
 
 _MEDIA_REF = re.compile(r"(?<![A-Za-z0-9_/.-])media/[A-Za-z0-9][A-Za-z0-9._/-]{0,200}")
@@ -680,6 +691,7 @@ def activation_plan(conn: sqlite3.Connection, settings: Settings, tid: str, core
 
 def activate(conn: sqlite3.Connection, settings: Settings, site_id: str, tid: str, mapping: dict[str, str],
              core: Library) -> None:  # fmt: skip
+    from .media import add_dark_images
     from .sites import assets_dir
 
     data = load(settings, tid)
@@ -690,6 +702,7 @@ def activate(conn: sqlite3.Connection, settings: Settings, site_id: str, tid: st
     copy_assets(template_folder(settings, tid), assets_dir(settings, site_id))
     with transaction(conn):
         store_components(conn, data["components"])
+        add_dark_images(conn, data.get("darkImages") or {})
         for old, new in mapping.items():
             if new:
                 version = new_lib.get(new).version  # type: ignore[union-attr]
@@ -708,6 +721,7 @@ def import_pages(
     conn: sqlite3.Connection, settings: Settings, site_id: str, tid: str, page_ids: list[str]
 ) -> list[str]:
     """Add some of a template's pages to a site (new ids; addresses made unique)."""
+    from .media import add_dark_images
     from .sites import assets_dir
 
     data = load(settings, tid)
@@ -718,6 +732,7 @@ def import_pages(
     created = []
     with transaction(conn):
         store_components(conn, data["components"])
+        add_dark_images(conn, data.get("darkImages") or {})
         sort = conn.execute("SELECT COALESCE(MAX(sort), -1) + 1 FROM pages").fetchone()[0]
         for page in wanted:
             page_id = new_id("pg", 10)
@@ -775,6 +790,7 @@ def export_site(
     with_content: bool,
 ) -> tuple[bytes, str]:
     """The site as a template zip, and its file name."""
+    from .media import dark_images
     from .sites import assets_dir, media_dir
 
     if not TEMPLATE_ID.match(template_id):
@@ -875,6 +891,12 @@ def export_site(
     }
     if with_content:
         out_globals |= {f["key"]: globals_.get(f["key"]) for f in schema}
+    # Dark versions of the images that go along (the template's own files always do).
+    dark = {
+        portable(image): portable(other)
+        for image, other in dark_images(conn).items()
+        if (image in media_files or image.startswith("assets/")) and not other.startswith("http")
+    }
     own = [c for cid in sorted(used) if (c := library.get(cid)) is not None and c.source != "core"]
     template = {
         "format": FORMAT,
@@ -897,6 +919,7 @@ def export_site(
         "globalsSchema": schema,
         "pages": out_pages,
         "collections": out_collections,
+        "darkImages": dark,
     }
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zf:

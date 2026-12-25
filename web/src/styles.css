@@ -437,6 +437,12 @@ button.image-input__thumb:hover { border-color: var(--ui-accent); }
 .brand__more summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--ui-link); }
 .brand__more[open] { display: grid; gap: 8px; }
 .logo-grid { display: grid; gap: 10px; }
+.dark-version { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; }
+.dark-version__thumb { flex: none; width: 48px; height: 36px; padding: 3px; border: 1px solid var(--ui-border); border-radius: 6px; background: #161a22; cursor: pointer; }
+.dark-version__thumb img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.dark-version__text { font-size: 13px; margin-right: auto; }
+.dark-version__error { color: var(--ui-danger); }
+.dark-version .hint { flex-basis: 100%; }
 .logo-input { display: flex; gap: 12px; align-items: center; }
 .logo-input.is-disabled { opacity: 0.6; }
 .logo-input__thumb {
