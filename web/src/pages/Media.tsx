@@ -1,14 +1,15 @@
 /** The Media screen: the site's images, their descriptions, and where they're used. */
 
 import { useEffect, useState } from 'preact/hooks';
-import { api, type MediaItem } from '../api';
-import { formatSize, Library, useMedia } from '../media/Library';
+import { api, type MediaFolder, type MediaItem } from '../api';
+import { FolderSelect, formatSize, Library, useMedia } from '../media/Library';
 import { useCurrentSite } from '../site';
 import { describe, Notice } from '../ui';
 
 export function Media() {
   const { siteId, error: siteError } = useCurrentSite();
-  const [items, setItems, error] = useMedia(siteId);
+  const media = useMedia(siteId);
+  const { items, setItems, error } = media;
   const [selected, setSelected] = useState<MediaItem | null>(null);
   if (siteError || error) return <div class="screen"><Notice tone="error">{siteError ?? error}</Notice></div>;
   return (
@@ -21,10 +22,10 @@ export function Media() {
       </div>
       <div class="media-screen">
         {siteId && items && (
-          <Library siteId={siteId} items={items} onItems={setItems} selected={selected?.id} onSelect={setSelected} />
+          <Library siteId={siteId} media={media} selected={selected?.id} onSelect={setSelected} />
         )}
         {siteId && selected && (
-          <Details key={selected.id} siteId={siteId} item={selected}
+          <Details key={selected.id} siteId={siteId} item={selected} folders={media.folders}
                    onChange={(item) => { setSelected(item); setItems((items ?? []).map((i) => (i.id === item.id ? item : i))); }}
                    onDeleted={() => { setItems((items ?? []).filter((i) => i.id !== selected.id)); setSelected(null); }} />
         )}
@@ -33,8 +34,8 @@ export function Media() {
   );
 }
 
-function Details({ siteId, item, onChange, onDeleted }: {
-  siteId: string; item: MediaItem; onChange: (item: MediaItem) => void; onDeleted: () => void;
+function Details({ siteId, item, folders, onChange, onDeleted }: {
+  siteId: string; item: MediaItem; folders: MediaFolder[]; onChange: (item: MediaItem) => void; onDeleted: () => void;
 }) {
   const [alt, setAlt] = useState(item.alt);
   const [name, setName] = useState(item.name);
@@ -51,6 +52,14 @@ function Details({ siteId, item, onChange, onDeleted }: {
       onChange(await api.updateMedia(siteId, item.id, { alt, name }));
       setSaved(true);
       setTimeout(() => setSaved(false), 1500);
+    } catch (e) {
+      setError(describe(e));
+    }
+  };
+  const move = async (folder: string | null) => {
+    setError(null);
+    try {
+      onChange(await api.updateMedia(siteId, item.id, { folder: folder ?? '' }));
     } catch (e) {
       setError(describe(e));
     }
@@ -81,6 +90,7 @@ function Details({ siteId, item, onChange, onDeleted }: {
         <span>Name</span>
         <input value={name} onInput={(e) => setName(e.currentTarget.value)} />
       </label>
+      {folders.length > 0 && <FolderSelect folders={folders} value={item.folder} onValue={(f) => void move(f)} label="Folder" />}
       <div class="field">
         <label for="media-alt">Description</label>
         <textarea id="media-alt" rows={3} value={alt} maxLength={300} aria-describedby="media-alt-hint"

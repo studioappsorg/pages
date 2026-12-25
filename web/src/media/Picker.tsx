@@ -9,7 +9,8 @@ export function MediaPicker({ siteId, current, onPick, onClose, kind = 'image' }
 }) {
   const noun = kind === 'file' ? 'file' : kind === 'video' ? 'video' : 'image';
   const dialog = useRef<HTMLDialogElement>(null);
-  const [items, setItems, error] = useMedia(siteId);
+  const media = useMedia(siteId);
+  const { items, error } = media;
   const [selected, setSelected] = useState<MediaItem | null>(null);
   useEffect(() => {
     dialog.current?.showModal();
@@ -25,7 +26,7 @@ export function MediaPicker({ siteId, current, onPick, onClose, kind = 'image' }
       </div>
       <div class="modal__body">
         {error && <p class="notice notice--error">{error}</p>}
-        {items && <Library siteId={siteId} kind={kind} items={items} onItems={setItems} selected={selected?.id}
+        {items && <Library siteId={siteId} kind={kind} media={media} start={items.find((i) => i.path === current)?.folder} selected={selected?.id}
                            onSelect={setSelected} onPick={(item) => { onPick(item); dialog.current?.close(); }} />}
       </div>
       <div class="modal__foot">
