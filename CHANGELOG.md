@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.41.0 — 25 December 2026
+
+- **Your logo in the footer.** Every footer now shows the logo from Design → Brand where the site's
+  name was, on every page, with its dark version in dark mode. Without a logo, the name shows as before.
+- Each footer also has a **Logo** field, for a page that needs a different one. Sites already using
+  the Sharp template get it too.
+- Image fields show their help text.
+
 ## 0.40.1 — 25 December 2026
 
 - **The preview no longer reloads as you type.** Only the words, picture or section you change is

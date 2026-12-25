@@ -2,7 +2,7 @@
   "format": "studiosite/1",
   "id": "org.studioapps.templates.sharp",
   "name": "Sharp",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "author": {
     "name": "Studio Apps",
     "url": "https://getstudioapps.com"
@@ -264,12 +264,18 @@
     },
     {
       "id": "sharp/footer",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "name": "Sharp footer",
       "category": "Footers",
       "icon": "layout-bottom",
       "placement": "footer",
       "fields": [
+        {
+          "key": "logo",
+          "type": "image",
+          "label": "Logo (optional)",
+          "help": "For this page only. Left empty, the footer shows your logo from Design → Brand, or the site's name if there isn't one"
+        },
         {
           "key": "text",
           "type": "text",
@@ -320,7 +326,7 @@
           ]
         }
       ],
-      "html": "<footer class=\"sf\">\n  <div class=\"ps-container sf__cols\">\n    <div class=\"sf__col sf__about\">\n      <p class=\"sf__brand\">{{#if brand.logo}}{{> logo}}{{else}}{{site.name}}{{/if}}</p>\n      {{#if text}}<p class=\"sf__text\">{{text}}</p>{{/if}}\n    </div>\n    <div class=\"sf__col\">\n      {{#if menuHeading}}<h3 class=\"sf__heading\">{{menuHeading}}</h3>{{/if}}\n      <nav class=\"sf__menu\" aria-label=\"Footer\">{{> menu}}</nav>\n    </div>\n    <div class=\"sf__col\">\n      {{#if contactsHeading}}<h3 class=\"sf__heading\">{{contactsHeading}}</h3>{{/if}}\n      <p class=\"sf__contacts\">{{#if globals.email}}<a href=\"mailto:{{globals.email}}\">{{globals.email}}</a>{{/if}}{{#if globals.phone}}<a href=\"tel:{{globals.phone}}\">{{globals.phone}}</a>{{/if}}</p>\n      {{#if social}}{{#if socialHeading}}<h3 class=\"sf__heading sf__heading--next\">{{socialHeading}}</h3>{{/if}}<ul class=\"sf__social\" role=\"list\">{{#each social}}<li><a href=\"{{link}}\" aria-label=\"{{label}}\"><img src=\"{{icon}}\" alt=\"\" width=\"22\" height=\"22\"></a></li>{{/each}}</ul>{{/if}}\n    </div>\n  </div>\n  <p class=\"ps-container sf__legal\">© {{year}} {{#if globals.copyright}}{{globals.copyright}}{{else}}{{site.name}}{{/if}}. All rights reserved.</p>\n</footer>",
+      "html": "<footer class=\"sf\">\n  <div class=\"ps-container sf__cols\">\n    <div class=\"sf__col sf__about\">\n      <p class=\"sf__brand\">{{#if logo}}<img class=\"ps-logo\" src=\"{{logo}}\" alt=\"{{site.name}}\" height=\"32\">{{else}}{{> logo}}{{/if}}</p>\n      {{#if text}}<p class=\"sf__text\">{{text}}</p>{{/if}}\n    </div>\n    <div class=\"sf__col\">\n      {{#if menuHeading}}<h3 class=\"sf__heading\">{{menuHeading}}</h3>{{/if}}\n      <nav class=\"sf__menu\" aria-label=\"Footer\">{{> menu}}</nav>\n    </div>\n    <div class=\"sf__col\">\n      {{#if contactsHeading}}<h3 class=\"sf__heading\">{{contactsHeading}}</h3>{{/if}}\n      <p class=\"sf__contacts\">{{#if globals.email}}<a href=\"mailto:{{globals.email}}\">{{globals.email}}</a>{{/if}}{{#if globals.phone}}<a href=\"tel:{{globals.phone}}\">{{globals.phone}}</a>{{/if}}</p>\n      {{#if social}}{{#if socialHeading}}<h3 class=\"sf__heading sf__heading--next\">{{socialHeading}}</h3>{{/if}}<ul class=\"sf__social\" role=\"list\">{{#each social}}<li><a href=\"{{link}}\" aria-label=\"{{label}}\"><img src=\"{{icon}}\" alt=\"\" width=\"22\" height=\"22\"></a></li>{{/each}}</ul>{{/if}}\n    </div>\n  </div>\n  <p class=\"ps-container sf__legal\">© {{year}} {{#if globals.copyright}}{{globals.copyright}}{{else}}{{site.name}}{{/if}}. All rights reserved.</p>\n</footer>",
       "css": "& .sf { padding-block: var(--ps-space-l) var(--ps-space-m); border-top: 1px solid var(--ps-border); }\n& .sf__cols { display: grid; gap: var(--ps-space-l); grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }\n& .sf__brand { font-family: var(--ps-font-heading); font-weight: 700; font-size: var(--ps-step-3); letter-spacing: -0.03em; line-height: 1; margin: 0 0 var(--ps-space-s); }\n& .sf__text { color: var(--ps-muted); max-width: 30ch; margin: 0; }\n& .sf__heading { font-size: var(--ps-step-3); line-height: 1.1; letter-spacing: -0.03em; margin: 0 0 var(--ps-space-s); }\n& .sf__heading--next { margin-top: var(--ps-space-m); }\n& .sf__menu { display: flex; flex-direction: column; align-items: flex-start; gap: 0.45rem; }\n& .nav__link { color: var(--ps-text); text-decoration: none; border-bottom: 1px solid transparent; }\n& .nav__link:hover { color: var(--ps-accent-text); }\n& .nav__link.is-current { border-bottom-color: var(--ps-accent); }\n& .nav__link--button { color: var(--ps-accent-text); }\n& .sf__contacts { display: flex; flex-direction: column; gap: 0.25rem; margin: 0; }\n& .sf__contacts a { color: var(--ps-text); text-underline-offset: 0.2em; }\n& .sf__contacts a:hover { color: var(--ps-accent-text); }\n& .sf__social { list-style: none; margin: 0; padding: 0; display: flex; gap: 0.6rem; }\n& .sf__social a { display: grid; place-items: center; width: 1.8rem; height: 1.8rem; color: var(--ps-text); }\n& .sf__social a { opacity: 0.85; transition: opacity .15s; }\n& .sf__social a:hover { opacity: 1; }\n& .sf__social img { width: 1.35rem; height: 1.35rem; }\n& .sf__legal { margin-top: var(--ps-space-l); text-align: center; font-size: var(--ps-step--1); color: var(--ps-muted); }"
     }
   ],

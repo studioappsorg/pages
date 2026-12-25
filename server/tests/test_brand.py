@@ -1,7 +1,10 @@
 import io
 import json
 import random
+import re
+import sqlite3
 import zipfile
+from pathlib import Path
 
 from fastapi.testclient import TestClient
 from PIL import Image
@@ -182,3 +185,50 @@ def test_templates_carry_the_brand_logo(client: TestClient, site_id: str) -> Non
     assert client.get(f"/api/v1/sites/{new}/theme").json()["theme"]["logo"] == {"main": f"assets/{main}"}
     preview = client.get(f"/api/v1/sites/{new}/preview/home").text
     assert f'class="ps-logo" src="/site/{new}/assets/{main}"' in preview
+
+
+def test_every_footer_can_show_a_logo(client: TestClient, site_id: str) -> None:
+    """The brand's logo takes the place of the site's name in the footer, and a footer can have its own."""
+    page = client.get(f"/api/v1/sites/{site_id}/pages/home").json()
+    section = next(s for s in page["sections"] if s["component"] == "core/footer")
+
+    def drawn(variant: str, logo: str = "") -> str:
+        body = {"page": "home", "sections": [{**section, "variant": variant, "values": {"logo": logo}}]}
+        html = client.post(f"/api/v1/sites/{site_id}/preview", json=body).text
+        return html.split('class="foot__name">', 1)[1].split("</p>", 1)[0]
+
+    for variant in ("standard", "columns"):
+        assert drawn(variant) == "Lumen"
+    main, own = _upload(client, site_id, "logo.png"), _upload(client, site_id, "footer.png", "#A34D26")
+    theme = client.get(f"/api/v1/sites/{site_id}/theme").json()["theme"]
+    client.put(f"/api/v1/sites/{site_id}/theme", json={"value": {**theme, "logo": {"main": main}}})
+    for variant in ("standard", "columns"):
+        assert f"/{main}" in drawn(variant) and "Lumen" not in re.sub(r'alt="[^"]*"', "", drawn(variant))
+        assert f"/{own}" in drawn(variant, own) and f"/{main}" not in drawn(variant, own)
+
+
+def test_sharp_footers_in_use_get_the_logo_field(tmp_path: Path) -> None:
+    """The copy a site keeps of the Sharp footer (0.2.0) becomes the one the template has now."""
+    root = Path(__file__).resolve().parents[2]
+    now_ = next(
+        c
+        for c in json.loads((root / "starter-templates/sharp/template.json").read_text(encoding="utf-8"))["components"]
+        if c["id"] == "sharp/footer"
+    )
+    old = json.loads(json.dumps(now_))
+    old["version"] = "1.0.0"
+    old["fields"] = old["fields"][1:]
+    start, end = old["html"].index("{{#if logo}}"), old["html"].index("</p>")
+    old["html"] = old["html"][:start] + "{{#if brand.logo}}{{> logo}}{{else}}{{site.name}}{{/if}}" + old["html"][end:]
+    conn = sqlite3.connect(tmp_path / "s.db")
+    conn.execute("CREATE TABLE components (id TEXT, version TEXT, source TEXT, definition TEXT)")
+    conn.execute(
+        "INSERT INTO components VALUES (?, ?, 'template', ?)",
+        ("sharp/footer", "1.0.0", json.dumps(old, ensure_ascii=False)),
+    )
+    sql = (root / "server/studioapps/pages/migrations/014_sharp_footer_logo.sql").read_text(encoding="utf-8")
+    for _ in range(2):  # the second time changes nothing
+        conn.executescript(sql)
+    version, definition = conn.execute("SELECT version, definition FROM components").fetchone()
+    conn.close()
+    assert version == "1.1.0" and json.loads(definition) == now_

@@ -292,7 +292,7 @@ const STYLE_ROWS: [keyof BrandStyle, string, [string, string][], string?][] = [
 const RADII = ['0px', '6px', '10px', '14px', '20px'];
 const WIDTHS = ['960px', '1120px', '1160px', '1280px'];
 const LOGOS: [keyof NonNullable<Theme['logo']>, string, string][] = [
-  ['main', 'Logo', 'Shown in the menu instead of the site name'],
+  ['main', 'Logo', 'Shown in the menu and the footer instead of the site name'],
   ['dark', 'Logo on dark backgrounds', 'Optional. Used in dark mode'],
   ['mark', 'Small mark', 'Optional. A square version for the browser tab'],
 ];
