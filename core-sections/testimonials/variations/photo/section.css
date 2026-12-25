@@ -7,5 +7,5 @@
 & .tm__who { grid-area: who; }
 & .tm__who:has(.tm__photo) { display: contents; }
 & .tm__who:has(.tm__photo) > span { grid-area: who; }
-& .tm__photo { grid-area: photo; width: 100%; height: auto; aspect-ratio: 4 / 5; border-radius: var(--ps-image-radius, var(--ps-radius)); }
+& .tm__photo { grid-area: photo; align-self: center; width: 100%; max-width: none; height: auto; border-radius: var(--ps-image-radius, var(--ps-radius)); }
 @media (max-width: 48rem) { & .tm__card, & .tm__item:nth-child(even) .tm__card { grid-template-columns: 1fr; grid-template-areas: "photo" "logo" "quote" "who"; } }

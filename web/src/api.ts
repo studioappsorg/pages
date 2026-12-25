@@ -437,6 +437,15 @@ export interface MediaItem {
   created_at: string;
   pages: number | null;
   kind: 'image' | 'video' | 'file';
+  /** The folder it's in; null at the top. */
+  folder: string | null;
+}
+
+export interface MediaFolder {
+  id: string;
+  name: string;
+  /** The folder it's inside; null at the top. */
+  parent: string | null;
 }
 
 export interface CollectionInfo {
@@ -751,10 +760,11 @@ export const api = {
     send<{ globals: Globals; schema: CustomField[] }>('PUT', `/sites/${enc(site)}/globals/schema`, { value: schema }),
 
   media: (site: string) => get<MediaItem[]>(`/sites/${enc(site)}/media`),
-  upload: async (site: string, file: File, alt = ''): Promise<MediaItem> => {
+  upload: async (site: string, file: File, alt = '', folder: string | null = null): Promise<MediaItem> => {
     const form = new FormData();
     form.append('file', file);
     form.append('alt', alt);
+    if (folder) form.append('folder', folder);
     const response = await fetch(`${BASE}/api/v1/sites/${enc(site)}/media`, {
       method: 'POST', body: form, headers: { 'X-CSRF-Token': csrf, Accept: 'application/json' }, credentials: 'same-origin',
     });
@@ -770,8 +780,14 @@ export const api = {
     }
     return (await response.json()) as MediaItem;
   },
-  updateMedia: (site: string, id: string, changes: { alt?: string; name?: string }) =>
+  updateMedia: (site: string, id: string, changes: { alt?: string; name?: string; folder?: string }) =>
     send<MediaItem>('PATCH', `/sites/${enc(site)}/media/${enc(id)}`, changes),
+  mediaFolders: (site: string) => get<MediaFolder[]>(`/sites/${enc(site)}/media-folders`),
+  createMediaFolder: (site: string, name: string, parent: string | null) =>
+    send<MediaFolder>('POST', `/sites/${enc(site)}/media-folders`, { name, parent }),
+  updateMediaFolder: (site: string, id: string, changes: { name?: string; parent?: string }) =>
+    send<MediaFolder>('PATCH', `/sites/${enc(site)}/media-folders/${enc(id)}`, changes),
+  deleteMediaFolder: (site: string, id: string) => send<void>('DELETE', `/sites/${enc(site)}/media-folders/${enc(id)}`),
   mediaUsage: (site: string, id: string) =>
     get<{ id: string; title: string; slug: string }[]>(`/sites/${enc(site)}/media/${enc(id)}/usage`),
   deleteMedia: (site: string, id: string) => send<void>('DELETE', `/sites/${enc(site)}/media/${enc(id)}`),

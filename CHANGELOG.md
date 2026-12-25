@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.42.0 — 25 December 2026
+
+- **Folders in Media**, inside each other if you like (six deep). Upload into the folder you're in, drag
+  files onto a folder, or pick one in a file's details. Choosing an image for a section shows the
+  folders too, and opens where the current image is. Moving a file never changes your pages, and
+  deleting a folder keeps its files.
+- **Images show whole.** No section cuts off the top, bottom or sides any more. Where images stand
+  alone (heroes, image and text, posts), the space follows the image's shape; in rows of cards,
+  galleries and sliders each image fits inside its frame. Portraits in Team, Quote and
+  Testimonials are no longer cut to a circle.
+- The full-width hero with words over it is as tall as its image. On phones the words go below.
+- Media and image fields show whole thumbnails, and the Media grid uses the full width again.
+
 ## 0.41.0 — 25 December 2026
 
 - **Your logo in the footer.** Every footer now shows the logo from Design → Brand where the site's

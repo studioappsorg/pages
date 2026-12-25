@@ -1,4 +1,5 @@
 import io
+from pathlib import Path
 
 from conftest import sign_in_as
 from fastapi.testclient import TestClient
@@ -184,3 +185,64 @@ def test_presets(client: TestClient, site_id: str) -> None:
     assert [p["id"] for p in client.get(url).json()] == [preset["id"]]
     assert client.delete(f"{url}/{preset['id']}").status_code == 204
     assert client.delete(f"{url}/{preset['id']}").status_code == 404
+
+
+def test_media_folders(client: TestClient, site_id: str) -> None:
+    base = f"/api/v1/sites/{site_id}"
+
+    def make(name: str, parent: str | None = None, status: int = 201) -> dict:  # type: ignore[type-arg]
+        r = client.post(f"{base}/media-folders", json={"name": name, "parent": parent})
+        assert r.status_code == status, r.text
+        return r.json()  # type: ignore[no-any-return]
+
+    team, products = make("Team"), make("  Products ")
+    assert products["name"] == "Products" and products["parent"] is None
+    year = make("2026", team["id"])
+    assert year["parent"] == team["id"]
+    make("team", None, 422)  # the same name in the same place
+    make("Team", products["id"])  # fine somewhere else
+    make(" / ", None, 422)
+    make("Lost", "fol_aaaaaaaaaaaa", 404)
+
+    # Upload into a folder, then move it out: its address stays the same.
+    file = {"file": ("me.png", _png(300, 100), "image/png")}
+    item = client.post(f"{base}/media", files=file, data={"folder": year["id"]}).json()
+    assert item["folder"] == year["id"]
+    assert client.post(f"{base}/media", files=file, data={"folder": "fol_aaaaaaaaaaaa"}).status_code == 404
+    top = client.patch(f"{base}/media/{item['id']}", json={"folder": ""}).json()
+    assert top["folder"] is None and top["path"] == item["path"]
+    assert client.patch(f"{base}/media/{item['id']}", json={"name": "Me"}).json()["folder"] is None
+    client.patch(f"{base}/media/{item['id']}", json={"folder": year["id"]})
+
+    # Folders move and are renamed, but never into themselves or too deep.
+    edit = f"{base}/media-folders/"
+    assert client.patch(edit + team["id"], json={"parent": year["id"]}).status_code == 422
+    assert client.patch(edit + team["id"], json={"parent": team["id"]}).status_code == 422
+    assert client.patch(edit + year["id"], json={"name": "This year"}).json() == {**year, "name": "This year"}
+    chain = [make("d1")["id"]]
+    for n in range(2, 7):
+        chain.append(make(f"d{n}", chain[-1])["id"])
+    make("d7", chain[-1], 422)
+    assert client.patch(edit + team["id"], json={"parent": chain[4]}).status_code == 422  # it holds a folder
+    assert client.patch(edit + team["id"], json={"parent": chain[3]}).status_code == 200
+    assert client.patch(edit + team["id"], json={"parent": ""}).json()["parent"] is None
+
+    # Deleting one keeps what's in it, one folder up.
+    make("This year")
+    assert client.delete(edit + team["id"]).status_code == 204
+    kept = {f["id"]: f for f in client.get(f"{base}/media-folders").json()}
+    assert team["id"] not in kept and kept[year["id"]] == {"id": year["id"], "name": "This year 2", "parent": None}
+    assert client.delete(edit + year["id"]).status_code == 204
+    found = next(m for m in client.get(f"{base}/media").json() if m["id"] == item["id"])
+    assert found["folder"] is None
+
+
+def test_no_section_crops_images() -> None:
+    """Images show whole: no built-in section, starter or the base styles cut their edges off."""
+    root = Path(__file__).resolve().parents[2]
+    files = [*root.glob("core-sections/**/*.css"), *root.glob("starter-templates/*/template.json")]
+    files.append(root / "server/studioapps/pages/render/base.css")
+    assert len(files) > 40
+    for file in files:
+        text = file.read_text(encoding="utf-8")
+        assert "object-fit: cover" not in text and "background-size: cover" not in text, file

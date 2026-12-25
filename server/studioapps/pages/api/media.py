@@ -28,27 +28,34 @@ def list_media(site_id: str, cfg: Cfg) -> list[dict[str, Any]]:
 
 
 @router.post("/sites/{site_id}/media", status_code=201)
-async def upload(site_id: str, cfg: Cfg, file: UploadFile, alt: Annotated[str, Form()] = "") -> dict[str, Any]:
+async def upload(
+    site_id: str, cfg: Cfg, file: UploadFile, alt: Annotated[str, Form()] = "", folder: Annotated[str, Form()] = ""
+) -> dict[str, Any]:
     sites.get_site(cfg, site_id)
+    if folder:
+        with sites.site_db(cfg, site_id) as conn:
+            media.get_folder(conn, folder)
     data = await file.read(media.MAX_FILE + 1)
     try:
         stored = media.store_any(sites.media_dir(cfg, site_id), file.filename or "image", data)
     except media.MediaError as exc:
         raise HTTPException(422, str(exc)) from exc
     with sites.site_db(cfg, site_id) as conn:
-        media.add(conn, stored, file.filename or "image", alt)
+        media.add(conn, stored, file.filename or "image", alt, folder)
         return media.get(conn, stored.id)
 
 
 class MediaChanges(BaseModel):
     alt: str | None = Field(default=None, max_length=300)
     name: str | None = Field(default=None, max_length=120)
+    folder: str | None = Field(default=None, max_length=40)
+    """A folder's id, or "" for the top of the library."""
 
 
 @router.patch("/sites/{site_id}/media/{media_id}")
 def update_media(site_id: str, media_id: str, body: MediaChanges, cfg: Cfg) -> dict[str, Any]:
     with sites.site_db(cfg, site_id) as conn:
-        return media.update(conn, media_id, body.alt, body.name)
+        return media.update(conn, media_id, body.alt, body.name, body.folder)
 
 
 @router.get("/sites/{site_id}/media/{media_id}/usage")
@@ -61,6 +68,50 @@ def media_usage(site_id: str, media_id: str, cfg: Cfg) -> list[dict[str, str]]:
 def delete_media(site_id: str, media_id: str, cfg: Cfg) -> None:
     with sites.site_db(cfg, site_id) as conn:
         media.delete(conn, sites.media_dir(cfg, site_id), media_id)
+
+
+# --------------------------------------------------------------------------- folders
+
+
+class NewFolder(BaseModel):
+    name: str = Field(max_length=200)
+    parent: str | None = Field(default=None, max_length=40)
+
+
+class FolderChanges(BaseModel):
+    name: str | None = Field(default=None, max_length=200)
+    parent: str | None = Field(default=None, max_length=40)
+    """The folder to move it into, or "" for the top of the library."""
+
+
+@router.get("/sites/{site_id}/media-folders")
+def list_folders(site_id: str, cfg: Cfg) -> list[dict[str, Any]]:
+    with sites.site_db(cfg, site_id) as conn:
+        return media.list_folders(conn)
+
+
+@router.post("/sites/{site_id}/media-folders", status_code=201)
+def create_folder(site_id: str, body: NewFolder, cfg: Cfg) -> dict[str, Any]:
+    with sites.site_db(cfg, site_id) as conn:
+        try:
+            return media.create_folder(conn, body.name, body.parent)
+        except media.MediaError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+
+@router.patch("/sites/{site_id}/media-folders/{folder_id}")
+def update_folder(site_id: str, folder_id: str, body: FolderChanges, cfg: Cfg) -> dict[str, Any]:
+    with sites.site_db(cfg, site_id) as conn:
+        try:
+            return media.update_folder(conn, folder_id, body.name, body.parent)
+        except media.MediaError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+
+@router.delete("/sites/{site_id}/media-folders/{folder_id}", status_code=204)
+def delete_folder(site_id: str, folder_id: str, cfg: Cfg) -> None:
+    with sites.site_db(cfg, site_id) as conn:
+        media.delete_folder(conn, folder_id)
 
 
 # --------------------------------------------------------------------------- presets

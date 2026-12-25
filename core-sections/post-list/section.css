@@ -6,7 +6,7 @@
 & .pl__items[data-cols="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 & .pl__post { display: flex; flex-direction: column; background: var(--ps-card-bg, var(--ps-surface)); border: 1px solid var(--ps-card-border, var(--ps-border)); border-radius: var(--ps-radius); overflow: hidden; }
 & .pl__cover { display: block; }
-& .pl__cover img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+& .pl__cover img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: contain; background: var(--ps-surface); }
 & .pl__body { display: flex; flex-direction: column; gap: 0.5rem; flex: 1; padding: var(--ps-space-s) var(--ps-space-m) var(--ps-space-m); }
 & .pl__meta { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; margin: 0; font-size: var(--ps-step--1); color: var(--ps-muted); }
 & .pl__cat { color: var(--ps-accent-text); font-weight: 600; text-decoration: none; }

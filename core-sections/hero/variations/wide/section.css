@@ -4,4 +4,4 @@
 & .ps-buttons { justify-content: center; }
 & .hero__note { margin-inline: auto; }
 & .hero__media { width: 100%; }
-& .hero__media img, & .hero__video { aspect-ratio: 16 / 7; object-fit: cover; }
+& .hero__media img, & .hero__video { width: auto; max-width: 100%; height: auto; max-height: 60rem; margin-inline: auto; }

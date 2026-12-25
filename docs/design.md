@@ -561,7 +561,7 @@ All under `/api/v1`, JSON, cookie session plus CSRF for the SPA, and bearer toke
 | Components | `GET /components` (palette: core + template + installed, filtered by installed Studio apps) · `GET /components/{id}` |
 | Presets | `GET/POST /sites/{site}/presets` · `DELETE …/presets/{id}` |
 | Collections | `GET/POST /sites/{site}/collections` **O** · `PATCH/DELETE …/collections/{c}` **O** · `GET/POST …/collections/{c}/items` · `GET/PATCH/DELETE …/items/{id}` |
-| Media | `POST /sites/{site}/media` (upload, makes variants) · `GET /sites/{site}/media` · `PATCH/DELETE …/media/{id}` (alt text, delete) |
+| Media | `POST /sites/{site}/media` (upload, makes variants) · `GET /sites/{site}/media` · `PATCH/DELETE …/media/{id}` (alt text, folder, delete) · `GET/POST …/media-folders` · `PATCH/DELETE …/media-folders/{id}` |
 | Templates | `GET /templates` · `POST /templates/upload` **O** (zip, returns import report) · `POST /templates/install` **O** (`{url}` or library id) · `GET /templates/{id}` · `DELETE /templates/{id}` **O** · `POST /sites/{site}/activate` **O** (`{template, mapping}`) · `POST /sites/{site}/activate/plan` (dry run: unmapped sections) · `POST /sites/{site}/export` **O** (options → zip) · `POST /sites/{site}/pages/import` (pages from a template) |
 | Preview | `POST /sites/{site}/preview` (`{page, overrides}` → HTML) · `GET /sites/{site}/preview/template/{id}` (live preview of another template) |
 | Publish | `POST /sites/{site}/publish` **O** (`{full?}`) · `GET /sites/{site}/publish/status` · `GET /sites/{site}/publish/history` |

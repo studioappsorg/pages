@@ -138,13 +138,13 @@ def store_upload(folder: Path, filename: str, data: bytes) -> Stored:
     )
 
 
-def add(conn: sqlite3.Connection, stored: Stored, name: str, alt: str = "") -> None:
+def add(conn: sqlite3.Connection, stored: Stored, name: str, alt: str = "", folder: str | None = None) -> None:
     with transaction(conn):
         conn.execute(
-            "INSERT INTO media (id, path, mime, width, height, alt, name, size, variants, created_at, pages)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO media (id, path, mime, width, height, alt, name, size, variants, created_at, pages, folder_id)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (stored.id, stored.path, stored.mime, stored.width, stored.height, alt[:300], _clean_name(name),
-             stored.size, json.dumps(stored.variants), now(), stored.pages),
+             stored.size, json.dumps(stored.variants), now(), stored.pages, folder or None),
         )  # fmt: skip
 
 
@@ -161,6 +161,7 @@ def _row(row: sqlite3.Row) -> dict[str, Any]:
         "variants": json.loads(row["variants"] or "[]"),
         "created_at": row["created_at"],
         "pages": row["pages"],
+        "folder": row["folder_id"],
         "kind": "image"
         if row["mime"].startswith("image/")
         else "video"
@@ -180,13 +181,20 @@ def get(conn: sqlite3.Connection, media_id: str) -> dict[str, Any]:
     return _row(row)
 
 
-def update(conn: sqlite3.Connection, media_id: str, alt: str | None, name: str | None) -> dict[str, Any]:
+def update(
+    conn: sqlite3.Connection, media_id: str, alt: str | None, name: str | None, folder: str | None = None
+) -> dict[str, Any]:
+    """Change what's given. `folder` is a folder's id, or "" for the top of the library."""
     with transaction(conn):
         get(conn, media_id)
         if alt is not None:
             conn.execute("UPDATE media SET alt = ? WHERE id = ?", (alt.strip()[:300], media_id))
         if name is not None:
             conn.execute("UPDATE media SET name = ? WHERE id = ?", (_clean_name(name), media_id))
+        if folder is not None:
+            if folder:
+                get_folder(conn, folder)
+            conn.execute("UPDATE media SET folder_id = ? WHERE id = ?", (folder or None, media_id))
     return get(conn, media_id)
 
 
@@ -211,3 +219,103 @@ def delete(conn: sqlite3.Connection, folder: Path, media_id: str) -> None:
         conn.execute("DELETE FROM media WHERE id = ?", (media_id,))
     for path in [item["path"], *(v["path"] for v in item["variants"])]:
         (folder.parent / path).unlink(missing_ok=True)
+
+
+# --------------------------------------------------------------------------- folders
+
+MAX_DEPTH = 6
+MAX_FOLDERS = 500
+
+
+def _folder(row: sqlite3.Row) -> dict[str, Any]:
+    return {"id": row["id"], "name": row["name"], "parent": row["parent_id"]}
+
+
+def list_folders(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+    return [_folder(r) for r in conn.execute("SELECT * FROM media_folders ORDER BY name COLLATE NOCASE, id")]
+
+
+def get_folder(conn: sqlite3.Connection, folder_id: str) -> dict[str, Any]:
+    row = conn.execute("SELECT * FROM media_folders WHERE id = ?", (folder_id,)).fetchone()
+    if row is None:
+        raise NotFound(folder_id)
+    return _folder(row)
+
+
+def _folder_name(name: str) -> str:
+    clean = re.sub(r"\s+", " ", re.sub(r"[\x00-\x1f/\\]+", " ", name)).strip()[:80]
+    if not clean:
+        raise MediaError("Give the folder a name.")
+    return clean
+
+
+def _above(folders: dict[str, dict[str, Any]], folder_id: str | None) -> list[str]:
+    """A folder and the ones it's in, innermost first."""
+    chain: list[str] = []
+    while folder_id and folder_id in folders and folder_id not in chain:
+        chain.append(folder_id)
+        folder_id = folders[folder_id]["parent"]
+    return chain
+
+
+def _same_name(folders: dict[str, dict[str, Any]], name: str, parent: str | None, but: str = "") -> bool:
+    return any(
+        f["id"] != but and f["parent"] == parent and f["name"].casefold() == name.casefold() for f in folders.values()
+    )
+
+
+def create_folder(conn: sqlite3.Connection, name: str, parent: str | None) -> dict[str, Any]:
+    clean, parent = _folder_name(name), parent or None
+    with transaction(conn):
+        folders = {f["id"]: f for f in list_folders(conn)}
+        if parent and parent not in folders:
+            raise NotFound(parent)
+        if len(folders) >= MAX_FOLDERS:
+            raise MediaError(f"A site can have up to {MAX_FOLDERS} folders.")
+        if len(_above(folders, parent)) >= MAX_DEPTH:
+            raise MediaError(f"Folders can go {MAX_DEPTH} deep.")
+        if _same_name(folders, clean, parent):
+            raise MediaError(f"There's already a folder called {clean} here.")
+        folder_id = new_id("fol")
+        conn.execute(
+            "INSERT INTO media_folders (id, name, parent_id, created_at) VALUES (?, ?, ?, ?)",
+            (folder_id, clean, parent, now()),
+        )
+    return get_folder(conn, folder_id)
+
+
+def update_folder(conn: sqlite3.Connection, folder_id: str, name: str | None, parent: str | None) -> dict[str, Any]:
+    """Rename a folder, or move it (`parent` "" is the top of the library)."""
+    with transaction(conn):
+        folder = get_folder(conn, folder_id)
+        folders = {f["id"]: f for f in list_folders(conn)}
+        clean = _folder_name(name) if name is not None else folder["name"]
+        to = folder["parent"] if parent is None else parent or None
+        if to and to not in folders:
+            raise NotFound(to)
+        if folder_id in _above(folders, to):
+            raise MediaError("A folder can't go inside itself.")
+        below = max(
+            len(chain) - chain.index(folder_id) for f in folders if folder_id in (chain := _above(folders, f)[::-1])
+        )
+        if len(_above(folders, to)) + below > MAX_DEPTH:
+            raise MediaError(f"Folders can go {MAX_DEPTH} deep.")
+        if _same_name(folders, clean, to, but=folder_id):
+            raise MediaError(f"There's already a folder called {clean} there.")
+        conn.execute("UPDATE media_folders SET name = ?, parent_id = ? WHERE id = ?", (clean, to, folder_id))
+    return get_folder(conn, folder_id)
+
+
+def delete_folder(conn: sqlite3.Connection, folder_id: str) -> None:
+    """Remove a folder. What's in it moves to the folder above, so no file is ever lost this way."""
+    with transaction(conn):
+        parent = get_folder(conn, folder_id)["parent"]
+        conn.execute("UPDATE media SET folder_id = ? WHERE folder_id = ?", (parent, folder_id))
+        inside = [f for f in list_folders(conn) if f["parent"] == folder_id]
+        for f in inside:
+            folders = {g["id"]: g for g in list_folders(conn)}
+            name, n = f["name"], 2
+            while _same_name(folders, name, parent, but=folder_id):
+                name, n = f"{f['name']} {n}", n + 1
+            conn.execute("UPDATE media_folders SET name = ?, parent_id = ? WHERE id = ?", (name, parent, f["id"]))
+        conn.execute("DELETE FROM media_folders WHERE id = ?", (folder_id,))

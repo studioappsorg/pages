@@ -2,4 +2,4 @@
 & .art__meta { justify-content: center; }
 & .art__title { margin-inline: auto; }
 & .art__cover { width: min(100% - 2 * var(--ps-gutter), var(--ps-max-width)); }
-& .art__cover img { aspect-ratio: 21 / 9; object-fit: cover; }
+& .art__cover img { width: auto; max-width: 100%; height: auto; max-height: 60rem; margin-inline: auto; }
