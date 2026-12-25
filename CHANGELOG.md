@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.45.1 — 25 December 2026
+
+- **A light and dark switch in the top bar**, beside the palette, as in Inbox. On phones it's in the
+  menu under your name.
+- **Pop-ups are outlined in your accent colour**, the one you choose in Appearance.
+
 ## 0.45.0 — 25 December 2026
 
 - **Delete pages you don't need**, several at a time. The page menu's **All pages** (now there however

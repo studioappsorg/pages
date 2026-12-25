@@ -422,8 +422,11 @@ button.image-input__thumb:hover { border-color: var(--ui-accent); }
 
 /* ---- Dialogs ------------------------------------------------------------- */
 
+/* Every pop-up is outlined in the accent colour chosen in Appearance. (Over 2px, so it is still two
+   whole pixels when the app is scaled down to fit a screen.) */
+dialog.ui-modal { border: 2.4px solid var(--ui-accent); }
 .modal {
-  border: 1px solid var(--ui-border); border-radius: 14px; padding: 0; background: var(--ui-surface); color: var(--ui-text);
+  border: 2.4px solid var(--ui-accent); border-radius: 14px; padding: 0; background: var(--ui-surface); color: var(--ui-text);
   width: min(560px, calc(calc(100 * var(--ui-vw, 1vw)) - 32px)); max-height: calc(calc(100 * var(--ui-vh, 1vh)) - 48px); box-shadow: 0 24px 64px -16px rgb(0 0 0 / .4);
 }
 .modal[open] { display: flex; flex-direction: column; }
@@ -592,7 +595,7 @@ button.image-input__thumb:hover { border-color: var(--ui-accent); }
 .publish { position: relative; margin-right: 6px; }
 .publish__pop {
   position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: 320px; padding: 14px; display: flex; flex-direction: column; gap: 8px;
-  background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: 12px; box-shadow: 0 16px 40px -16px rgb(0 0 0 / .35); font-size: 14px;
+  background: var(--ui-surface); border: 2.4px solid var(--ui-accent); border-radius: 12px; box-shadow: 0 16px 40px -16px rgb(0 0 0 / .35); font-size: 14px;
 }
 .publish__pop .btn { align-self: flex-start; }
 .settings-stack { display: flex; flex-direction: column; gap: 20px; }

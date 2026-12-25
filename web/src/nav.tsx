@@ -2,7 +2,7 @@
  * The app bar across the top of every screen: Pages and Posts, the everyday work, then one Manage
  * button for the rest (0.39). On the page editor there's no second bar under it (0.40): Pages becomes
  * the page's own menu, and Preview sits beside Publish. On the right, on Pages' own install, the
- * palette (Appearance, light or dark included) and the menu under your name.
+ * light or dark switch, the palette (Appearance) and the menu under your name.
  */
 
 import { Menu, MenuAction, MenuLink, PanelButtons } from '@studioapps/ui';
@@ -151,8 +151,8 @@ export function AppBar({ page, status, tools }: { page?: ComponentChildren; stat
         <PanelButtons />
         {tools}
         {allowed.edit && <PublishButton />}
-        {/* On its own install, light or dark is in Appearance, beside it. */}
-        {HUB && (
+        {/* As in Inbox: always in the bar, and on a phone in the menu under your name. */}
+        {(HUB || !phone) && (
           <button type="button" class="app-bar__link app-bar__button"
                   onClick={switchTheme}
                   aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
@@ -171,6 +171,7 @@ export function AppBar({ page, status, tools }: { page?: ComponentChildren; stat
                 buttonClass={phone ? 'app-bar__who' : ''}>
             {phone && <p class="app-bar__name"><strong>{name}</strong>{user.name && <span>{user.email}</span>}</p>}
             <MenuLink href="/me/account" label="Account" />
+            {phone && <MenuAction label={theme === 'dark' ? 'Light mode' : 'Dark mode'} onClick={switchTheme} />}
             {phone && <MenuAction label="Appearance" onClick={() => setAppearance(true)} />}
             <MenuAction label="Sign out" onClick={() => void signOut()} />
           </Menu>
