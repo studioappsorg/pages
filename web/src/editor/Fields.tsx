@@ -148,7 +148,7 @@ function FieldInput({ field, value, onValue, ctx }: {
         </div>
       );
     case 'image':
-      return <ImageInput id={id} label={label} value={text} onValue={onValue} ctx={ctx} />;
+      return <ImageInput id={id} label={label} value={text} onValue={onValue} ctx={ctx} help={field.help} />;
     case 'file':
     case 'video':
       return <FileInput id={id} label={label} value={text} onValue={onValue} ctx={ctx} kind={field.type} />;
@@ -377,8 +377,8 @@ function IconInput({ id, label, value, onValue, help }: {
   );
 }
 
-function ImageInput({ id, label, value, onValue, ctx }: {
-  id: string; label: string; value: string; onValue: (v: unknown) => void; ctx: FieldContext;
+function ImageInput({ id, label, value, onValue, ctx, help }: {
+  id: string; label: string; value: string; onValue: (v: unknown) => void; ctx: FieldContext; help?: string;
 }) {
   const [picking, setPicking] = useState(false);
   const templateImages = ctx.assets.filter((a) => a.image);
@@ -407,6 +407,7 @@ function ImageInput({ id, label, value, onValue, ctx }: {
                  onInput={(e) => onValue(e.currentTarget.value)} />
         </div>
       </div>
+      {help && <small class="hint">{help}</small>}
       {picking && (
         <MediaPicker siteId={ctx.siteId} current={value} onClose={() => setPicking(false)}
                      onPick={(item) => onValue(item.path)} />

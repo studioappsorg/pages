@@ -200,12 +200,18 @@ CALLOUT = {
 
 FOOTER = {
     "id": "sharp/footer",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "name": "Sharp footer",
     "category": "Footers",
     "icon": "layout-bottom",
     "placement": "footer",
     "fields": [
+        {
+            "key": "logo",
+            "type": "image",
+            "label": "Logo (optional)",
+            "help": "For this page only. Left empty, the footer shows your logo from Design → Brand, or the site's name if there isn't one",
+        },
         {"key": "text", "type": "text", "label": "A line about you", "multiline": True},
         {"key": "menuHeading", "type": "text", "label": "Menu heading", "default": "Menu"},
         {"key": "contactsHeading", "type": "text", "label": "Contacts heading", "default": "Contacts"},
@@ -226,7 +232,7 @@ FOOTER = {
         '<footer class="sf">\n'
         '  <div class="ps-container sf__cols">\n'
         '    <div class="sf__col sf__about">\n'
-        '      <p class="sf__brand">{{#if brand.logo}}{{> logo}}{{else}}{{site.name}}{{/if}}</p>\n'
+        '      <p class="sf__brand">{{#if logo}}<img class="ps-logo" src="{{logo}}" alt="{{site.name}}" height="32">{{else}}{{> logo}}{{/if}}</p>\n'
         '      {{#if text}}<p class="sf__text">{{text}}</p>{{/if}}\n'
         "    </div>\n"
         '    <div class="sf__col">\n'
@@ -518,7 +524,7 @@ TEMPLATE: dict[str, Any] = {
     "format": "studiosite/1",
     "id": "org.studioapps.templates.sharp",
     "name": "Sharp",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "author": {"name": "Studio Apps", "url": "https://getstudioapps.com"},
     "license": "MIT",
     "description": "Dark and confident: a lime accent, a gradient hero, big Titillium headings, outlined cards, a newsletter band and a three-column footer. Home, features, pricing and contact.",

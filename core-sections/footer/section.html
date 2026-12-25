@@ -1,7 +1,7 @@
 <footer class="foot">
   <div class="ps-container foot__inner">
     <div>
-      <p class="foot__name">{{site.name}}</p>
+      <p class="foot__name">{{#if logo}}<img class="ps-logo" src="{{logo}}" alt="{{site.name}}" height="32">{{else}}{{> logo}}{{/if}}</p>
       {{#if text}}<p class="ps-muted">{{text}}</p>{{/if}}
     </div>
     {{#if links}}<nav class="foot__links" aria-label="Footer">{{#each links}}<a href="{{link}}">{{label}}</a>{{/each}}</nav>{{/if}}
