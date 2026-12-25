@@ -1,0 +1,25 @@
+<section class="pr">
+  <div class="ps-container">
+    {{#if products}}{{#each products}}<div class="pr__one">
+    {{#if backLabel}}<p class="pr__back"><a href="{{item.collection.url}}">← {{backLabel}}</a></p>{{/if}}
+    <div class="pr__top{{#unless picture}} pr__top--plain{{/unless}}">
+      {{#if picture}}<div class="pr__pics">
+        <div class="pr__strip" data-strip tabindex="0" role="group" aria-label="Pictures of {{title}}">{{#each pictures}}<a class="pr__pic" href="{{src}}" target="_blank" rel="noopener"><img src="{{src}}" alt="{{alt}}"></a>{{/each}}</div>
+        {{#if manyPictures}}<div class="pr__thumbs" data-thumbs hidden>{{#each pictures}}<button type="button" aria-label="Picture {{@number}}"><img src="{{small}}" alt=""></button>{{/each}}</div>{{/if}}
+      </div>{{/if}}
+      <div class="pr__buy">
+        {{#if label}}<p class="pr__label">{{label}}</p>{{/if}}
+        <h1 class="pr__title">{{title}}</h1>
+        {{#if summary}}<p class="ps-lead">{{summary}}</p>{{/if}}
+        {{#if joinUrl}}<p><a class="ps-btn ps-btn--primary" href="{{joinUrl}}">Join</a></p>{{else}}
+        <p class="pr__price">{{price}}</p>
+        {{#if canBuy}}<p><a class="ps-btn ps-btn--primary" href="{{buyUrl}}" data-ps-add="{{slug}}">Add to cart</a></p>{{else}}<p class="pr__out">Sold out just now.</p>{{/if}}
+        {{#if asks}}<p class="ps-muted pr__small">We'll ask what we need to make yours at the checkout.</p>{{/if}}{{/if}}
+        {{#if note}}<p class="ps-muted pr__small">{{note}}</p>{{/if}}
+      </div>
+    </div>
+    {{#if description}}<div class="pr__about ps-prose">{{description}}</div>{{/if}}
+    {{#if sections}}<div class="pr__info" data-info="{{information}}">{{#each sections}}<details><summary>{{title}}</summary><div class="pr__body ps-prose">{{body}}</div></details>{{/each}}</div>{{/if}}
+    </div>{{/each}}{{else}}<p class="ps-muted">That product isn't on sale just now.</p>{{/if}}
+  </div>
+</section>

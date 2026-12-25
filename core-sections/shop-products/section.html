@@ -1,0 +1,16 @@
+<section class="sp">
+  <div class="ps-container">
+    {{#if heading}}<header class="sp__head"><h2>{{heading}}</h2>{{#if intro}}<p class="ps-lead">{{intro}}</p>{{/if}}</header>{{/if}}
+    {{#if products}}<ul class="sp__items" role="list" data-ps-cols="{{columns}}">{{#each products}}<li class="sp__item">
+      <a class="sp__pic" href="{{url}}" tabindex="-1" aria-hidden="true">{{#if picture}}<img src="{{picture}}" alt="" loading="lazy">{{else}}<span>{{initial}}</span>{{/if}}{{#if label}}<span class="sp__label">{{label}}</span>{{/if}}</a>
+      <div class="sp__body">
+        {{#if heading}}<h3 class="sp__title"><a href="{{url}}">{{title}}</a></h3>{{else}}<h2 class="sp__title"><a href="{{url}}">{{title}}</a></h2>{{/if}}
+        {{#if summary}}<p class="sp__summary">{{summary}}</p>{{/if}}
+        <p class="sp__price">{{#if soldOut}}Sold out{{else}}{{#unless joinUrl}}{{price}}{{/unless}}{{/if}}</p>
+        <p class="sp__buy">{{#if canBuy}}<a class="ps-btn ps-btn--primary" href="{{buyUrl}}" data-ps-add="{{slug}}" data-button="{{button}}">Add to cart<span class="ps-visually-hidden">: {{title}}</span></a>{{/if}}{{#if joinUrl}}<a class="ps-btn ps-btn--primary" href="{{joinUrl}}" data-button="{{button}}">Join<span class="ps-visually-hidden">: {{title}}</span></a>{{/if}}<a class="ps-btn ps-btn--secondary" href="{{url}}" data-see="{{button}}">See it<span class="ps-visually-hidden">: {{title}}</span></a></p>
+      </div>
+    </li>{{/each}}</ul>
+    {{else}}<p class="ps-muted">There's nothing for sale just now.</p>{{/if}}
+    {{#if moreLink}}{{#if moreLabel}}<p class="sp__more"><a class="ps-btn ps-btn--primary" href="{{moreLink}}">{{moreLabel}}</a></p>{{/if}}{{/if}}
+  </div>
+</section>

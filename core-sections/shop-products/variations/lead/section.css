@@ -1,0 +1,8 @@
+@media (min-width: 48rem) {
+  & .sp__items { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  & .sp__item:first-child { grid-column: 1 / -1; flex-direction: row; }
+  & .sp__item:first-child .sp__pic { flex: 3; aspect-ratio: 16 / 10; }
+  & .sp__item:first-child .sp__body { flex: 2; justify-content: center; padding: var(--ps-space-l); }
+  & .sp__item:first-child .sp__title { font-size: var(--ps-step-3); }
+  & .sp__item:first-child .sp__price { margin-top: 0; }
+}

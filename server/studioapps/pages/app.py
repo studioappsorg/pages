@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager
 import anyio
 from fastapi import APIRouter, FastAPI
 
-from . import __version__, devsite, errors, frame, own_sections, refresh, web
+from . import __version__, devsite, errors, frame, own_sections, refresh, shop, web
 from . import hooks as hooks_module
 from .api import auth as auth_api
 from .api import (
@@ -58,6 +58,7 @@ async def _refresher(settings: Settings, library: Library) -> None:
         await asyncio.sleep(refresh.CHECK_EVERY)
         try:
             await anyio.to_thread.run_sync(refresh.refresh_due, settings, library)
+            await anyio.to_thread.run_sync(shop.refresh_due, settings, library)
         except Exception:
             log.exception("Scheduled refresh failed")
 
@@ -149,7 +150,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(web.router)  # last: it answers every other GET with the web app
     # Outermost: a request for a site's own domain is answered from its published files.
-    app.add_middleware(PublishedSites, settings=settings)
+    app.add_middleware(PublishedSites, settings=settings, library=app.state.library)
     if settings.hub:
         return _behind_hub(settings, app)
     return app
@@ -168,6 +169,7 @@ def _behind_hub(settings: Settings, inner: FastAPI) -> FastAPI:
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         settings.data_dir.mkdir(parents=True, exist_ok=True)
         threading.Thread(target=report_started, args=(settings,), daemon=True).start()
+        threading.Thread(target=shop.keep_fresh, args=(settings, outer.state.library), daemon=True).start()
         yield
 
     outer = FastAPI(title="StudioApps Pages", version=__version__, lifespan=lifespan, openapi_url=None, docs_url=None)

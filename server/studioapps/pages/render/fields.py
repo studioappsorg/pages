@@ -22,6 +22,7 @@ FIELD_TYPES = frozenset(
     {
         "text", "richtext", "markdown", "image", "gallery", "link", "select", "toggle",
         "number", "date", "color", "list", "collection", "studioRef", "file", "video", "tags", "icon", "api",
+        "products",
     }
 )  # fmt: skip
 
@@ -112,6 +113,11 @@ _BREAK_LINE = re.compile(r"^[ \t>]*<br\s*/?>[ \t]*$", re.MULTILINE | re.IGNORECA
 _BREAK = re.compile(r"<br\s*/?>", re.IGNORECASE)
 
 
+def resolve_stored(markup: Markup, url: Callable[[str], str]) -> Markup:
+    """The same, for writing that's already been drawn."""
+    return _stored_refs(markup, url)
+
+
 def render_markdown(value: str) -> Markup:
     # The writing editor keeps an empty line as <br />: a gap between paragraphs, or a line break
     # inside one. Raw HTML is never rendered, so these become Markdown's own.
@@ -147,6 +153,8 @@ def _one(field: Mapping[str, Any], raw: Any, url: Callable[[str], str]) -> Any:
             str(max(1, min(50, int(raw.get("limit") or 12)))) if str(raw.get("limit") or "12").isdigit() else "12"
         )
         return out
+    if kind == "products":  # chosen in Shop, by id; the products themselves come in render_section
+        return [str(x)[:60] for x in raw][:100] if isinstance(raw, list) else []
     if kind == "icon":  # a built-in icon's name, or a short symbol (the icon element decides)
         return "" if raw is None else str(raw).strip()[:40]
     if kind == "studioRef":

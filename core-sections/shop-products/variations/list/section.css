@@ -1,0 +1,7 @@
+& .sp__items { grid-template-columns: minmax(0, 1fr); gap: var(--ps-space-s); }
+@media (min-width: 40rem) {
+  & .sp__item { flex-direction: row; align-items: stretch; }
+  & .sp__pic { flex: none; width: 13rem; }
+  & .sp__body { justify-content: center; }
+  & .sp__price { margin-top: 0; }
+}

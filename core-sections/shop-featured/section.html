@@ -1,0 +1,13 @@
+<section class="fp">
+  <div class="ps-container">{{#each products}}<div class="fp__in{{#unless picture}} fp__in--plain{{/unless}}">
+      {{#if picture}}<a class="fp__pic" href="{{url}}" tabindex="-1" aria-hidden="true"><img src="{{picture}}" alt="" loading="lazy"></a>{{/if}}
+      <div class="fp__body">
+        {{#if eyebrow}}<p class="ps-eyebrow">{{eyebrow}}</p>{{/if}}
+        <h2>{{#if heading}}{{heading}}{{else}}{{title}}{{/if}}</h2>
+        {{#if text}}<p class="ps-lead">{{text}}</p>{{else}}{{#if summary}}<p class="ps-lead">{{summary}}</p>{{/if}}{{/if}}
+        {{#if showPrice}}{{#unless joinUrl}}<p class="fp__price">{{price}}</p>{{/unless}}{{/if}}
+        <div class="ps-buttons">{{#if canBuy}}<a class="ps-btn ps-btn--primary" href="{{buyUrl}}" data-ps-add="{{slug}}">Add to cart</a>{{/if}}{{#if joinUrl}}<a class="ps-btn ps-btn--primary" href="{{joinUrl}}">Join</a>{{/if}}<a class="ps-btn ps-btn--secondary" href="{{url}}">See more</a></div>
+      </div>
+    </div>{{/each}}
+  </div>
+</section>

@@ -85,6 +85,9 @@ class SiteData:
     fetch: Callable[[str, str, str], Any] | None = None
     """(connection, path, query) → the API's JSON, for sections filled from an API (connections.py)."""
 
+    shop: dict[str, str] = field(default_factory=dict)
+    """A connected Shop's address, and its cart's when the menu shows one (shop.py)."""
+
     def collection(self, collection_id: str) -> CollectionData | None:
         return next((c for c in self.collections if c.id == collection_id), None)
 
@@ -264,6 +267,9 @@ def render_section(component: Component, section: SectionData, shared: Mapping[s
         values[f"{f['key']}Name"] = collection.name
         values[f"{f['key']}Feed"] = resolve(collection.path + "/feed.xml") if collection.feed else ""
     for f in fields:
+        if f["type"] == "products":
+            values[f["key"]] = _products(site, f, section.values, shared, resolve)
+    for f in fields:
         if f["type"] == "api":
             values[f["key"]], values[f"{f['key']}Error"] = api_items(
                 values.get(f["key"]), site, shared.get("globals") or {}
@@ -275,7 +281,7 @@ def render_section(component: Component, section: SectionData, shared: Mapping[s
             values[f["key"]] = studio_ref(f["app"], ref, site.apps if site else {})
     context = {k: v for k, v in shared.items() if not k.startswith("_")}
     if component.placement == "footer" and isinstance(context.get("nav"), list):
-        context["nav"] = _flat(context["nav"])
+        context |= {"nav": _flat(context["nav"]), "navLong": False, "shopCart": ""}
     values.setdefault("sectionId", section.id)  # for forms and anchors (#sent-<section>)
     inner = render(variation.html, {**context, **values})
     if component.source not in ("core", "pack"):  # packs were cleaned when they were installed
@@ -289,6 +295,28 @@ def render_section(component: Component, section: SectionData, shared: Mapping[s
     needs = variation.script or variation.requires
     run = f' data-ps-script="{html.escape(script_key(component.id, variation.id))}"' if needs else ""
     return f'<div class="{classes}" id="s-{sid}" data-ps-section="{sid}"{run}>{inner}</div>'
+
+
+def _products(
+    site: SiteData | None, f: Mapping[str, Any], stored: Mapping[str, Any], shared: Mapping[str, Any], resolve: Any
+) -> list[dict[str, Any]]:
+    """The products a section shows: the ones chosen, in that order; or everything on sale, perhaps of
+    one category and up to a limit. A section for one product, on the Product page, shows that page's."""
+    shop = site.collection("shop") if site else None
+    if shop is None or site is None:
+        return []
+    one = f.get("max") == 1
+    raw = stored.get(f["key"])
+    chosen = [str(x) for x in raw] if isinstance(raw, list) else []
+    if one and not chosen:
+        item = shared.get("item")
+        if isinstance(item, Mapping) and "buyUrl" in item:
+            return [dict(item)]
+    if chosen:
+        by_id = {i.id: i for i in shop.items}
+        return [prepare_item(shop, by_id[c], resolve, site.media) for c in chosen if c in by_id][: 1 if one else None]
+    filters = {"category": stored.get("category"), "limit": 1 if one else stored.get("limit")}
+    return list_values(shop, filters, resolve, site.media)
 
 
 _TEMPLATE = re.compile(r"\{([A-Za-z0-9_.@-]{1,80})\}")
@@ -415,14 +443,14 @@ _MODE_SCRIPT = (
 # Drop-downs in the menu open by themselves (<details>). This closes them on Escape, a press
 # elsewhere or when the keyboard moves on, and keeps an open one inside the window.
 _MENU_SCRIPT = (
-    "<script>(function(){var ms=[].slice.call(document.querySelectorAll('.ps-menu'));"
+    "<script>(function(){var ms=[].slice.call(document.querySelectorAll('.ps-menu,.ps-burger'));"
     "function shut(keep){ms.forEach(function(m){if(m!==keep)m.open=false})}"
-    "document.addEventListener('click',function(e){shut(e.target.closest('.ps-menu'))});"
-    "document.addEventListener('focusin',function(e){shut(e.target.closest('.ps-menu'))});"
+    "document.addEventListener('click',function(e){shut(e.target.closest('.ps-menu,.ps-burger'))});"
+    "document.addEventListener('focusin',function(e){shut(e.target.closest('.ps-menu,.ps-burger'))});"
     "document.addEventListener('keydown',function(e){if(e.key!=='Escape')return;"
     "ms.forEach(function(m){if(m.open){m.open=false;m.querySelector('summary').focus()}})});"
     "ms.forEach(function(m){m.addEventListener('toggle',function(){if(!m.open)return;"
-    "var p=m.querySelector('.ps-menu__links');p.style.translate='';var b=p.getBoundingClientRect(),"
+    "var p=m.querySelector('.ps-menu__links,.ps-burger__links');p.style.translate='';var b=p.getBoundingClientRect(),"
     "w=document.documentElement.clientWidth,x=b.left<8?8-b.left:b.right>w-8?w-8-b.right:0;"
     "if(x)p.style.translate=x+'px 0'})})})();</script>"
 )
@@ -435,6 +463,8 @@ _COPY_SCRIPT = (
     "setTimeout(function(){b.textContent=b.getAttribute('data-ps-copy');s.textContent=''},2000)})})});</script>"
 )
 
+
+_SHOP_MARKS = ("data-ps-add=", "data-ps-cart")
 
 _IMG = re.compile(r"<img\b[^>]*>")
 _ATTR = re.compile(r'\s([a-z-]+)="([^"]*)"')
@@ -574,10 +604,11 @@ def render_page(
     item: ItemData | None = None,
     publish: PublishInfo | None = None,
     archive: Mapping[str, str] | None = None,
+    resolve: Callable[[str], str] | None = None,
 ) -> str:
     """A whole page. `archive` makes a blog page a category or tag page:
     `{"category": …}` or `{"tag": …}`, with its `name` for headings."""
-    resolve = relative_resolver(publish.path) if publish else url_resolver(base)
+    resolve = resolve or (relative_resolver(publish.path) if publish else url_resolver(base))
     shared, item_values = page_context(site, page, resolve, item=item, publish=publish)
     if archive:
         shared["_archive"] = dict(archive)
@@ -606,6 +637,8 @@ def page_context(
         "brand": _brand(site, resolve),
         "page": {"title": page.title, "slug": page.slug},
         "nav": nav,
+        "navLong": len(nav) > 2,
+        "shopCart": site.shop.get("cart", ""),
         "home": resolve("/"),
         "formAction": resolve("/_ps/form").rstrip("/"),  # where Contact form sections send (forms.py)
         # Search sections without JavaScript search the site's own address on DuckDuckGo (search.py).
@@ -738,10 +771,12 @@ def _assemble(
     body += scripts.body(resolve)
     if publish and any("data-ps-mode" in part for part in (*header, *main, *footer)):
         body.append(_MODE_SCRIPT)
-    if publish and any('class="ps-menu"' in part for part in header):
+    if publish and any('class="ps-menu"' in part or 'class="ps-burger"' in part for part in header):
         body.append(_MENU_SCRIPT)
     if any("data-ps-copy=" in part for part in main):
         body.append(_COPY_SCRIPT)
+    if publish and site.shop.get("store") and any(m in part for part in (*header, *main) for m in _SHOP_MARKS):
+        body.append(f'<script src="{resolve("/_ps/shop.js")}" data-store="{html.escape(site.shop["store"])}"></script>')
     entrance = motion(site.theme)
     motion_attr = f' data-ps-motion="{entrance}"' if entrance != "none" else ""
     return (

@@ -19,6 +19,7 @@ import json
 import posixpath
 import re
 import sqlite3
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -199,6 +200,24 @@ async def form_post(folder: str, site_id: str, scope: Any, receive: Any, setting
     return RedirectResponse(f"{page}#{outcome.anchor}", status_code=303, headers=_HEADERS)
 
 
+async def shop_post(folder: str, site_id: str, scope: Any, receive: Any, settings: Settings, library: Any) -> Response:
+    """`/_ps/shop`: Shop says that a product changed (see shop.py)."""
+    from .shop import heard
+
+    request = Request(scope, receive)
+    if request.method != "POST" or not _ID.match(site_id):
+        return PlainTextResponse("Not found.", status_code=404)
+    body = b""
+    async for part in request.stream():
+        body += part
+        if len(body) > 100_000:
+            return PlainTextResponse("Too long.", status_code=413)
+    signature = request.headers.get("x-studio-signature", "")
+    here = replace(settings, data_dir=Path(folder))
+    status = await anyio.to_thread.run_sync(lambda: heard(here, site_id, library, body, signature))
+    return PlainTextResponse("", status_code=status)
+
+
 _VISITOR_PATHS = ("/_ps/hit", "/_ps/leave", "/_ps/forget")
 
 
@@ -305,8 +324,9 @@ def _with(database: Path, fn: Any) -> Any:
 class PublishedSites:
     """ASGI layer: requests for a site's domain are answered from its published files."""
 
-    def __init__(self, app: Any, settings: Settings) -> None:
+    def __init__(self, app: Any, settings: Settings, library: Any = None) -> None:
         self.app = app
+        self.library = library
         self.lookup = Lookup(settings)
         self.private_ok = not settings.hub
         self.settings = settings
@@ -320,6 +340,10 @@ class PublishedSites:
                 return
             if found is not None and (scope.get("path") or "").rstrip("/") in _VISITOR_PATHS:
                 response = await visitor_post(found[0], found[1], scope, receive, self.settings)
+                await response(scope, receive, send)
+                return
+            if found is not None and (scope.get("path") or "").rstrip("/") == "/_ps/shop":
+                response = await shop_post(found[0], found[1], scope, receive, self.settings, self.library)
                 await response(scope, receive, send)
                 return
             if found is not None and (scope.get("path") or "").startswith("/_ps/api/"):

@@ -1266,3 +1266,9 @@ ul.library__layouts { list-style: none; margin: 0; padding: 0; }
 .shell--app .content .owner-row > .card { margin: 0; }
 .owner-row--logo { grid-template-columns: minmax(200px, 250px) minmax(0, 1fr); }
 @media (max-width: 900px) { .owner-row--wide-first, .owner-row--logo { grid-template-columns: 1fr; } }
+
+/* Products chosen for a section, in order. */
+.picked-products { list-style: none; margin: 0 0 8px; padding: 0; border: 1px solid var(--ui-border); border-radius: 8px; }
+.picked-products li { display: flex; align-items: center; gap: 2px; padding: 4px 6px 4px 12px; }
+.picked-products li + li { border-top: 1px solid var(--ui-border); }
+.picked-products span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

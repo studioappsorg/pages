@@ -174,8 +174,7 @@ def blocks(site_id: str, cfg: Cfg, lib: Lib) -> list[dict[str, Any]]:
     draw = _drawer(cfg, site_id, None)
     out = []
     for c in site_lib.all():
-        needs = {f["app"] for f in c.fields if f["type"] == "studioRef"}
-        if not needs <= set(connected) or c.id == "core/article":
+        if not set(c.needs) <= set(connected) or c.id == "core/article":
             continue
         live = visual.is_live(c)
         if live:  # one block; its layout is chosen in its settings

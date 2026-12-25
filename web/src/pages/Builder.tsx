@@ -105,12 +105,23 @@ const POST_FIELDS: Field[] = [
   { key: 'categoryUrl', type: 'link', label: 'Link to its category' },
 ];
 
+/** What each product from Shop offers a layout. */
+const PRODUCT_FIELDS: Field[] = [
+  { key: 'title', type: 'text', label: 'Name' },
+  { key: 'summary', type: 'text', label: 'One line about it', multiline: true },
+  { key: 'picture', type: 'image', label: 'Picture' },
+  { key: 'price', type: 'text', label: 'Price' },
+  { key: 'label', type: 'text', label: 'Label' },
+  { key: 'category', type: 'text', label: 'Category' },
+  { key: 'url', type: 'link', label: 'Link to its page' },
+];
+
 /** A list field's item fields: its own, or a post's for a collection. */
 function itemFields(f: Field | undefined): Field[] {
   if (!f) return [];
-  return f.type === 'collection' ? POST_FIELDS : f.fields ?? [];
+  return f.type === 'collection' ? POST_FIELDS : f.type === 'products' ? PRODUCT_FIELDS : f.fields ?? [];
 }
-const isList = (f: Field) => f.type === 'list' || f.type === 'collection';
+const isList = (f: Field) => f.type === 'list' || f.type === 'collection' || f.type === 'products';
 
 function optionsIn(fields: Field[], scope: Scope, want: (f: Field) => boolean): Option[] {
   const out: Option[] = [];

@@ -7,7 +7,7 @@ import { useAdvanced } from '../advanced';
 import type { ComponentChildren } from 'preact';
 import { Modal, PageHeader, Pages, Tabs, type Tab } from '@studioapps/ui';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { api, type DnsCheck, type DomainInfo, type Integration, type StudioApp, type Analytics, type CustomField, type Globals, type NavItem, type PageSummary, type Publishing, type Theme, type BrandAnswer, type BrandPreset, type BrandStyle, type ContrastProblem } from '../api';
+import { api, type DnsCheck, type DomainInfo, type Integration, type StudioApp, type Analytics, type CustomField, type Globals, type NavItem, type PageSummary, type Publishing, type Theme, type BrandAnswer, type BrandPreset, type BrandStyle, type ContrastProblem, type ShopState } from '../api';
 import { MediaPicker } from '../media/Picker';
 import { ConnectionsTab } from './Connections';
 import { RedirectsTab } from './Redirects';
@@ -965,6 +965,10 @@ const APP_TEXT: Record<StudioApp, { what: string; placeholder: string }> = {
     what: 'Adds the Newsletter signup section: a signup form in your site\'s own style that adds people to a Campaign list.',
     placeholder: 'https://mail.example.com',
   },
+  shop: {
+    what: 'Puts your products on the site, with a cart. The checkout happens in Shop, in this site\'s own design. Adds a Shop page, a page for each product, and the Products, Product and Featured product sections.',
+    placeholder: 'https://shop.example.com',
+  },
 };
 
 function AppsTab({ siteId }: { siteId: string }) {
@@ -1012,13 +1016,14 @@ function AppCard({ siteId, app, saved, onSaved }: {
         <input id={`${idBase}-key`} type="password" value={key} autocomplete="off" spellcheck={false}
                placeholder={saved.hasKey ? 'Saved (type a new one to replace it)' : `Made in ${saved.name}`}
                aria-describedby={`${idBase}-key-hint`} onInput={(e) => setKey(e.currentTarget.value)} />
-        <small class="hint" id={`${idBase}-key-hint`}>In {saved.name}, make an API key for this site. Read access is enough.</small>
+        <small class="hint" id={`${idBase}-key-hint`}>In {saved.name}, make an API key for this site. {app === 'shop' ? 'Tick “Can make changes”: it lets Shop learn this site’s design.' : 'Read access is enough.'}</small>
       </div>
       {check && (
         <p class={`app-status ${check.ok ? 'app-status--ok' : 'app-status--bad'}`} role="status">
           <span aria-hidden="true">{check.ok ? '●' : '▲'}</span> {check.message}
         </p>
       )}
+      {app === 'shop' && saved.connected && check?.ok && <ShopPart siteId={siteId} fresh={saved.shop} />}
       <div class="save-bar">
         <button type="button" class="btn btn--primary" disabled={save.busy || !dirty || !url.trim()}
                 onClick={() => void save.run(async () => {
@@ -1048,6 +1053,27 @@ function AppCard({ siteId, app, saved, onSaved }: {
         )}
       </div>
     </div>
+  );
+}
+
+/** How the shop is on this site. */
+function ShopPart({ siteId, fresh }: { siteId: string; fresh?: ShopState }) {
+  const [shop, setShop] = useState<ShopState | null>(fresh ?? null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => { if (fresh) setShop(fresh); else api.shop(siteId).then(setShop, (e) => setError(describe(e))); }, [siteId, fresh]);
+  if (error) return <Notice tone="error">{error}</Notice>;
+  if (!shop) return null;
+  return (
+    <>
+      <p>{shop.products === 1 ? '1 product' : `${shop.products} products`} on sale. Changes in Shop reach the site by themselves.</p>
+      <label class="check">
+        <input type="checkbox" checked={shop.cart} onChange={(e) => { setError(null); api.saveShop(siteId, e.currentTarget.checked).then(setShop, (x) => setError(describe(x))); }} />
+        <span>Show the cart in the navigation bar</span>
+      </label>
+      {shop.problem && <Notice tone="error">{shop.problem}</Notice>}
+      {!shop.address ? <Notice>Set the site's address in Settings → Site, then press Check again. Until then the cart opens in Shop, in Shop's own design.</Notice>
+        : <p class="hint">Publish the site to put the shop on it, and add the Shop page to the menu under Settings → Menu. The cart works on the published site, not in the preview.</p>}
+    </>
   );
 }
 

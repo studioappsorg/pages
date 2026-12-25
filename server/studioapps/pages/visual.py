@@ -56,7 +56,7 @@ def is_live(component: Component) -> bool:
     kinds = {f["type"] for f in component.fields}
     return (
         component.placement in ("header", "footer")
-        or bool(kinds & {"collection", "studioRef"})
+        or bool(kinds & {"collection", "studioRef", "products"})
         or component.id in ("core/article",)
     )
 

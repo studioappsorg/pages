@@ -27,7 +27,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from . import hooks, redirects, versions
+from . import hooks, redirects, shop, versions
 from .config import Settings
 from .db import now, site_folder, transaction
 from .editing import Conflict
@@ -360,7 +360,7 @@ def build(
             html_text = render_page(site, item_page, sections_of(item_page.id), library, item=item, publish=info(path))
             writer.text(_page_file(path), html_text)
             report.items += 1
-            addresses.append((path, item.published_at))
+            addresses.append((path, str(item.values.get("updated") or "") or item.published_at))
             searching = searching or SEARCH_MARK in html_text
             if hit := search_entry(path, html_text):
                 search_index.append(hit)
@@ -475,9 +475,12 @@ def publish(
     """Publish the site. Pages and items the selection leaves out (by default, those holding back
     their changes) go out as their live version; everything else as it is now, and becomes live."""
     started = datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+    problems = [shop.before_publish(settings, site_id)]
     with site_db(settings, site_id) as conn:
         held = versions.held_back(conn, selection or versions.Selection())
     report = build(settings, site_id, core, held)
+    problems.append(shop.after_publish(settings, site_id, core, held))
+    report.warnings += [p for p in problems if p]
     with site_db(settings, site_id) as conn:
         entry = record(conn, user, report, started)
         with transaction(conn):

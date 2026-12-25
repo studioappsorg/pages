@@ -136,6 +136,11 @@ def pages_in_use(conn: sqlite3.Connection) -> dict[str, str]:
         for key in ("indexPage", "itemPage"):
             if definition.get(key):
                 out.setdefault(str(definition[key]), row["name"])
+    raw = json.loads(conn.execute("SELECT settings FROM site").fetchone()["settings"] or "{}")
+    if (raw.get("integrations") or {}).get("shop"):
+        for key in ("index", "item"):
+            if (raw.get("shop") or {}).get(key):
+                out.setdefault(str(raw["shop"][key]), "Shop")
     return out
 
 

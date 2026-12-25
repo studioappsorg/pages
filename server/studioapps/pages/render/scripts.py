@@ -140,6 +140,9 @@ POSTS = resources.files("studioapps.pages.render").joinpath("posts.js").read_tex
 SEARCH = resources.files("studioapps.pages.render").joinpath("search.js").read_text(encoding="utf-8")
 """Site search, in the browser (search.py)."""
 
+SHOP = resources.files("studioapps.pages.render").joinpath("shop.js").read_text(encoding="utf-8")
+"""The shop's cart, over the page (shop.py)."""
+
 VISITS = resources.files("studioapps.pages.render").joinpath("visits.js").read_text(encoding="utf-8")
 """The cookie question and detailed visits, for sites that turn them on (tracking.py)."""
 
@@ -267,6 +270,8 @@ def ps_file(path: str, library: Library) -> tuple[bytes, str] | None:
         return POSTS.encode(), "text/javascript"
     if path == "search.js":
         return SEARCH.encode(), "text/javascript"
+    if path == "shop.js":
+        return SHOP.encode(), "text/javascript"
     if path == "visits.js":
         return VISITS.encode(), "text/javascript"
     if path.startswith("sections/") and path.endswith(".js"):
@@ -296,7 +301,7 @@ def ps_files(html: str) -> list[str]:
     return sorted(
         set(
             re.findall(
-                r'_ps/((?:lib|sections)/[A-Za-z0-9._/\-]+|ps\.js|start\.js|reveal\.js|posts\.js|search\.js|visits\.js)"',
+                r'_ps/((?:lib|sections)/[A-Za-z0-9._/\-]+|ps\.js|start\.js|reveal\.js|posts\.js|search\.js|shop\.js|visits\.js)"',
                 html,
             )
         )

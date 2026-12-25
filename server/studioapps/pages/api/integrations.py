@@ -7,13 +7,15 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from .. import integrations, sites
+from .. import integrations, shop, sites
 from ..access import SiteUser, site_access
 from ..config import Settings
-from .deps import settings
+from ..render.components import Library
+from .deps import library, settings
 
 router = APIRouter(tags=["integrations"], dependencies=[Depends(site_access)])
 Cfg = Annotated[Settings, Depends(settings)]
+Lib = Annotated[Library, Depends(library)]
 
 
 class Connection(BaseModel):
@@ -35,17 +37,52 @@ def get_integrations(site_id: str, cfg: Cfg) -> dict[str, Any]:
 
 
 @router.put("/sites/{site_id}/integrations/{app}")
-def put_integration(site_id: str, app: str, body: Connection, cfg: Cfg, _: SiteUser) -> dict[str, Any]:
+def put_integration(site_id: str, app: str, body: Connection, cfg: Cfg, lib: Lib, _: SiteUser) -> dict[str, Any]:
     """Save the address and key, then check them straight away."""
     with sites.site_db(cfg, site_id) as conn:
         saved = integrations.save(conn, _app(app), body.url, body.key)
-        return integrations.check(conn, app) if saved["connected"] else saved
+        if not saved["connected"]:
+            return saved
+        checked = integrations.check(conn, app)
+    return _joined(cfg, site_id, lib, app, checked)
+
+
+def _joined(cfg: Settings, site_id: str, lib: Library, app: str, checked: dict[str, Any]) -> dict[str, Any]:
+    """Shop has more to do once its key works: its products, pages and the site's look."""
+    if app != "shop" or not (checked.get("check") or {}).get("ok"):
+        return checked
+    try:
+        return checked | {"shop": shop.connect(cfg, site_id, lib)}
+    except integrations.AppError as exc:
+        return checked | {"check": checked["check"] | {"ok": False, "message": exc.message}}
 
 
 @router.post("/sites/{site_id}/integrations/{app}/check")
-def check_integration(site_id: str, app: str, cfg: Cfg, _: SiteUser) -> dict[str, Any]:
+def check_integration(site_id: str, app: str, cfg: Cfg, lib: Lib, _: SiteUser) -> dict[str, Any]:
     with sites.site_db(cfg, site_id) as conn:
-        return integrations.check(conn, _app(app))
+        checked = integrations.check(conn, _app(app))
+    return _joined(cfg, site_id, lib, app, checked)
+
+
+class ShopChoice(BaseModel):
+    cart: bool
+
+
+@router.get("/sites/{site_id}/shop")
+def get_shop(site_id: str, cfg: Cfg) -> dict[str, Any]:
+    """How the site's shop is set up, and its products by name, for choosing some."""
+    copy = shop.copy_of(cfg, site_id)
+    listed = [
+        {"id": p["id"], "name": p.get("name") or "", "price": p.get("price_text") or "", "category": p.get("category") or "",
+         "picture": (p.get("pictures") or [{}])[0].get("small", "")}
+        for p in copy.get("products") or []
+    ]  # fmt: skip
+    return shop.view(cfg, site_id) | {"list": listed, "categories": copy.get("categories") or []}
+
+
+@router.put("/sites/{site_id}/shop")
+def put_shop(site_id: str, body: ShopChoice, cfg: Cfg, _: SiteUser) -> dict[str, Any]:
+    return shop.save_cart(cfg, site_id, body.cart)
 
 
 @router.get("/sites/{site_id}/integrations/forms/forms")

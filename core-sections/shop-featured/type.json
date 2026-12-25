@@ -1,0 +1,43 @@
+{
+  "id": "core/shop-featured",
+  "version": "1.0.0",
+  "name": "Featured product",
+  "category": "Studio Apps",
+  "icon": "star",
+  "fields": [
+    {
+      "key": "eyebrow",
+      "type": "text",
+      "label": "Small line above"
+    },
+    {
+      "key": "products",
+      "type": "products",
+      "label": "Product",
+      "max": 1,
+      "help": "Empty shows the first one in your shop."
+    },
+    {
+      "key": "heading",
+      "type": "text",
+      "label": "Heading (instead of its name)"
+    },
+    {
+      "key": "text",
+      "type": "text",
+      "label": "Words (instead of its own)",
+      "multiline": true
+    },
+    {
+      "key": "showPrice",
+      "type": "toggle",
+      "label": "Show the price",
+      "default": true
+    }
+  ],
+  "variations": [
+    "picture-left",
+    "picture-right",
+    "card"
+  ]
+}

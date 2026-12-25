@@ -24,6 +24,8 @@ class ItemData:
     status: str
     published_at: str | None
     downloads: int = 0
+    draw: Callable[[str, Resolve], dict[str, Any]] | None = None
+    """Something else's item, a product say, gives its own values: (its address, resolve)."""
 
 
 @dataclass(slots=True)
@@ -86,6 +88,8 @@ def reading_time(body: Any) -> str:
 def prepare_item(
     collection: CollectionData, item: ItemData, resolve: Resolve, media: Mapping[str, Mapping[str, Any]]
 ) -> dict[str, Any]:
+    if item.draw is not None:
+        return item.draw(collection.item_url(item), resolve)
     values = prepare(collection.fields, item.values, resolve)
     values |= {
         "id": item.id,
