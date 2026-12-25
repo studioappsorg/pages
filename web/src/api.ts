@@ -149,7 +149,7 @@ export interface VisualBlock { id: string; label: string; category: string; live
 
 export type FieldType =
   | 'text' | 'richtext' | 'markdown' | 'image' | 'gallery' | 'link' | 'select' | 'toggle'
-  | 'number' | 'date' | 'color' | 'list' | 'collection' | 'studioRef' | 'file' | 'video' | 'tags' | 'icon' | 'api';
+  | 'number' | 'date' | 'color' | 'list' | 'collection' | 'studioRef' | 'file' | 'video' | 'tags' | 'icon' | 'api' | 'products';
 
 export interface Field {
   key: string;
@@ -165,7 +165,23 @@ export interface Field {
   app?: StudioApp;
 }
 
-export type StudioApp = 'forms' | 'campaign';
+export type StudioApp = 'forms' | 'campaign' | 'shop';
+
+/** A connected Shop, as this site has it. */
+export interface ShopState {
+  /** The menu shows the cart. */
+  cart: boolean;
+  products: number;
+  at: string | null;
+  /** The site's address, and whether Shop has been told about it there. */
+  address: string;
+  joined: boolean;
+  /** The Shop page's id. */
+  page: string;
+  problem?: string;
+}
+
+export interface ShopProduct { id: string; name: string; price: string; category: string; picture: string }
 
 export interface Integration {
   name: string;
@@ -173,6 +189,8 @@ export interface Integration {
   hasKey: boolean;
   connected: boolean;
   check: { ok: boolean; message: string; checkedAt: string } | null;
+  /** Shop only, just after it's connected or checked. */
+  shop?: ShopState;
 }
 
 export interface DomainInfo {
@@ -879,6 +897,8 @@ export const api = {
   saveIntegration: (site: string, app: StudioApp, value: { url: string; key?: string | null }) =>
     send<Integration>('PUT', `/sites/${enc(site)}/integrations/${app}`, value),
   checkIntegration: (site: string, app: StudioApp) => send<Integration>('POST', `/sites/${enc(site)}/integrations/${app}/check`),
+  shop: (site: string) => get<ShopState & { list: ShopProduct[]; categories: string[] }>(`/sites/${enc(site)}/shop`),
+  saveShop: (site: string, cart: boolean) => send<ShopState>('PUT', `/sites/${enc(site)}/shop`, { cart }),
   studioForms: (site: string) => get<StudioForm[]>(`/sites/${enc(site)}/integrations/forms/forms`),
   studioLists: (site: string) => get<StudioList[]>(`/sites/${enc(site)}/integrations/campaign/lists`),
   publishHistory: (site: string) => get<PublishResult[]>(`/sites/${enc(site)}/publish/history`),

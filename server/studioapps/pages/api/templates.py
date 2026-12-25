@@ -104,7 +104,7 @@ def site_components(site_id: str, cfg: Cfg, lib: Lib) -> list[dict[str, Any]]:
         return [
             c.summary() | {"needs": needs, "available": all(app in connected for app in needs)}
             for c in templates.site_library(conn, lib).all()
-            for needs in [sorted({f["app"] for f in c.fields if f["type"] == "studioRef"})]
+            for needs in [c.needs]
         ]
 
 

@@ -121,6 +121,12 @@ class Component:
         variations = (*self.variations, *extra)
         return replace(self, variations=variations, css=combined_css(self.base_css, variations))
 
+    @property
+    def needs(self) -> list[str]:
+        """The Studio apps a site has to be connected to for this to show anything."""
+        found = {str(f["app"]) for f in self.fields if f["type"] == "studioRef"}
+        return sorted(found | ({"shop"} if any(f["type"] == "products" for f in self.fields) else set()))
+
     def summary(self) -> dict[str, Any]:
         return {
             "id": self.id,

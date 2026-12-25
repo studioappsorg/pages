@@ -1,0 +1,38 @@
+{
+  "id": "core/shop-product",
+  "version": "1.0.0",
+  "name": "Product",
+  "category": "Studio Apps",
+  "icon": "tag",
+  "fields": [
+    {
+      "key": "products",
+      "type": "products",
+      "label": "Product",
+      "max": 1,
+      "help": "Leave it empty on the Product page: it shows each product there."
+    },
+    {
+      "key": "information",
+      "type": "select",
+      "label": "Information",
+      "options": [
+        "Tabs",
+        "Questions and answers",
+        "One after another"
+      ],
+      "help": "How the product's sections are laid out: nutrition, terms and so on."
+    },
+    {
+      "key": "backLabel",
+      "type": "text",
+      "label": "Link back to the shop",
+      "default": "All products",
+      "help": "Leave empty for none."
+    }
+  ],
+  "variations": [
+    "beside",
+    "above"
+  ]
+}

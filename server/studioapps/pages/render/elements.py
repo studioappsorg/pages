@@ -6,7 +6,8 @@ write them itself.
 
     {{> buttons field}}   a row of buttons from a list field (label, link, style)
     {{> logo}}            the brand logo (switching for dark mode), or the site name
-    {{> menu}}            the site menu's links and drop-downs, the current page marked
+    {{> menu}}            the site menu's links and drop-downs, the current page marked (one button on a
+                          phone), and the shop's cart when there's a shop
     {{> mode}}            the visitors' light/dark switch (when the brand shows it)
     {{> icon field}}      a built-in icon by name, or the field's own short text (a symbol)
     {{> icon 'check'}}    a built-in icon, named in the HTML
@@ -34,12 +35,36 @@ LOGO = (
     'alt="{{site.name}}" height="32">{{#if brand.logoDark}}<img class="ps-logo ps-logo--dark" src="{{brand.logoDark}}" '
     'alt="{{site.name}}" height="32">{{/if}}{{else}}{{site.name}}{{/if}}'
 )
-MENU = (
+_LINKS = (
     '{{#each nav}}{{#if items}}<details class="ps-menu" name="menu"><summary class="nav__link{{#if current}} is-current{{/if}}'
     '{{#if style}} nav__link--{{style}}{{/if}}">{{label}}</summary><div class="ps-menu__links">{{#each items}}'
     '<a class="ps-menu__link" href="{{href}}"{{#if current}} aria-current="page"{{/if}}>{{label}}</a>{{/each}}</div></details>'
     '{{else}}<a class="nav__link{{#if current}} is-current{{/if}}{{#if style}} nav__link--{{style}}{{/if}}" '
     'href="{{href}}"{{#if current}} aria-current="page"{{/if}}>{{label}}</a>{{/if}}{{/each}}'
+)
+# On a phone, a menu with more than a couple of entries is behind one button.
+_BURGER = (
+    '<details class="ps-burger" name="menu"><summary class="nav__link"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" '
+    'stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</summary>'
+    '<div class="ps-burger__links">{{#each nav}}{{#if items}}<p class="ps-burger__title">{{label}}</p>{{#each items}}'
+    '<a class="ps-burger__link ps-burger__link--in" href="{{href}}"{{#if current}} aria-current="page"{{/if}}>{{label}}</a>{{/each}}'
+    '{{else}}<a class="ps-burger__link" href="{{href}}"{{#if current}} aria-current="page"{{/if}}>{{label}}</a>{{/if}}{{/each}}</div></details>'
+)
+_CART = (
+    '{{#if shopCart}}<a class="ps-cart" href="{{shopCart}}" data-ps-cart aria-label="Cart"><svg viewBox="0 0 24 24" width="20" height="20" '
+    'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/>'
+    '<path d="M2 2h2l2.7 12.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L22 7H5.1"/></svg><span class="ps-cart__count" hidden></span></a>{{/if}}'
+)
+MENU = (
+    "{{#if navLong}}"
+    + _BURGER
+    + '<span class="ps-menu-wide">'
+    + _LINKS
+    + "</span>{{else}}"
+    + _LINKS
+    + "{{/if}}"
+    + _CART
 )
 MODE = (
     '{{#if brand.modeSwitch}}<button type="button" class="ps-mode" data-ps-mode hidden aria-label="Dark mode" '

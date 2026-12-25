@@ -1,0 +1,39 @@
+& .pr { padding-block: var(--ps-space-m) var(--ps-space-l); }
+& .pr__back { margin: 0 0 var(--ps-space-s); font-size: var(--ps-step--1); }
+& .pr__top { display: grid; gap: var(--ps-space-l); align-items: start; }
+& .pr__pics { min-width: 0; }
+& .pr__strip { display: flex; align-items: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: var(--ps-radius); transition: height 0.2s; }
+& .pr__strip::-webkit-scrollbar { display: none; }
+& .pr__pic { flex: 0 0 100%; display: grid; place-items: center; scroll-snap-align: center; }
+& .pr__pic img { display: block; max-width: 100%; max-height: 75vh; width: auto; height: auto; object-fit: contain; border-radius: var(--ps-radius); }
+& .pr__thumbs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+& .pr__thumbs[hidden] { display: none; }
+& .pr__thumbs button { display: grid; place-items: center; width: 4.5rem; height: 4.5rem; padding: 0.25rem; border: 1px solid var(--ps-border); border-radius: calc(var(--ps-radius) * 0.6); background: var(--ps-surface); cursor: pointer; }
+& .pr__thumbs button[aria-current] { border-color: var(--ps-accent); box-shadow: 0 0 0 1px var(--ps-accent); }
+& .pr__thumbs img { max-width: 100%; max-height: 3.9rem; width: auto; height: auto; object-fit: contain; }
+& .pr__label { display: inline-block; margin: 0 0 0.6rem; padding: 0.15em 0.8em; border-radius: 999px; background: color-mix(in oklab, var(--ps-accent) 14%, transparent); color: var(--ps-accent-text); font-size: var(--ps-step--1); font-weight: 600; }
+& .pr__title { margin: 0 0 0.4em; font-size: var(--ps-step-3); }
+& .pr__price { margin: 1rem 0; font-size: var(--ps-step-2); font-weight: 700; }
+& .pr__small { font-size: var(--ps-step--1); }
+& .pr__about { max-width: 46rem; margin-top: var(--ps-space-l); }
+& .pr__info { max-width: 46rem; margin-top: var(--ps-space-l); }
+& .pr__info details { border-top: 1px solid var(--ps-border); }
+& .pr__info details:last-child { border-bottom: 1px solid var(--ps-border); }
+& .pr__info summary { padding: 0.9rem 0; font-weight: 650; cursor: pointer; }
+& .pr__body { padding-bottom: 1.2rem; }
+& .pr__body .ps-table { overflow-x: auto; }
+& .pr__body table { border-collapse: collapse; width: 100%; }
+& .pr__body :is(th, td) { padding: 0.5em 0.8em 0.5em 0; border-bottom: 1px solid var(--ps-border); text-align: left; }
+& .pr__body tbody th { font-weight: 500; }
+/* One after another: headings, always open. */
+& [data-info="One after another"] details { border: 0; }
+& [data-info="One after another"] summary { padding: 1rem 0 0.4rem; font-family: var(--ps-font-heading); font-size: var(--ps-step-1); list-style: none; pointer-events: none; }
+& [data-info="One after another"] summary::-webkit-details-marker { display: none; }
+& [data-info="One after another"] details::details-content { content-visibility: visible; block-size: auto; }
+/* Tabs, once the script has made their buttons. */
+& .pr__tabs { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-bottom: var(--ps-space-s); border-bottom: 1px solid var(--ps-border); }
+& .pr__tabs button { margin-bottom: -1px; padding: 0.6em 1em; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--ps-muted); font: inherit; font-weight: 600; cursor: pointer; }
+& .pr__tabs button:hover { color: var(--ps-text); }
+& .pr__tabs button[aria-selected="true"] { border-bottom-color: var(--ps-accent); color: var(--ps-accent-text); }
+& .pr__info.is-tabs details { border: 0; }
+& .pr__info.is-tabs details:not([open]), & .pr__info.is-tabs summary { display: none; }

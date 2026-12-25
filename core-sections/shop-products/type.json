@@ -1,0 +1,75 @@
+{
+  "id": "core/shop-products",
+  "version": "1.0.0",
+  "name": "Products",
+  "category": "Studio Apps",
+  "icon": "shopping-bag",
+  "fields": [
+    {
+      "key": "heading",
+      "type": "text",
+      "label": "Heading",
+      "default": "Shop"
+    },
+    {
+      "key": "intro",
+      "type": "text",
+      "label": "Intro",
+      "multiline": true
+    },
+    {
+      "key": "products",
+      "type": "products",
+      "label": "Products",
+      "help": "Choose some, or none to show everything on sale."
+    },
+    {
+      "key": "category",
+      "type": "text",
+      "label": "Only this category (optional)"
+    },
+    {
+      "key": "limit",
+      "type": "number",
+      "label": "Show at most (0 for all)",
+      "default": 0
+    },
+    {
+      "key": "columns",
+      "type": "select",
+      "label": "Columns",
+      "options": [
+        "Automatic",
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    {
+      "key": "button",
+      "type": "select",
+      "label": "Button on each",
+      "options": [
+        "Add to cart",
+        "See it",
+        "No button"
+      ]
+    },
+    {
+      "key": "moreLabel",
+      "type": "text",
+      "label": "Button below (optional)"
+    },
+    {
+      "key": "moreLink",
+      "type": "link",
+      "label": "It goes to"
+    }
+  ],
+  "variations": [
+    "grid",
+    "list",
+    "lead"
+  ]
+}

@@ -4,7 +4,7 @@
  */
 
 import { useEffect, useState } from 'preact/hooks';
-import { api, type Asset, type Component, type Field, type IconSets, type PageSummary, type Section, type Values } from '../api';
+import { api, type Asset, type Component, type Field, type IconSets, type PageSummary, type Section, type Values, type ShopProduct } from '../api';
 import { DarkVersion, type DarkImages } from '../media/DarkVersion';
 import { MediaPicker } from '../media/Picker';
 import { LayoutGrid } from './Layouts';
@@ -201,6 +201,8 @@ function FieldInput({ field, value, onValue, ctx }: {
           <input id={id} type="date" value={text} onInput={(e) => onValue(e.currentTarget.value)} />
         </label>
       );
+    case 'products':
+      return <ProductsInput id={id} field={field} label={label} value={Array.isArray(value) ? value.map(asString) : []} onValue={onValue} ctx={ctx} />;
     case 'studioRef':
       return <StudioRefInput id={id} field={field} label={label} value={value} onValue={onValue} ctx={ctx} />;
     case 'color':
@@ -274,6 +276,48 @@ function StudioRefInput({ id, field, label, value, onValue, ctx }: {
           ? 'Switch on this list\'s signup form in Campaign, or signups will be turned away.'
           : field.help ?? '')}
       </small>
+    </div>
+  );
+}
+
+/** Products from the connected Shop: one, or several in the order they're shown. None is all of them. */
+function ProductsInput({ id, field, label, value, onValue, ctx }: {
+  id: string; field: Field; label: string; value: string[]; onValue: (v: unknown) => void; ctx: FieldContext;
+}) {
+  const [all, setAll] = useState<ShopProduct[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => { api.shop(ctx.siteId).then((s) => setAll(s.list), (e) => { setAll([]); setError(describe(e)); }); }, [ctx.siteId]);
+  const name = (x: string) => all?.find((p) => p.id === x)?.name ?? (all ? 'Not on sale now' : '…');
+  const hint = <small class="hint" id={`${id}-hint`}>{error ?? field.help ?? ''}</small>;
+  if (field.max === 1) {
+    return (
+      <div class="field">
+        <label for={id}>{label}</label>
+        <select id={id} value={value[0] ?? ''} disabled={!all} aria-describedby={`${id}-hint`} onChange={(e) => onValue(e.currentTarget.value ? [e.currentTarget.value] : [])}>
+          <option value="">{all ? 'This page’s, or the first' : 'Loading…'}</option>
+          {value[0] && !all?.some((p) => p.id === value[0]) && <option value={value[0]}>{name(value[0])}</option>}
+          {all?.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.price})</option>)}
+        </select>
+        {hint}
+      </div>
+    );
+  }
+  const move = (n: number, by: number) => { const next = [...value]; const [x] = next.splice(n, 1); next.splice(n + by, 0, x!); onValue(next); };
+  const left = all?.filter((p) => !value.includes(p.id)) ?? [];
+  return (
+    <div class="field">
+      <label for={id}>{label}</label>
+      {value.length > 0 && <ol class="picked-products">{value.map((x, n) => (
+        <li key={x}><span>{name(x)}</span>
+          <button type="button" class="icon-btn" aria-label={`Move ${name(x)} up`} disabled={n === 0} onClick={() => move(n, -1)}>↑</button>
+          <button type="button" class="icon-btn" aria-label={`Move ${name(x)} down`} disabled={n === value.length - 1} onClick={() => move(n, 1)}>↓</button>
+          <button type="button" class="icon-btn icon-btn--danger" aria-label={`Take out ${name(x)}`} onClick={() => onValue(value.filter((y) => y !== x))}>×</button></li>
+      ))}</ol>}
+      <select id={id} value="" disabled={!all || !left.length} aria-describedby={`${id}-hint`} onChange={(e) => { if (e.currentTarget.value) onValue([...value, e.currentTarget.value]); e.currentTarget.value = ''; }}>
+        <option value="">{!all ? 'Loading…' : value.length ? 'Add another…' : `Everything on sale (${all.length}), or choose…`}</option>
+        {left.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.price})</option>)}
+      </select>
+      {hint}
     </div>
   );
 }

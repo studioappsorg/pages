@@ -1,4 +1,4 @@
-"""Other Studio apps a site can use: Forms for forms and Campaign for signup forms.
+"""Other Studio apps a site can use: Forms for forms, Campaign for signup forms and Shop for products.
 
 Each is connected per site with the app's address and an API key made in that app (read access
 is enough). The key stays on the server: it's never sent back to the browser, never exported with
@@ -7,6 +7,7 @@ a template, and never written into published pages. Published pages only carry p
 - Forms: the hosted form, `<address>/f/<slug>?embed=1`, shown in a frame that grows to fit.
 - Campaign: the list's public signup address, `<address>/a/<account>/f/<list>`, which takes an
   ordinary form post, so the signup form is plain HTML drawn in the site's own theme.
+- Shop: its products, kept with the site, and the address of its cart and checkout (shop.py).
 
 Everything here asks the other app with the key; nothing on the published site does.
 """
@@ -26,7 +27,7 @@ from . import __version__
 from .db import now, transaction
 from .editing import Conflict
 
-APPS = {"forms": "Forms", "campaign": "Campaign"}
+APPS = {"forms": "Forms", "campaign": "Campaign", "shop": "Shop"}
 _ADDRESS = re.compile(r"^https?://[A-Za-z0-9.-]+(?::\d{1,5})?(?:/[A-Za-z0-9._~-]+)*$")
 _LOCAL = {"localhost", "127.0.0.1", "::1"}
 REF = re.compile(r"^[A-Za-z0-9_-]{1,80}$")

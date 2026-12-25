@@ -21,6 +21,7 @@ const SYMBOL: Record<string, string> = {
   'core/buttons': '▭', 'core/cta': '➜', 'core/contact-form': '✉', 'core/plan-cards': '$', 'core/price-list': '≔', 'core/social': '♡', 'core/search': '⌕',
   'core/post-list': '☷', 'core/collection-list': '☰', 'core/article': '¶', 'core/download-list': '⇩', 'core/api-list': '⇄',
   'studio/form': '✎', 'studio/signup': '@',
+  'core/shop-products': '⊞', 'core/shop-product': '◈', 'core/shop-featured': '★',
 };
 
 /** For sections from packs, by the icon name they give (Lucide's names). */

@@ -12,6 +12,7 @@ import shutil
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
+from contextvars import ContextVar
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -40,9 +41,24 @@ def main_db(settings: Settings) -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
+_INSTEAD: ContextVar[tuple[str, Path] | None] = ContextVar("instead", default=None)
+
+
+@contextmanager
+def use_database(site_id: str, path: Path) -> Iterator[None]:
+    """While this is open, read the site from another copy of its database (shop.py builds the site
+    again from what was last published)."""
+    token = _INSTEAD.set((site_id, path))
+    try:
+        yield
+    finally:
+        _INSTEAD.reset(token)
+
+
 @contextmanager
 def site_db(settings: Settings, site_id: str) -> Iterator[sqlite3.Connection]:
-    path = site_database(settings, site_id)
+    instead = _INSTEAD.get()
+    path = instead[1] if instead and instead[0] == site_id else site_database(settings, site_id)
     if not path.is_file():
         raise NotFound(site_id)
     conn = connect(path)
@@ -241,6 +257,7 @@ def _fetcher(settings: Settings, site_id: str) -> Any:
 def load_site(settings: Settings, site_id: str) -> SiteData:
     from .integrations import render_links  # integrations → editing → sites
     from .media import dark_images
+    from .shop import add_to  # shop → collections → editing → sites
 
     with site_db(settings, site_id) as conn:
         site = conn.execute("SELECT name, theme, globals, settings FROM site").fetchone()
@@ -254,7 +271,7 @@ def load_site(settings: Settings, site_id: str) -> SiteData:
         raise NotFound(site_id)
     settings_json = json.loads(site["settings"] or "{}")
     library = {**template_images(assets_dir(settings, site_id)), **library}
-    return SiteData(
+    data = SiteData(
         name=site["name"],
         theme=json.loads(site["theme"] or "{}"),
         globals=json.loads(site["globals"] or "{}"),
@@ -267,6 +284,8 @@ def load_site(settings: Settings, site_id: str) -> SiteData:
         dark_images=dark,
         collections=collections,
     )
+    add_to(data, settings, site_id, settings_json)
+    return data
 
 
 def media_lookup(conn: sqlite3.Connection) -> dict[str, dict[str, Any]]:

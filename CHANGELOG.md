@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.47.0 — 25 December 2026
+
+- **Shop on your site.** Settings → Studio Apps → Shop: put in its address and an API key, and your
+  products are on the site, with a Shop page and a page for each product. Design the product page once
+  and every product follows it.
+- **Three new sections:** Products (a grid, a list, or one large then small, with the columns you
+  choose), Product, and Featured product.
+- **A cart** in the navigation bar that opens over the page. The questions, checkout and thank-you pages
+  are Shop's, in your site's own navigation bar, footer, colours and fonts.
+- **It keeps up by itself.** A change in Shop is on the site about half a minute later. Only the products
+  are published again: your unfinished edits stay unfinished. If Shop can't be reached, the site still
+  works.
+- **One Menu button on phones**, in every template, when the menu has more than two entries.
+
 ## 0.46.0 — 25 December 2026
 
 - **Announcement bar:** a strip above the navigation bar on every page, for sales or closures. It can
