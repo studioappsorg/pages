@@ -782,6 +782,9 @@ export const api = {
   },
   updateMedia: (site: string, id: string, changes: { alt?: string; name?: string; folder?: string }) =>
     send<MediaItem>('PATCH', `/sites/${enc(site)}/media/${enc(id)}`, changes),
+  darkImages: (site: string) => get<Record<string, string>>(`/sites/${enc(site)}/dark-images`),
+  setDarkImage: (site: string, image: string, dark: string) =>
+    send<Record<string, string>>('PUT', `/sites/${enc(site)}/dark-images`, { image, dark }),
   mediaFolders: (site: string) => get<MediaFolder[]>(`/sites/${enc(site)}/media-folders`),
   createMediaFolder: (site: string, name: string, parent: string | null) =>
     send<MediaFolder>('POST', `/sites/${enc(site)}/media-folders`, { name, parent }),

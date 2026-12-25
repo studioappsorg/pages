@@ -103,6 +103,12 @@ button.ps-btn { font-family: inherit; cursor: pointer; }
 :root[data-theme='dark'] .ps-logo--has-dark { display: none; }
 :root[data-theme='dark'] .ps-logo--dark { display: inline-block; }
 
+/* An image with a dark version is on the page twice, and only the one for the page's mode shows.
+   (Nothing here ever has to show one again, so a section's own `display` stays as it is.) */
+@media not all and (prefers-color-scheme: dark) { :root:not([data-theme='dark']) .ps-only-dark { display: none !important; } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .ps-only-light { display: none !important; } }
+:root[data-theme='light'] .ps-only-dark, :root[data-theme='dark'] .ps-only-light { display: none !important; }
+
 /* The visitors' light/dark switch (shown by its script, so it's absent without JavaScript). */
 .ps-mode {
   display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; padding: 0;

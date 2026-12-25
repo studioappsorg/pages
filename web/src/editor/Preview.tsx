@@ -17,7 +17,7 @@ const EDITOR_CSS = `
 [data-ps-section].ps-selected { outline: 2px solid #c4602f; outline-offset: -2px; }
 `;
 
-export function Preview({ siteId, pageId, sections, selected, onSelect, width, reloadKey }: {
+export function Preview({ siteId, pageId, sections, selected, onSelect, width, reloadKey, mode }: {
   siteId: string;
   pageId: string;
   sections: Section[];
@@ -25,6 +25,8 @@ export function Preview({ siteId, pageId, sections, selected, onSelect, width, r
   onSelect: (id: string) => void;
   width: string;
   reloadKey: number;
+  /** The colours to show; auto leaves it to the device. */
+  mode: 'auto' | 'light' | 'dark';
 }) {
   const live = useRef<Live>(null);
   const missing = useRef(false); // the selected section isn't drawn yet: show it once it is
@@ -60,10 +62,17 @@ export function Preview({ siteId, pageId, sections, selected, onSelect, width, r
 
   useEffect(() => markSelected(true), [selected]);
 
+  const applyMode = () => {
+    const root = live.current?.doc?.documentElement;
+    if (root && mode !== 'auto') root.dataset.theme = mode;
+  };
+  useEffect(applyMode, [mode]);
+
   const onReady = (doc: Document, opened: boolean) => {
     const style = doc.createElement('style');
     style.textContent = EDITOR_CSS;
     doc.head.append(style);
+    applyMode();
     if (opened) missing.current = false;
     markSelected(false);
     if (opened) doc.querySelector('.ps-selected')?.scrollIntoView({ block: 'nearest' });

@@ -70,6 +70,31 @@ def delete_media(site_id: str, media_id: str, cfg: Cfg) -> None:
         media.delete(conn, sites.media_dir(cfg, site_id), media_id)
 
 
+# --------------------------------------------------------------------------- dark versions
+
+
+class DarkImage(BaseModel):
+    image: str = Field(min_length=1, max_length=2100)
+    dark: str = Field(default="", max_length=2100)
+    """The image to show in dark mode, or "" for none."""
+
+
+@router.get("/sites/{site_id}/dark-images")
+def dark_images(site_id: str, cfg: Cfg) -> dict[str, str]:
+    with sites.site_db(cfg, site_id) as conn:
+        return media.dark_images(conn)
+
+
+@router.put("/sites/{site_id}/dark-images")
+def set_dark_image(site_id: str, body: DarkImage, cfg: Cfg) -> dict[str, str]:
+    with sites.site_db(cfg, site_id) as conn:
+        try:
+            media.set_dark_image(conn, body.image, body.dark)
+        except media.MediaError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        return media.dark_images(conn)
+
+
 # --------------------------------------------------------------------------- folders
 
 

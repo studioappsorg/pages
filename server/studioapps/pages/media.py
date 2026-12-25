@@ -14,6 +14,7 @@ import io
 import json
 import re
 import sqlite3
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -210,6 +211,10 @@ def usage(conn: sqlite3.Connection, media_path: str) -> list[dict[str, str]]:
     site = conn.execute("SELECT globals FROM site").fetchone()
     if site and needle in (site["globals"] or ""):
         found.append({"id": "", "title": "Site settings", "slug": ""})
+    for row in conn.execute(
+        "SELECT m.name FROM dark_images d LEFT JOIN media m ON m.path = d.image WHERE d.dark = ?", (media_path,)
+    ):
+        found.append({"id": "", "title": f"Dark version of {row['name'] or 'another image'}", "slug": ""})
     return found
 
 
@@ -217,8 +222,42 @@ def delete(conn: sqlite3.Connection, folder: Path, media_id: str) -> None:
     with transaction(conn):
         item = get(conn, media_id)
         conn.execute("DELETE FROM media WHERE id = ?", (media_id,))
+        conn.execute("DELETE FROM dark_images WHERE image = ? OR dark = ?", (item["path"], item["path"]))
     for path in [item["path"], *(v["path"] for v in item["variants"])]:
         (folder.parent / path).unlink(missing_ok=True)
+
+
+# --------------------------------------------------------------------------- dark versions
+
+_ADDRESS = re.compile(r"^(?:(?:media|assets)/[A-Za-z0-9][A-Za-z0-9._/ -]{0,300}|https?://[^\s\"'<>]{1,2000})$")
+
+
+def dark_images(conn: sqlite3.Connection) -> dict[str, str]:
+    """Each image that has a version for dark mode, and that version."""
+    return {r["image"]: r["dark"] for r in conn.execute("SELECT image, dark FROM dark_images ORDER BY image")}
+
+
+def set_dark_image(conn: sqlite3.Connection, image: str, dark: str) -> None:
+    """Give an image a dark version, or take it away (`dark` "")."""
+    with transaction(conn):
+        for path in filter(None, (image, dark)):
+            if not _ADDRESS.match(path) or ".." in path:
+                raise MediaError("Choose an image from Media, or use an https address.")
+        if image == dark:
+            raise MediaError("Choose a different image for dark mode.")
+        if not dark:
+            conn.execute("DELETE FROM dark_images WHERE image = ?", (image,))
+            return
+        if dark.startswith("media/"):
+            row = conn.execute("SELECT mime FROM media WHERE path = ?", (dark,)).fetchone()
+            if row is None or not row["mime"].startswith("image/"):
+                raise MediaError("That image isn't in Media any more.")
+        conn.execute("INSERT OR REPLACE INTO dark_images (image, dark) VALUES (?, ?)", (image, dark))
+
+
+def add_dark_images(conn: sqlite3.Connection, pairs: Mapping[str, str]) -> None:
+    """A template's own pairs, into a site (one the site already has is kept)."""
+    conn.executemany("INSERT OR IGNORE INTO dark_images (image, dark) VALUES (?, ?)", list(pairs.items()))
 
 
 # --------------------------------------------------------------------------- folders

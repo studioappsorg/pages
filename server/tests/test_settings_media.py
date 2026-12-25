@@ -1,4 +1,7 @@
 import io
+import json
+import re
+import zipfile
 from pathlib import Path
 
 from conftest import sign_in_as
@@ -246,3 +249,71 @@ def test_no_section_crops_images() -> None:
     for file in files:
         text = file.read_text(encoding="utf-8")
         assert "object-fit: cover" not in text and "background-size: cover" not in text, file
+
+
+def test_dark_versions_of_images(client: TestClient, site_id: str) -> None:
+    """An image's dark version follows it everywhere, with its own sizes, and goes when it's deleted."""
+    base = f"/api/v1/sites/{site_id}"
+
+    def up(name: str, w: int, h: int, alt: str = "") -> dict:  # type: ignore[type-arg]
+        r = client.post(f"{base}/media", files={"file": (name, _png(w, h), "image/png")}, data={"alt": alt})
+        return r.json()  # type: ignore[no-any-return]
+
+    day, night, plain = up("day.png", 1200, 400, "A view"), up("night.png", 700, 500), up("plain.png", 100, 100)
+    pair = {"image": day["path"], "dark": night["path"]}
+    assert client.put(f"{base}/dark-images", json=pair).json() == {day["path"]: night["path"]}
+    for bad in (
+        {**pair, "dark": day["path"]},
+        {**pair, "dark": "media/med_gone.webp"},
+        {**pair, "dark": "javascript:alert(1)"},
+        {**pair, "image": "media/../x.webp"},
+    ):
+        assert client.put(f"{base}/dark-images", json=bad).status_code == 422
+
+    def draw(component: str, values: dict, variant: str | None = None) -> str:  # type: ignore[type-arg]
+        section = {"id": "sec_test", "component": component, "variant": variant, "values": values}
+        r = client.post(f"{base}/preview", json={"page": "home", "sections": [section]})
+        assert r.status_code == 200, r.text
+        return r.text.split("<body", 1)[1]
+
+    html = draw("core/gallery", {"images": [day["path"], plain["path"]]})
+    images = re.findall(r"<img[^>]*>", html)
+    light, dark, other = images
+    assert 'class="ps-only-light"' in light and f"/{day['path']}" in light and 'width="1200" height="400"' in light
+    assert 'class="ps-only-dark"' in dark and f"/{night['path']}" in dark and 'width="700" height="500"' in dark
+    assert day["id"] not in dark and 'alt="A view"' in dark and 'loading="lazy"' in dark
+    assert "ps-only" not in other
+    # A logo keeps its class and its one size; the brand's own pair isn't doubled.
+    nav = re.findall(r"<img[^>]*>", draw("core/nav", {"logo": day["path"]}))
+    assert ['class="ps-logo ps-only-light"' in nav[0], 'class="ps-logo ps-only-dark"' in nav[1]] == [True, True]
+    assert 'height="32"' in nav[1] and "width=" not in nav[1]
+    theme = client.get(f"{base}/theme").json()["theme"]
+    client.put(f"{base}/theme", json={"value": {**theme, "logo": {"main": day["path"], "dark": plain["path"]}}})
+    assert len(re.findall(r"<img[^>]*>", draw("core/nav", {}))) == 2
+
+    used = client.get(f"{base}/media/{night['id']}/usage").json()
+    assert used[-1]["title"] == "Dark version of day"
+    client.delete(f"{base}/media/{night['id']}")
+    assert client.get(f"{base}/dark-images").json() == {}
+    client.put(f"{base}/dark-images", json={**pair, "dark": plain["path"]})
+    assert client.put(f"{base}/dark-images", json={**pair, "dark": ""}).json() == {}
+
+
+def test_a_template_takes_its_dark_images_along(client: TestClient, site_id: str) -> None:
+    base = f"/api/v1/sites/{site_id}"
+    file = {"file": ("a.png", _png(300, 200), "image/png")}
+    day, night = (client.post(f"{base}/media", files=file).json() for _ in range(2))
+    section = next(s for s in client.get(f"{base}/pages/home").json()["sections"] if s["component"] == "core/hero")
+    client.patch(f"{base}/sections/{section['id']}", json={"values": {**section["values"], "image": day["path"]}})
+    client.put(f"{base}/dark-images", json={"image": day["path"], "dark": night["path"]})
+    body = {"id": "com.example.templates.dark", "name": "Dark", "version": "1.0.0", "with_content": True}
+    zipped = client.post(f"{base}/export", json=body)
+    assert zipped.status_code == 200, zipped.text
+    with zipfile.ZipFile(io.BytesIO(zipped.content)) as zf:
+        data = json.loads(zf.read("template.json"))
+        assert data["darkImages"] == {f"assets/{day['path']}": f"assets/{night['path']}"}
+        assert f"assets/{night['path']}" in zf.namelist()
+    r = client.post("/api/v1/templates/upload", files={"file": ("t.zip", zipped.content, "application/zip")})
+    assert r.status_code in (200, 201), r.text
+    made = client.post("/api/v1/sites", json={"template": "com.example.templates.dark"}).json()["id"]
+    assert client.get(f"/api/v1/sites/{made}/dark-images").json() == data["darkImages"]
