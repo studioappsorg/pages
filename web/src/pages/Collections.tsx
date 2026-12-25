@@ -18,6 +18,7 @@ import { can, useCurrentSite } from '../site';
 import { BASE } from '../studio';
 import { describe, humanise, Notice } from '../ui';
 import { oneOf, usePref } from '../prefs';
+import { LiveFrame, type Live } from '../live-frame';
 import { GridPages } from '../parts';
 
 const isView = oneOf<'write' | 'preview'>('write', 'preview');
@@ -208,8 +209,7 @@ function ItemEditor({ siteId, collection, item, pages, onChange, onDeleted, onRe
   const [error, setError] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pending = useRef<Values | null>(null);
-  const frame = useRef<HTMLIFrameElement>(null);
-  const scroll = useRef(0);
+  const live = useRef<Live>(null);
   const [view, setView] = usePref<'write' | 'preview'>('post-view', 'write', isView);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -255,15 +255,15 @@ function ItemEditor({ siteId, collection, item, pages, onChange, onDeleted, onRe
 
   // Preview, a moment after typing stops.
   useEffect(() => {
+    let cancelled = false;
     const t = setTimeout(() => {
       api.previewItem(siteId, { collection: collection.id, values, slug, published_at: item.published_at, item_id: item.id })
-        .then((html) => {
-          if (!frame.current) return;
-          scroll.current = frame.current.contentWindow?.scrollY ?? 0;
-          frame.current.srcdoc = html;
-        }, () => undefined);
+        .then((html) => { if (!cancelled) live.current?.show(html, item.id); }, () => undefined);
     }, 200);
-    return () => clearTimeout(t);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
   }, [values, slug, item.published_at]);
 
   const remove = async () => {
@@ -324,8 +324,7 @@ function ItemEditor({ siteId, collection, item, pages, onChange, onDeleted, onRe
         </div>
       </div>
       <div class="preview-stage item-editor__preview" hidden={view !== 'preview'}>
-        <iframe ref={frame} class="preview-frame" title="Item preview" sandbox="allow-same-origin"
-                onLoad={() => frame.current?.contentWindow?.scrollTo(0, scroll.current)} />
+        <LiveFrame live={live} title="Item preview" sandbox="allow-same-origin" />
       </div>
 
       {settingsOpen && (

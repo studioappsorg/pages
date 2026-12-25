@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.40.1 — 25 December 2026
+
+- **The preview no longer reloads as you type.** Only the words, picture or section you change is
+  changed on the page: it stays where you had scrolled to, a slider stays on its slide, and
+  nothing flashes. Adding, moving, copying and deleting sections works the same way. The previews
+  in Brand and in posts do this too.
+- When the page does have to load again (another font, or the first slider on a page), the new
+  one loads behind the one you see and takes its place once it is ready.
+
 ## 0.40.0 — 25 December 2026
 
 Simpler to start with, with the rest there when you want it.

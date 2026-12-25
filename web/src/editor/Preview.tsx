@@ -3,12 +3,13 @@
  * renders the page with the same renderer as publishing, and the result is shown in a sandboxed
  * frame. The only scripts a page can have are the app's own files (the known libraries and the
  * built-in sections' scripts, see server/studioapps/pages/render/scripts.py), so sliders and tabs
- * work while you edit. Scroll position is kept between updates, and clicking a section in the
- * preview selects it.
+ * work while you edit. Only what changed is changed on screen (see live-frame.tsx), and clicking a
+ * section in the preview selects it.
  */
 
 import { useEffect, useRef } from 'preact/hooks';
 import { api, type Section } from '../api';
+import { LiveFrame, type Live } from '../live-frame';
 
 const EDITOR_CSS = `
 [data-ps-section] { cursor: pointer; }
@@ -25,9 +26,8 @@ export function Preview({ siteId, pageId, sections, selected, onSelect, width, r
   width: string;
   reloadKey: number;
 }) {
-  const frame = useRef<HTMLIFrameElement>(null);
-  const scroll = useRef(0);
-  const fresh = useRef(true); // the page has just been opened: show the section being worked on
+  const live = useRef<Live>(null);
+  const missing = useRef(false); // the selected section isn't drawn yet: show it once it is
   const selectedRef = useRef(selected);
   selectedRef.current = selected;
   const onSelectRef = useRef(onSelect);
@@ -38,12 +38,7 @@ export function Preview({ siteId, pageId, sections, selected, onSelect, width, r
     let cancelled = false;
     const timer = setTimeout(() => {
       api.previewHtml(siteId, pageId, sections.map(({ id, component, variant, values }) => ({ id, component, variant, values })))
-        .then((html) => {
-          const el = frame.current;
-          if (cancelled || !el) return;
-          scroll.current = el.contentWindow?.scrollY ?? scroll.current;
-          el.srcdoc = html;
-        })
+        .then((html) => { if (!cancelled) live.current?.show(html, pageId); })
         .catch(() => undefined);
     }, 180);
     return () => {
@@ -52,37 +47,26 @@ export function Preview({ siteId, pageId, sections, selected, onSelect, width, r
     };
   }, [siteId, pageId, sections, reloadKey]);
 
-  useEffect(() => {
-    scroll.current = 0;
-    fresh.current = true;
-  }, [pageId]);
-
   const markSelected = (scrollIntoView: boolean) => {
-    const doc = frame.current?.contentDocument;
+    const doc = live.current?.doc;
     if (!doc) return;
-    doc.querySelectorAll('.ps-selected').forEach((el) => el.classList.remove('ps-selected'));
     const id = selectedRef.current;
-    if (!id) return;
-    const el = doc.querySelector(`[data-ps-section="${CSS.escape(id)}"]`);
+    const el = id ? doc.querySelector(`[data-ps-section="${CSS.escape(id)}"]`) : null;
+    doc.querySelectorAll('.ps-selected').forEach((other) => { if (other !== el) other.classList.remove('ps-selected'); });
     el?.classList.add('ps-selected');
-    if (scrollIntoView) el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    if (el && (scrollIntoView || missing.current)) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    missing.current = !!id && !el;
   };
 
   useEffect(() => markSelected(true), [selected]);
 
-  const onLoad = () => {
-    const el = frame.current;
-    const doc = el?.contentDocument;
-    if (!el || !doc) return;
+  const onReady = (doc: Document, opened: boolean) => {
     const style = doc.createElement('style');
     style.textContent = EDITOR_CSS;
     doc.head.append(style);
-    el.contentWindow?.scrollTo(0, scroll.current);
+    if (opened) missing.current = false;
     markSelected(false);
-    if (fresh.current && selectedRef.current) {
-      fresh.current = false;
-      doc.querySelector('.ps-selected')?.scrollIntoView({ block: 'nearest' });
-    }
+    if (opened) doc.querySelector('.ps-selected')?.scrollIntoView({ block: 'nearest' });
     doc.addEventListener('click', (event) => {
       const target = event.target as Element | null;
       if (target?.closest('a, summary')) event.preventDefault(); // stay on this page while editing
@@ -92,7 +76,7 @@ export function Preview({ siteId, pageId, sections, selected, onSelect, width, r
   };
 
   return (
-    <iframe ref={frame} class="preview-frame" style={{ width }} title="Page preview"
-            sandbox="allow-same-origin allow-scripts" onLoad={onLoad} />
+    <LiveFrame live={live} width={width} title="Page preview" sandbox="allow-same-origin allow-scripts"
+               onReady={onReady} onChange={() => markSelected(false)} />
   );
 }
