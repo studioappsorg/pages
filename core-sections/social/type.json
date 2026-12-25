@@ -1,0 +1,77 @@
+{
+  "id": "core/social",
+  "version": "1.0.0",
+  "name": "Social links",
+  "category": "Actions",
+  "icon": "share-2",
+  "fields": [
+    {
+      "key": "heading",
+      "type": "text",
+      "label": "Heading",
+      "default": "Follow us"
+    },
+    {
+      "key": "intro",
+      "type": "text",
+      "label": "Introduction",
+      "multiline": true
+    },
+    {
+      "key": "links",
+      "type": "list",
+      "label": "Social links",
+      "max": 12,
+      "fields": [
+        {
+          "key": "icon",
+          "type": "icon",
+          "label": "Icon",
+          "help": "A brand icon, like brand-instagram"
+        },
+        {
+          "key": "label",
+          "type": "text",
+          "label": "Name",
+          "help": "Read out to screen readers: Instagram, LinkedIn…"
+        },
+        {
+          "key": "link",
+          "type": "link",
+          "label": "Link"
+        }
+      ],
+      "default": [
+        {
+          "icon": "brand-instagram",
+          "label": "Instagram",
+          "link": "#"
+        },
+        {
+          "icon": "brand-linkedin",
+          "label": "LinkedIn",
+          "link": "#"
+        },
+        {
+          "icon": "brand-facebook",
+          "label": "Facebook",
+          "link": "#"
+        }
+      ]
+    },
+    {
+      "key": "align",
+      "type": "select",
+      "label": "Position",
+      "options": [
+        "centre",
+        "left"
+      ]
+    }
+  ],
+  "variations": [
+    "standard",
+    "labels",
+    "bar"
+  ]
+}

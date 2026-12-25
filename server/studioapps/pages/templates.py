@@ -42,7 +42,7 @@ from .render.components import (
 from .render.fields import render_markdown, safe_url
 from .render.safety import check_css, clean_component_html
 from .render.theme import color_sets, normalise_theme
-from .site_settings import normalise_globals, normalise_schema
+from .site_settings import keep_menu, normalise_globals, normalise_schema
 
 FORMAT = "studiosite/1"
 TEMPLATE_ID = re.compile(r"^[a-z0-9]+(?:[.-][a-z0-9]+){1,12}$")
@@ -883,7 +883,7 @@ def export_site(
             "fields": definition.get("fields", []), "indexPage": definition["indexPage"],
             "itemPage": definition["itemPage"], "items": items,
         })  # fmt: skip
-    nav = [n for n in globals_.get("nav") or [] if "link" in n or n.get("page") in kept_ids]
+    nav = keep_menu(globals_.get("nav"), lambda n: not n.get("page") or n["page"] in kept_ids)
     out_globals = {
         "siteName": globals_.get("siteName", name),
         "description": globals_.get("description", ""),

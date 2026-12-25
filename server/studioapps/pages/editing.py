@@ -159,8 +159,10 @@ def delete_pages(conn: sqlite3.Connection, page_ids: list[str]) -> None:
         site = conn.execute("SELECT globals FROM site").fetchone()
         globals_ = json.loads((site["globals"] if site else None) or "{}")
         nav = globals_.get("nav") or []
-        kept = [n for n in nav if not (isinstance(n, dict) and n.get("page") in gone)]
-        if len(kept) != len(nav):
+        from .site_settings import keep_menu  # it uses this module's Conflict
+
+        kept = keep_menu(nav, lambda n: n.get("page") not in gone)
+        if kept != nav:
             conn.execute("UPDATE site SET globals = ?, updated_at = ?", (json.dumps({**globals_, "nav": kept}), now()))
 
 

@@ -1,0 +1,6 @@
+<section class="soc soc--{{align}}">
+  <div class="ps-container soc__inner">
+    <div class="soc__head">{{#if heading}}<h2>{{heading}}</h2>{{/if}}{{#if intro}}<p class="ps-muted">{{intro}}</p>{{/if}}</div>
+    <ul class="soc__links" role="list">{{#each links}}<li><a href="{{link}}" aria-label="{{label}}" rel="me noopener">{{> icon icon}}</a></li>{{/each}}</ul>
+  </div>
+</section>

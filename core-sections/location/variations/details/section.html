@@ -1,0 +1,11 @@
+<section class="loc">
+  <div class="ps-container">
+    {{#if heading}}<header class="loc__head">{{#if eyebrow}}<p class="ps-eyebrow">{{eyebrow}}</p>{{/if}}<h2>{{heading}}</h2>{{#if intro}}<p class="ps-lead">{{intro}}</p>{{/if}}</header>{{/if}}
+    <div class="loc__list">
+      {{#if address}}<div class="loc__item"><span class="ps-icon-box" aria-hidden="true">{{> icon 'map-pin'}}</span><div><h3>{{addressLabel}}</h3><p>{{address}}</p><p class="loc__more"><a class="loc__directions" href="https://www.google.com/maps/dir/?api=1&amp;destination={{address}}" target="_blank" rel="noopener">Get directions</a></p></div></div>{{/if}}
+      {{#if hours}}<div class="loc__item"><span class="ps-icon-box" aria-hidden="true">{{> icon 'clock'}}</span><div class="loc__grow"><h3>{{hoursLabel}}</h3><dl class="loc__hours">{{#each hours}}<div><dt>{{days}}</dt><dd>{{time}}</dd></div>{{/each}}</dl>{{#if hoursNote}}<p class="ps-muted loc__note">{{hoursNote}}</p>{{/if}}</div></div>{{/if}}
+      {{#if phone}}<div class="loc__item"><span class="ps-icon-box" aria-hidden="true">{{> icon 'phone'}}</span><div><h3>Phone</h3><p><a class="loc__phone" href="tel:{{phone}}">{{phone}}</a></p></div></div>{{/if}}
+      {{#if email}}<div class="loc__item"><span class="ps-icon-box" aria-hidden="true">{{> icon 'mail'}}</span><div><h3>Email</h3><p><a href="mailto:{{email}}">{{email}}</a></p></div></div>{{/if}}
+    </div>
+  </div>
+</section>

@@ -1,0 +1,1 @@
+& .soc__links a { width: auto; height: auto; min-height: 2.9rem; padding: 0.5em 1.1em; display: inline-flex; align-items: center; gap: 0.6em; border-radius: var(--ps-button-radius, var(--ps-radius)); font-size: var(--ps-step-0); font-weight: 600; }

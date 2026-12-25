@@ -1,0 +1,3 @@
+& .price__group { padding: var(--ps-space-m); background: var(--ps-card-bg, var(--ps-surface)); border: 1px solid var(--ps-card-border, var(--ps-border)); border-radius: var(--ps-radius); }
+& .price__dots { border: 0; }
+& .price__item + .price__item { border-top: 1px solid var(--ps-border); padding-top: 0.75rem; }

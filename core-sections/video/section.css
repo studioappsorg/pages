@@ -1,0 +1,16 @@
+& .vid { padding-block: var(--ps-space-l); }
+& .vid__inner { width: min(100% - 2 * var(--ps-gutter), 56rem); }
+& .vid__head { text-align: center; max-width: 40rem; margin: 0 auto var(--ps-space-m); }
+& .vid__figure { margin: 0; }
+& .vid__figure figcaption { margin-top: var(--ps-space-xs); font-size: var(--ps-step--1); text-align: center; }
+& .vid__frame { position: relative; aspect-ratio: 16 / 9; border-radius: var(--ps-radius); overflow: hidden; background: color-mix(in oklab, var(--ps-text) 10%, var(--ps-surface)); }
+& .vid--square .vid__frame { aspect-ratio: 1; max-width: 36rem; margin-inline: auto; }
+& .vid--tall .vid__frame { aspect-ratio: 9 / 16; max-width: 22rem; margin-inline: auto; }
+& .vid__frame :is(iframe, video) { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: contain; }
+& .vid__play, & .vid__empty { position: absolute; inset: 0; display: grid; place-items: center; }
+& :is(.vid__play, .vid__empty) img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+& .vid__button { position: relative; display: grid; place-items: center; width: 4.75rem; height: 4.75rem; border-radius: 50%; background: var(--ps-accent); box-shadow: 0 0 0 0.5rem color-mix(in oklab, var(--ps-accent) 25%, transparent); transition: transform 0.15s ease; }
+& .vid__button::after { content: ""; margin-left: 0.3rem; border-left: 1.35rem solid var(--ps-on-accent); border-block: 0.85rem solid transparent; }
+& .vid__play:hover .vid__button { transform: scale(1.06); }
+& .vid__play:focus-visible { outline-offset: -4px; }
+@media (prefers-reduced-motion: reduce) { & .vid__button { transition: none; } }

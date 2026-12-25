@@ -139,25 +139,41 @@ def _nav(
     published_only: bool = False,
     values: Mapping[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
+    """The site's menu for a page. An entry with links under it is a drop-down: its own page, when it
+    has one, comes first inside, since pressing it opens the drop-down."""
     pages = {p.id: p for p in site.pages}
     values = values if values is not None else site.globals
+
+    def one(entry: Mapping[str, Any]) -> dict[str, Any] | None:
+        label = str(fill_globals(str(entry.get("label") or ""), values))
+        page = pages.get(str(entry.get("page") or ""))
+        if page and published_only and page.status != "published":
+            return None  # a menu link to a draft page would lead nowhere on the published site
+        if page:
+            return {"label": label, "href": resolve(page.slug), "current": page.id == current.id}
+        link = safe_url(fill_globals(str(entry.get("link") or ""), values))
+        return {"label": label, "href": resolve(link), "current": False} if link else None
+
     items = []
     for entry in site.globals.get("nav") or []:
         if not isinstance(entry, Mapping):
             continue
-        label = str(fill_globals(str(entry.get("label") or ""), values))
-        page = pages.get(str(entry.get("page") or ""))
-        if page and published_only and page.status != "published":
-            continue  # a menu link to a draft page would lead nowhere on the published site
-        if page:
-            href, is_current = resolve(page.slug), page.id == current.id
-        else:
-            link = safe_url(fill_globals(str(entry.get("link") or ""), values))
-            if not link:
-                continue
-            href, is_current = resolve(link), False
-        items.append({"label": label, "href": href, "current": is_current, "style": str(entry.get("style") or "")})
+        own = one(entry)
+        style = str(entry.get("style") or "")
+        under = [s for sub in entry.get("items") or [] if isinstance(sub, Mapping) and (s := one(sub))]
+        if under:
+            inside = [own, *under] if own else under
+            label = str(fill_globals(str(entry.get("label") or ""), values))
+            current_here = any(s["current"] for s in inside)
+            items.append({"label": label, "href": "", "current": current_here, "style": style, "items": inside})
+        elif own:
+            items.append({**own, "style": style, "items": []})
     return items
+
+
+def _flat(nav: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The menu without drop-downs, for footers: every link is simply there."""
+    return [link for n in nav for link in ([{"style": "", **s, "items": []} for s in n["items"]] or [n])]
 
 
 _GLOBAL_TOKEN = re.compile(r"\{\{\s*globals\.([A-Za-z_][A-Za-z0-9_]*)\s*\}\}")
@@ -258,6 +274,8 @@ def render_section(component: Component, section: SectionData, shared: Mapping[s
             ref: Mapping[str, str] = chosen if isinstance(chosen, Mapping) else {}
             values[f["key"]] = studio_ref(f["app"], ref, site.apps if site else {})
     context = {k: v for k, v in shared.items() if not k.startswith("_")}
+    if component.placement == "footer" and isinstance(context.get("nav"), list):
+        context["nav"] = _flat(context["nav"])
     values.setdefault("sectionId", section.id)  # for forms and anchors (#sent-<section>)
     inner = render(variation.html, {**context, **values})
     if component.source not in ("core", "pack"):  # packs were cleaned when they were installed
@@ -392,6 +410,21 @@ _MODE_SCRIPT = (
     "bs.forEach(function(b){b.hidden=false;b.addEventListener('click',function(){var n=dark()?'light':'dark';"
     "r.dataset.theme=n;try{localStorage.setItem('ps-mode',n)}catch(e){}show()})});"
     "q.addEventListener&&q.addEventListener('change',show);show()})();</script>"
+)
+
+# Drop-downs in the menu open by themselves (<details>). This closes them on Escape, a press
+# elsewhere or when the keyboard moves on, and keeps an open one inside the window.
+_MENU_SCRIPT = (
+    "<script>(function(){var ms=[].slice.call(document.querySelectorAll('.ps-menu'));"
+    "function shut(keep){ms.forEach(function(m){if(m!==keep)m.open=false})}"
+    "document.addEventListener('click',function(e){shut(e.target.closest('.ps-menu'))});"
+    "document.addEventListener('focusin',function(e){shut(e.target.closest('.ps-menu'))});"
+    "document.addEventListener('keydown',function(e){if(e.key!=='Escape')return;"
+    "ms.forEach(function(m){if(m.open){m.open=false;m.querySelector('summary').focus()}})});"
+    "ms.forEach(function(m){m.addEventListener('toggle',function(){if(!m.open)return;"
+    "var p=m.querySelector('.ps-menu__links');p.style.translate='';var b=p.getBoundingClientRect(),"
+    "w=document.documentElement.clientWidth,x=b.left<8?8-b.left:b.right>w-8?w-8-b.right:0;"
+    "if(x)p.style.translate=x+'px 0'})})})();</script>"
 )
 
 _COPY_SCRIPT = (
@@ -705,6 +738,8 @@ def _assemble(
     body += scripts.body(resolve)
     if publish and any("data-ps-mode" in part for part in (*header, *main, *footer)):
         body.append(_MODE_SCRIPT)
+    if publish and any('class="ps-menu"' in part for part in header):
+        body.append(_MENU_SCRIPT)
     if any("data-ps-copy=" in part for part in main):
         body.append(_COPY_SCRIPT)
     entrance = motion(site.theme)

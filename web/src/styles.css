@@ -1006,6 +1006,9 @@ dialog.ui-modal { border: 2.4px solid var(--ui-accent); }
 /* Rows that open in a pop-up (0.29): menu links, people, site values. */
 .menu-rows, .row-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .menu-row, .row-list > li { display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 6px 0 0; border: 1px solid var(--ui-border); border-radius: 9px; background: var(--ui-surface); }
+.menu-rows { grid-template-columns: minmax(0, 1fr); }
+.menu-row--under { margin-left: 26px; }
+.menu-row .badge { flex: none; white-space: nowrap; }
 .menu-row__open, .row-list__open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: 9px; }
 .menu-row__open:hover, .row-list__open:hover { background: var(--ui-surface-hover); }
 .menu-row__open .muted, .row-list__open .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

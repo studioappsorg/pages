@@ -1,0 +1,62 @@
+{
+  "id": "core/video",
+  "version": "1.0.0",
+  "name": "Video",
+  "category": "Content",
+  "icon": "video",
+  "fields": [
+    {
+      "key": "eyebrow",
+      "type": "text",
+      "label": "Small line above"
+    },
+    {
+      "key": "heading",
+      "type": "text",
+      "label": "Heading",
+      "default": "Watch the video"
+    },
+    {
+      "key": "intro",
+      "type": "text",
+      "label": "Introduction",
+      "multiline": true
+    },
+    {
+      "key": "link",
+      "type": "link",
+      "label": "YouTube or Vimeo address",
+      "help": "Copy it from the video's page. Leave empty to use a video from your media."
+    },
+    {
+      "key": "video",
+      "type": "video",
+      "label": "Or a video from your media"
+    },
+    {
+      "key": "image",
+      "type": "image",
+      "label": "Picture shown before it plays"
+    },
+    {
+      "key": "caption",
+      "type": "text",
+      "label": "Caption"
+    },
+    {
+      "key": "shape",
+      "type": "select",
+      "label": "Shape",
+      "options": [
+        "wide",
+        "square",
+        "tall"
+      ]
+    }
+  ],
+  "variations": [
+    "standard",
+    "wide",
+    "beside"
+  ]
+}

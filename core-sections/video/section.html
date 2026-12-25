@@ -1,0 +1,9 @@
+<section class="vid">
+  <div class="ps-narrow vid__inner vid--{{shape}}">
+    {{#if heading}}<header class="vid__head">{{#if eyebrow}}<p class="ps-eyebrow">{{eyebrow}}</p>{{/if}}<h2>{{heading}}</h2>{{#if intro}}<p class="ps-lead">{{intro}}</p>{{/if}}</header>{{/if}}
+    <figure class="vid__figure">
+      <div class="vid__frame">{{#if link}}<a class="vid__play" href="{{link}}" target="_blank" rel="noopener" data-title="{{heading}}">{{#if image}}<img src="{{image}}" alt="" loading="lazy">{{/if}}<span class="vid__button" aria-hidden="true"></span><span class="ps-visually-hidden">Play the video{{#if heading}}: {{heading}}{{/if}}</span></a>{{else}}{{#if video}}<video src="{{video}}" poster="{{image}}" controls playsinline preload="metadata"></video>{{else}}<div class="vid__empty">{{#if image}}<img src="{{image}}" alt="" loading="lazy">{{/if}}<span class="vid__button" aria-hidden="true"></span></div>{{/if}}{{/if}}</div>
+      {{#if caption}}<figcaption class="ps-muted">{{caption}}</figcaption>{{/if}}
+    </figure>
+  </div>
+</section>

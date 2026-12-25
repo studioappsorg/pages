@@ -6,7 +6,7 @@ write them itself.
 
     {{> buttons field}}   a row of buttons from a list field (label, link, style)
     {{> logo}}            the brand logo (switching for dark mode), or the site name
-    {{> menu}}            the site menu's links, the current page marked
+    {{> menu}}            the site menu's links and drop-downs, the current page marked
     {{> mode}}            the visitors' light/dark switch (when the brand shows it)
     {{> icon field}}      a built-in icon by name, or the field's own short text (a symbol)
     {{> icon 'check'}}    a built-in icon, named in the HTML
@@ -35,8 +35,11 @@ LOGO = (
     'alt="{{site.name}}" height="32">{{/if}}{{else}}{{site.name}}{{/if}}'
 )
 MENU = (
-    '{{#each nav}}<a class="nav__link{{#if current}} is-current{{/if}}{{#if style}} nav__link--{{style}}{{/if}}" '
-    'href="{{href}}"{{#if current}} aria-current="page"{{/if}}>{{label}}</a>{{/each}}'
+    '{{#each nav}}{{#if items}}<details class="ps-menu" name="menu"><summary class="nav__link{{#if current}} is-current{{/if}}'
+    '{{#if style}} nav__link--{{style}}{{/if}}">{{label}}</summary><div class="ps-menu__links">{{#each items}}'
+    '<a class="ps-menu__link" href="{{href}}"{{#if current}} aria-current="page"{{/if}}>{{label}}</a>{{/each}}</div></details>'
+    '{{else}}<a class="nav__link{{#if current}} is-current{{/if}}{{#if style}} nav__link--{{style}}{{/if}}" '
+    'href="{{href}}"{{#if current}} aria-current="page"{{/if}}>{{label}}</a>{{/if}}{{/each}}'
 )
 MODE = (
     '{{#if brand.modeSwitch}}<button type="button" class="ps-mode" data-ps-mode hidden aria-label="Dark mode" '

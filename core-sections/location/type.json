@@ -1,0 +1,98 @@
+{
+  "id": "core/location",
+  "version": "1.0.0",
+  "name": "Map and opening hours",
+  "category": "Content",
+  "icon": "map",
+  "fields": [
+    {
+      "key": "eyebrow",
+      "type": "text",
+      "label": "Small line above"
+    },
+    {
+      "key": "heading",
+      "type": "text",
+      "label": "Heading",
+      "default": "Find us"
+    },
+    {
+      "key": "intro",
+      "type": "text",
+      "label": "Introduction",
+      "multiline": true
+    },
+    {
+      "key": "addressLabel",
+      "type": "text",
+      "label": "Address heading",
+      "default": "Address"
+    },
+    {
+      "key": "address",
+      "type": "text",
+      "label": "Address",
+      "default": "Kings Park, Perth WA 6005",
+      "help": "As you'd type it into a map. The map and the directions use it."
+    },
+    {
+      "key": "hoursLabel",
+      "type": "text",
+      "label": "Hours heading",
+      "default": "Opening hours"
+    },
+    {
+      "key": "hours",
+      "type": "list",
+      "label": "Opening hours",
+      "max": 10,
+      "fields": [
+        {
+          "key": "days",
+          "type": "text",
+          "label": "Days"
+        },
+        {
+          "key": "time",
+          "type": "text",
+          "label": "Hours"
+        }
+      ],
+      "default": [
+        {
+          "days": "Monday to Friday",
+          "time": "9 am – 5 pm"
+        },
+        {
+          "days": "Saturday",
+          "time": "9 am – 1 pm"
+        },
+        {
+          "days": "Sunday",
+          "time": "Closed"
+        }
+      ]
+    },
+    {
+      "key": "hoursNote",
+      "type": "text",
+      "label": "Note under the hours",
+      "help": "Like: Closed on public holidays"
+    },
+    {
+      "key": "phone",
+      "type": "text",
+      "label": "Phone"
+    },
+    {
+      "key": "email",
+      "type": "text",
+      "label": "Email"
+    }
+  ],
+  "variations": [
+    "standard",
+    "wide",
+    "details"
+  ]
+}

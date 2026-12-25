@@ -1,0 +1,10 @@
+<section class="price">
+  <div class="ps-container">
+    {{#if heading}}<header class="price__head">{{#if eyebrow}}<p class="ps-eyebrow">{{eyebrow}}</p>{{/if}}<h2>{{heading}}</h2>{{#if intro}}<p class="ps-lead">{{intro}}</p>{{/if}}</header>{{/if}}
+    <div class="price__groups" data-ps-cols="{{columns}}">
+      {{#each groups}}<div class="price__group">{{#if title}}<h3 class="price__title">{{title}}</h3>{{/if}}{{#if text}}<p class="ps-muted price__text">{{text}}</p>{{/if}}<ul class="price__items" role="list">{{#each items}}<li class="price__item">{{#if image}}<img class="price__image" src="{{image}}" alt="" loading="lazy">{{/if}}<div class="price__line"><span class="price__name">{{name}}{{#if tag}} <span class="price__tag">{{tag}}</span>{{/if}}</span><span class="price__dots" aria-hidden="true"></span><span class="price__price">{{price}}</span></div>{{#if text}}<p class="ps-muted price__about">{{text}}</p>{{/if}}</li>{{/each}}</ul></div>{{/each}}
+    </div>
+    {{#if note}}<p class="ps-muted price__note">{{note}}</p>{{/if}}
+    {{> buttons buttons}}
+  </div>
+</section>

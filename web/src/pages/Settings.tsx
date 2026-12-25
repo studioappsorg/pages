@@ -177,52 +177,91 @@ function SiteTab({ siteId, globals, onSaved }: { siteId: string; globals: Global
 
 // --------------------------------------------------------------------------- menu
 
+/** The menu as a plain list to work with: a link under another is a row marked `under`. */
+type MenuRow = Omit<NavItem, 'items'> & { under?: boolean };
+
+const toRows = (nav: NavItem[]): MenuRow[] =>
+  nav.flatMap(({ items, ...top }) => [top, ...(items ?? []).map((i) => ({ ...i, under: true }))]);
+
+function toMenu(rows: MenuRow[]): NavItem[] {
+  const out: NavItem[] = [];
+  for (const { under, ...item } of rows) {
+    const parent = out[out.length - 1];
+    if (under && parent) parent.items = [...(parent.items ?? []), item];
+    else out.push(item);
+  }
+  return out;
+}
+
+/** The first row can't be under anything. */
+const tidy = (rows: MenuRow[]) => rows.map((r, i) => (i === 0 && r.under ? { ...r, under: undefined } : r));
+
 function MenuTab({ siteId, globals, pages, onSaved }: {
   siteId: string; globals: Globals; pages: PageSummary[]; onSaved: (g: Globals) => void;
 }) {
-  const [items, setItems] = useState<NavItem[]>(globals.nav ?? []);
+  const [rows, setRows] = useState<MenuRow[]>(toRows(globals.nav ?? []));
   const [editing, setEditing] = useState<number | null>(null);
   const save = useSave();
-  const where = (item: NavItem) => {
+  const opens = (i: number) => !rows[i]?.under && Boolean(rows[i + 1]?.under);
+  const where = (item: MenuRow, i: number) => {
+    if (!item.page && !item.link && opens(i)) return 'Opens the links under it';
     if (!item.page) return item.link || 'No address yet';
     const page = pages.find((p) => p.id === item.page);
     return page ? `${page.title} (${page.slug})` : 'A page that\'s gone';
   };
-  const dirty = JSON.stringify(items) !== JSON.stringify(globals.nav ?? []);
-  const set = (i: number, item: NavItem) => setItems(items.map((x, j) => (j === i ? item : x)));
-  const move = (i: number, to: number) => {
-    if (to < 0 || to >= items.length) return;
-    const next = [...items];
-    const [item] = next.splice(i, 1);
-    next.splice(to, 0, item!);
-    setItems(next);
+  const menu = toMenu(rows);
+  const dirty = JSON.stringify(menu) !== JSON.stringify(toMenu(toRows(globals.nav ?? [])));
+  const set = (i: number, item: MenuRow) => setRows(rows.map((x, j) => (j === i ? item : x)));
+  const end = (i: number) => {
+    let e = i + 1;
+    while (!rows[i]?.under && rows[e]?.under) e += 1;
+    return e;
+  };
+  /** One place up or down. A link with others under it takes them along, past a whole neighbour. */
+  const move = (i: number, by: -1 | 1) => {
+    const next = [...rows];
+    const block = next.splice(i, end(i) - i);
+    let to = i + by;
+    if (!block[0]!.under) while (next[to]?.under) to += by;
+    next.splice(to, 0, ...block);
+    setRows(tidy(next));
+  };
+  const parentOf = (i: number) => {
+    for (let j = i - 1; j >= 0; j -= 1) if (!rows[j]!.under) return rows[j]!;
+    return undefined;
+  };
+  const remove = (i: number) => {
+    const last = end(i);
+    setRows(tidy(rows.map((r, j) => (j > i && j < last ? { ...r, under: undefined } : r)).filter((_, j) => j !== i)));
   };
   return (
     <div class="card form-card settings-card">
-      <p class="muted">The links in the navigation bar, in order. A page link follows the page if its address changes.</p>
+      <p class="muted">The links in the navigation bar, in order. Open a link to put it in a drop-down under the one above it.</p>
       {save.error && <Notice tone="error">{save.error}</Notice>}
-      <Pages items={items.map((item, i) => ({ item, i }))} row={48} head={0}>
+      <Pages items={rows.map((item, i) => ({ item, i }))} row={48} head={0}>
         {(shown) => (
           <ol class="menu-rows">
             {shown.map(({ item, i }) => (
-              <li key={i} class="menu-row">
+              <li key={i} class={`menu-row${item.under ? ' menu-row--under' : ''}`}>
                 <button type="button" class="menu-row__open" onClick={() => setEditing(i)} aria-label={`Change ${item.label || 'this link'}`}>
                   <strong>{item.label || '(no label)'}</strong>
-                  <span class="muted small">{where(item)}</span>
-                  {item.style === 'button' && <span class="badge">Button</span>}
+                  <span class="muted small">{where(item, i)}</span>
+                  {item.style === 'button' && !item.under && <span class="badge">Button</span>}
+                  {opens(i) && <span class="badge">Drop-down</span>}
                 </button>
-                <button type="button" class="icon-btn" aria-label="Move up" disabled={i === 0} onClick={() => move(i, i - 1)}>↑</button>
-                <button type="button" class="icon-btn" aria-label="Move down" disabled={i === items.length - 1} onClick={() => move(i, i + 1)}>↓</button>
-                <button type="button" class="icon-btn icon-btn--danger" aria-label={`Remove ${item.label}`}
-                        onClick={() => setItems(items.filter((_, j) => j !== i))}>✕</button>
+                <button type="button" class="icon-btn" aria-label={`Move ${item.label} up`} disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
+                <button type="button" class="icon-btn" aria-label={`Move ${item.label} down`} disabled={end(i) >= rows.length} onClick={() => move(i, 1)}>↓</button>
+                <button type="button" class="icon-btn icon-btn--danger" aria-label={`Remove ${item.label}`} onClick={() => remove(i)}>✕</button>
               </li>
             ))}
           </ol>
         )}
       </Pages>
-      {editing !== null && items[editing] && (() => {
+      {editing !== null && rows[editing] && (() => {
         const i = editing;
-        const item = items[i]!;
+        const item = rows[i]!;
+        const parent = parentOf(i);
+        const { page: _page, link: _link, ...rest } = item;
         return (
           <Modal title={item.label || 'Menu link'} onClose={() => setEditing(null)} intro="Press Done, then Save to put it in the menu.">
             <div class="ui-modal__body form-card">
@@ -232,37 +271,46 @@ function MenuTab({ siteId, globals, pages, onSaved }: {
               </label>
               <label class="field">
                 <span>Goes to</span>
-                <select value={item.page ? `page:${item.page}` : 'link'}
+                <select value={item.page ? `page:${item.page}` : opens(i) && item.link === undefined ? 'none' : 'link'}
                         onChange={(e) => {
                           const v = e.currentTarget.value;
-                          set(i, v === 'link' ? { label: item.label, link: item.link ?? '', style: item.style }
-                                              : { label: item.label, page: v.slice(5), style: item.style });
+                          set(i, v === 'none' ? rest : v === 'link' ? { ...rest, link: item.link ?? '' } : { ...rest, page: v.slice(5) });
                         }}>
+                  {opens(i) && <option value="none">Nothing, it only opens its drop-down</option>}
                   {pages.map((p) => <option key={p.id} value={`page:${p.id}`}>{p.title} ({p.slug})</option>)}
                   <option value="link">Another address…</option>
                 </select>
               </label>
-              {!item.page && (
+              {!item.page && !(opens(i) && item.link === undefined) && (
                 <label class="field">
                   <span>Address</span>
                   <input value={item.link ?? ''} placeholder="https://… or #section"
                          onInput={(e) => set(i, { ...item, link: e.currentTarget.value })} />
                 </label>
               )}
-              <label class="check">
-                <input type="checkbox" checked={item.style === 'button'}
-                       onChange={(e) => set(i, { ...item, style: e.currentTarget.checked ? 'button' : undefined })} />
-                <span>Show as a button</span>
-              </label>
+              {parent && !opens(i) && (
+                <label class="check">
+                  <input type="checkbox" checked={Boolean(item.under)}
+                         onChange={(e) => set(i, { ...item, under: e.currentTarget.checked || undefined })} />
+                  <span>In a drop-down under {parent.label || 'the link above'}</span>
+                </label>
+              )}
+              {!item.under && (
+                <label class="check">
+                  <input type="checkbox" checked={item.style === 'button'}
+                         onChange={(e) => set(i, { ...item, style: e.currentTarget.checked ? 'button' : undefined })} />
+                  <span>Show as a button</span>
+                </label>
+              )}
             </div>
             <div class="ui-modal__foot"><button type="button" class="btn btn--primary" onClick={() => setEditing(null)}>Done</button></div>
           </Modal>
         );
       })()}
-      <button type="button" class="btn btn--small" disabled={items.length >= 20}
-              onClick={() => { setItems([...items, { label: 'New link', page: pages[0]?.id }]); setEditing(items.length); }}>Add a link</button>
+      <button type="button" class="btn btn--small" disabled={menu.length >= 20}
+              onClick={() => { setRows([...rows, { label: 'New link', page: pages[0]?.id }]); setEditing(rows.length); }}>Add a link</button>
       <SaveBar {...save} dirty={dirty}
-               onSave={() => void save.run(async () => onSaved((await api.saveGlobals(siteId, { ...globals, nav: items })).globals))} />
+               onSave={() => void save.run(async () => onSaved((await api.saveGlobals(siteId, { ...globals, nav: menu })).globals))} />
     </div>
   );
 }

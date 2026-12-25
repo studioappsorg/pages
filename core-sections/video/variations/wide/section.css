@@ -1,0 +1,1 @@
+& .vid__inner { width: min(100% - 2 * var(--ps-gutter), var(--ps-max-width)); }

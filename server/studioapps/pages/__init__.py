@@ -1,3 +1,3 @@
 """Pages: simple, elegant websites built from templates and sections."""
 
-__version__ = "0.45.1"
+__version__ = "0.46.0"
