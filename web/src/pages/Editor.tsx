@@ -16,7 +16,7 @@
  */
 
 import type { ComponentChildren } from 'preact';
-import { Menu, MenuAction, Modal, openDrawer, Pages, toCss, Workspace, type PanelContent } from '@studioapps/ui';
+import { Menu, MenuAction, Modal, openDrawer, toCss, Workspace, type PanelContent } from '@studioapps/ui';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
   api, type Asset, type Component, type PageDetail, type PageSummary, type Preset, type Section, type SiteDetail,
@@ -28,6 +28,8 @@ import { Outline } from '../editor/Outline';
 import { PageSettings } from '../editor/PageSettings';
 import { Palette } from '../editor/Palette';
 import { LayoutDialog } from '../editor/Layouts';
+import { AllPages } from '../editor/AllPages';
+import { PageBadges } from '../editor/PageBadges';
 import { Preview } from '../editor/Preview';
 import { useDarkImages } from '../media/DarkVersion';
 import { navigate, onLeave } from '../router';
@@ -105,6 +107,7 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
   const shownMode = mode === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : mode;
   const dark = useDarkImages(siteId);
   const [open, setOpen] = useState<'settings' | 'pages' | null>(null);
+  const [ticked, setTicked] = useState<Set<string>>(new Set()); // in All pages, to delete
   // The visual editor (GrapesJS) is loaded only when a page is designed visually.
   const [designing, setDesigning] = useState(false);
   const [visualModule, setVisualModule] = useState<typeof import('../visual/VisualEditor') | null>(null);
@@ -362,6 +365,32 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
       navigate(`/pages/${siteId}`);
     });
 
+  const closePages = () => {
+    setOpen(null);
+    setNewPageTitle(null);
+    setTicked(new Set());
+    setPageError(null);
+  };
+
+  /** From All pages: one, or everything ticked. Together or not at all. */
+  const deletePages = async (gone: PageSummary[]) => {
+    if (!siteId || !gone.length) return;
+    const names = gone.slice(0, 12).map((p) => `• ${p.title}`).join('\n') + (gone.length > 12 ? `\n…and ${gone.length - 12} more` : '');
+    const what = gone.length === 1 ? 'this page' : `these ${gone.length} pages`;
+    if (!confirm(`Delete ${what} and everything on ${gone.length === 1 ? 'it' : 'them'}? This can't be undone.\n\n${names}`)) return;
+    setPageError(null);
+    await flush();
+    try {
+      await api.deletePages(siteId, gone.map((p) => p.id));
+      setTicked(new Set());
+      await refreshPages();
+      if (gone.some((p) => p.id === pageId)) navigate(`/pages/${siteId}`);
+      else setReloadKey((k) => k + 1); // the menu may have lost an entry
+    } catch (e) {
+      setPageError(describe(e));
+    }
+  };
+
   // ------------------------------------------------------------------ render
 
   if (sites && !sites.length)
@@ -384,7 +413,7 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
           <span class="app-menu__label">{p.title}</span><PageBadges p={p} brief />
         </button>
       ))}
-      {list.length > IN_MENU && <MenuAction label={`All ${list.length} pages`} onClick={() => { void refreshPages(); setOpen('pages'); }} />}
+      {list.length > 1 && <MenuAction label={`All ${list.length} pages`} onClick={() => { void refreshPages(); setOpen('pages'); }} />}
       <hr class="page-menu__line" />
       <MenuAction label="New page" onClick={() => { setNewPageTitle(''); setOpen('pages'); }} />
       {page && !visualMode && <MenuAction label="Page settings" onClick={() => setOpen('settings')} />}
@@ -395,30 +424,21 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
   );
 
   const pagesModal = open === 'pages' && (
-    <Modal title="Pages" onClose={() => { setOpen(null); setNewPageTitle(null); }} intro="Click a page to work on it.">
+    <Modal title="Pages" onClose={closePages} intro="Click a page to work on it, or tick the ones you don't need and delete them.">
       <div class="ui-modal__body">
-        <Pages items={pages ?? []} row={50} head={0}>
-          {(shown) => (
-            <ul class="page-list">
-              {shown.map((p) => (
-                <li key={p.id}>
-                  <button type="button" class={`page-list__item${p.id === pageId ? ' is-active' : ''}`}
-                          aria-current={p.id === pageId ? 'page' : undefined}
-                          onClick={() => { setOpen(null); navigate(`/pages/${siteId}/${p.id}`); }}>
-                    <span class="page-list__title">
-                      {p.title}
-                      <PageBadges p={p} />
-                    </span>
-                    <span class="page-list__meta">{p.slug} · {p.visual ? 'designed visually' : `${p.section_count} sections`}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Pages>
+        {pageError && <Notice tone="error">{pageError}</Notice>}
+        <AllPages pages={pages ?? []} current={pageId} chosen={ticked} onChosen={setTicked}
+                  onOpen={(id) => { closePages(); navigate(`/pages/${siteId}/${id}`); }} onDelete={(gone) => void deletePages(gone)} />
       </div>
       <div class="ui-modal__foot">
-        {newPageTitle === null ? (
+        {ticked.size > 0 ? (
+          <>
+            <button type="button" class="btn btn--danger" onClick={() => void deletePages(list.filter((p) => ticked.has(p.id)))}>
+              Delete {ticked.size === 1 ? '1 page' : `${ticked.size} pages`}
+            </button>
+            <button type="button" class="btn" onClick={() => setTicked(new Set())}>Clear selection</button>
+          </>
+        ) : newPageTitle === null ? (
           <button type="button" class="btn btn--primary" onClick={() => setNewPageTitle('')}>New page</button>
         ) : (
           <form class="new-page new-page--inline" onSubmit={(e) => { e.preventDefault(); if (newPageTitle.trim()) { setOpen(null); void createPage(newPageTitle); } }}>
@@ -563,16 +583,6 @@ export function Editor({ siteId, pageId }: { siteId?: string; pageId?: string })
 
 /** How many pages the page's menu lists; the rest are behind All pages. */
 const IN_MENU = 8;
-
-/** `brief`: in the page's menu, without what's merely waiting to be published. */
-function PageBadges({ p, brief = false }: { p: PageSummary; brief?: boolean }) {
-  return (
-    <>
-      {p.is_item_template ? <span class="badge">Item page</span> : p.status === 'draft' && <span class="badge">Draft</span>}
-      {p.hold ? <span class="badge badge--hold">Held back</span> : !brief && p.changed && p.status === 'published' && <span class="badge badge--changed" title="Different from what's on the site">Changed</span>}
-    </>
-  );
-}
 
 /**
  * One section's fields, on the right. With room it's part of the screen, always there. Without

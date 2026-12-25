@@ -206,6 +206,17 @@ def delete_page(site_id: str, page_id: str, cfg: Cfg) -> None:
         editing.delete_page(conn, page_id)
 
 
+class Gone(BaseModel):
+    ids: list[str] = Field(min_length=1, max_length=2000)
+
+
+@router.post("/sites/{site_id}/pages/delete", status_code=204)
+def delete_pages(site_id: str, body: Gone, cfg: Cfg) -> None:
+    """Several pages at once: all of them, or (when one can't be) none."""
+    with sites.site_db(cfg, site_id) as conn:
+        editing.delete_pages(conn, body.ids)
+
+
 @router.post("/sites/{site_id}/pages/{page_id}/duplicate", status_code=201)
 def duplicate_page(site_id: str, page_id: str, cfg: Cfg) -> dict[str, Any]:
     with sites.site_db(cfg, site_id) as conn:

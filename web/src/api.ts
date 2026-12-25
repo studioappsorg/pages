@@ -113,6 +113,8 @@ export interface PageSummary {
   changed?: boolean;
   /** Its changes are held back from publishing. */
   hold?: boolean;
+  /** The collection (a blog, say) that needs this page, by name. */
+  used_by?: string;
 }
 
 export type Values = Record<string, unknown>;
@@ -695,6 +697,7 @@ export const api = {
   updatePage: (site: string, page: string, changes: Partial<Pick<PageDetail, 'title' | 'slug' | 'status' | 'seo' | 'blog'>>) =>
     send<PageDetail>('PATCH', `/sites/${enc(site)}/pages/${enc(page)}`, changes),
   deletePage: (site: string, page: string) => send<void>('DELETE', `/sites/${enc(site)}/pages/${enc(page)}`),
+  deletePages: (site: string, ids: string[]) => send<void>('POST', `/sites/${enc(site)}/pages/delete`, { ids }),
   duplicatePage: (site: string, page: string) =>
     send<PageDetail>('POST', `/sites/${enc(site)}/pages/${enc(page)}/duplicate`),
   orderPages: (site: string, ids: string[]) => send<void>('PUT', `/sites/${enc(site)}/pages/order`, { ids }),
