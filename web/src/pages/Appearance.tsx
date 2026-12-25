@@ -7,6 +7,7 @@ import { Button, Modal, Notice, TEXT_SIZES, useTextSize, type TextSize } from '@
 import type { ComponentChildren } from 'preact';
 import { useRef, useState } from 'preact/hooks';
 import { look, PAGES_OWN, saveLook, useLook, type Look, type Mode } from '../look';
+import { hasPref } from '../prefs';
 import { describe } from '../ui';
 
 export function Appearance({ onClose }: { onClose: () => void }) {
@@ -19,7 +20,8 @@ export function Appearance({ onClose }: { onClose: () => void }) {
   if (!kit) return null;
 
   // Until something's chosen, keep showing the light or dark they have now.
-  const picked = /(?:^|;\s*)studio_theme=(light|dark)/.exec(document.cookie)?.[1] as Mode | undefined;
+  const picked = (/(?:^|;\s*)studio_theme=(light|dark)/.exec(document.cookie)?.[1]
+    ?? (hasPref('theme') ? document.documentElement.dataset.theme : undefined)) as Mode | undefined; // the bar's switch
   const now: Look = mine ?? { ...kit.STANDARD, mode: picked ?? 'system' };
   const custom = now.accent !== 'app' && !kit.ACCENTS.some(([hex]) => hex === now.accent);
 
