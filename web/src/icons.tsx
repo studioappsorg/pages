@@ -27,3 +27,4 @@ export const SettingsIcon = () => <Icon><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /
 export const OwnerIcon = () => <Icon><path d="M4 10v9.500h16V10M3 10l1.800-5.500h14.400L21 10zM10 19.500V14h4v5.500" /></Icon>;
 export const CheckIcon = () => <Icon><path d="m5 12.500 4.500 4.500L19 7.500" /></Icon>;
 export const FolderIcon = () => <Icon><path d="M3 7a2 2 0 0 1 2-2h4.200l2 2.500H19a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></Icon>;
+export const BinIcon = () => <Icon><path d="M4 7h16M9 7V4.500h6V7M6.500 7l.8 12.500h9.400L17.500 7M10 11v5M14 11v5" /></Icon>;

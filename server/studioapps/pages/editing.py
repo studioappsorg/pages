@@ -128,15 +128,44 @@ def update_page(conn: sqlite3.Connection, page_id: str, changes: dict[str, Any])
         _touch_page(conn, page_id)
 
 
-def delete_page(conn: sqlite3.Connection, page_id: str) -> None:
+def pages_in_use(conn: sqlite3.Connection) -> dict[str, str]:
+    """Pages a collection can't do without (its list, and the page that shows each item): its name."""
+    out: dict[str, str] = {}
+    for row in conn.execute("SELECT name, definition FROM collections ORDER BY name"):
+        definition = json.loads(row["definition"] or "{}")
+        for key in ("indexPage", "itemPage"):
+            if definition.get(key):
+                out.setdefault(str(definition[key]), row["name"])
+    return out
+
+
+def delete_pages(conn: sqlite3.Connection, page_ids: list[str]) -> None:
+    """Delete pages with their sections and history, all of them or none. Menu entries that led to
+    them go too: one pointing nowhere would stop the menu from being saved."""
+    gone = list(dict.fromkeys(page_ids))
     with transaction(conn):
-        page = _require_page(conn, page_id)
-        if conn.execute("SELECT COUNT(*) FROM pages").fetchone()[0] <= 1:
+        pages = [_require_page(conn, page_id) for page_id in gone]
+        if conn.execute("SELECT COUNT(*) FROM pages").fetchone()[0] <= len(gone):
             raise Conflict("A site needs at least one page.")
-        if page["slug"] == "/":
-            raise Conflict("This is the home page. Give another page the address / first.")
-        conn.execute("DELETE FROM pages WHERE id = ?", (page_id,))
-        conn.execute("DELETE FROM versions WHERE kind = 'page' AND target = ?", (page_id,))
+        in_use = pages_in_use(conn)
+        for page in pages:
+            if page["slug"] == "/":
+                raise Conflict("This is the home page. Give another page the address / first.")
+            if page["id"] in in_use:
+                raise Conflict(f"{page['title']} is needed by {in_use[page['id']]}. Delete {in_use[page['id']]} first.")
+        for page_id in gone:
+            conn.execute("DELETE FROM pages WHERE id = ?", (page_id,))
+            conn.execute("DELETE FROM versions WHERE kind = 'page' AND target = ?", (page_id,))
+        site = conn.execute("SELECT globals FROM site").fetchone()
+        globals_ = json.loads((site["globals"] if site else None) or "{}")
+        nav = globals_.get("nav") or []
+        kept = [n for n in nav if not (isinstance(n, dict) and n.get("page") in gone)]
+        if len(kept) != len(nav):
+            conn.execute("UPDATE site SET globals = ?, updated_at = ?", (json.dumps({**globals_, "nav": kept}), now()))
+
+
+def delete_page(conn: sqlite3.Connection, page_id: str) -> None:
+    delete_pages(conn, [page_id])
 
 
 def duplicate_page(conn: sqlite3.Connection, page_id: str) -> str:

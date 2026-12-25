@@ -98,3 +98,39 @@ def test_assets_are_listed(client: TestClient, site_id: str) -> None:
     assets = client.get(f"/api/v1/sites/{site_id}/assets").json()
     hero = next(a for a in assets if a["path"] == "assets/hero.webp")
     assert hero["image"] is True
+
+
+def test_deleting_several_pages(client: TestClient, site_id: str) -> None:
+    base = f"/api/v1/sites/{site_id}"
+
+    def ids() -> set[str]:
+        return {p["id"] for p in client.get(f"{base}/pages").json()}
+
+    blog = client.post(f"{base}/collections", json={"preset": "blog", "name": "News", "path": "/news"}).json()
+    listed = {p["id"]: p for p in client.get(f"{base}/pages").json()}
+    assert listed[blog["indexPage"]]["used_by"] == listed[blog["itemPage"]]["used_by"] == "News"
+    assert "used_by" not in listed["about"]
+    extra = [client.post(f"{base}/pages", json={"title": f"Extra {n}"}).json()["id"] for n in range(3)]
+    site = client.get(f"{base}/globals").json()
+    values = site.get("globals") or site.get("values") or site
+    nav = [{"label": "Extra", "page": extra[0]}, {"label": "About", "page": "about"}]
+    assert client.put(f"{base}/globals", json={"value": {**values, "nav": nav}}).status_code == 200
+
+    # One that has to stay keeps them all.
+    before = ids()
+    for bad in ("home", blog["indexPage"], blog["itemPage"]):
+        r = client.post(f"{base}/pages/delete", json={"ids": [extra[0], bad]})
+        assert r.status_code == 409, r.text
+    assert client.post(f"{base}/pages/delete", json={"ids": [extra[0], "pg_none"]}).status_code == 404
+    assert client.post(f"{base}/pages/delete", json={"ids": []}).status_code == 422
+    assert ids() == before
+
+    assert client.post(f"{base}/pages/delete", json={"ids": [*extra, extra[0]]}).status_code == 204
+    assert ids() == before - set(extra)
+    left = client.get(f"{base}/globals").json()
+    assert "Extra" not in str(left) and "About" in str(left)  # the menu entry went with it
+
+    # Without the collection its pages are ordinary ones.
+    client.delete(f"{base}/collections/{blog['id']}")
+    pair = [blog["indexPage"], blog["itemPage"]]
+    assert client.post(f"{base}/pages/delete", json={"ids": pair}).status_code == 204

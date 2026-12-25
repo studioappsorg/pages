@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.45.0 — 25 December 2026
+
+- **Delete pages you don't need**, several at a time. The page menu's **All pages** (now there however
+  many you have) has a tick box and a bin on each page, and Select all. You're shown the names and
+  asked first.
+- The home page can't be deleted, nor the pages a blog or other collection needs; each says why.
+- A deleted page's entry in the site's menu goes with it. It used to stay, and stopped the menu
+  from being saved.
+
 ## 0.44.0 — 25 December 2026
 
 - **One navigation bar and footer for the whole site.** They're on every page, posts included, and a

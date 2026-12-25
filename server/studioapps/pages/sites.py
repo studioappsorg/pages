@@ -376,6 +376,8 @@ def load_sections(settings: Settings, site_id: str, page_id: str, *, own: bool =
 
 
 def page_summaries(settings: Settings, site_id: str) -> list[dict[str, Any]]:
+    from .editing import pages_in_use  # editing → sites
+
     with site_db(settings, site_id) as conn:
         rows = conn.execute(
             "SELECT p.id, p.slug, p.title, p.status, p.is_item_template, p.updated_at, p.design IS NOT NULL AS visual,"
@@ -384,8 +386,9 @@ def page_summaries(settings: Settings, site_id: str) -> list[dict[str, Any]]:
             " FROM pages p ORDER BY p.sort, p.title"
         ).fetchall()
         changed = versions.changed_ids(conn)["page"]
+        in_use = pages_in_use(conn)
     return [
         dict(r) | {"is_item_template": bool(r["is_item_template"]), "visual": bool(r["visual"]), "hold": bool(r["hold"]),
-                   "changed": r["id"] in changed}
+                   "changed": r["id"] in changed} | ({"used_by": in_use[r["id"]]} if r["id"] in in_use else {})
         for r in rows
     ]  # fmt: skip
