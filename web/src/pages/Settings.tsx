@@ -19,6 +19,7 @@ import { HooksTab } from './Hooks';
 import { PeopleTab } from './People';
 import { Visits } from './Visits';
 import { PartList, type Part } from '../parts';
+import { LiveFrame, type Live } from '../live-frame';
 import { describe, humanise, Notice } from '../ui';
 
 /**
@@ -660,27 +661,25 @@ function LogoInput({ siteId, label, help, value, dark, disabled, onValue }: {
 }
 
 function ThemePreview({ siteId, pageId, theme, mode }: { siteId: string; pageId: string; theme: Theme; mode: 'light' | 'dark' }) {
-  const frame = useRef<HTMLIFrameElement>(null);
-  const scroll = useRef(0);
+  const live = useRef<Live>(null);
   useEffect(() => {
+    let cancelled = false;
     const timer = setTimeout(() => {
-      api.previewHtml(siteId, pageId, null, theme).then((html) => {
-        if (!frame.current) return;
-        scroll.current = frame.current.contentWindow?.scrollY ?? 0;
-        frame.current.srcdoc = html;
-      }, () => undefined);
+      api.previewHtml(siteId, pageId, null, theme).then((html) => { if (!cancelled) live.current?.show(html, pageId); }, () => undefined);
     }, 150);
-    return () => clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [siteId, pageId, theme]);
   const apply = () => {
-    const doc = frame.current?.contentDocument;
+    const doc = live.current?.doc;
     if (doc?.documentElement) doc.documentElement.dataset.theme = mode;
   };
   useEffect(apply, [mode]);
   return (
     <div class="theme-preview">
-      <iframe ref={frame} class="preview-frame" title="Brand preview" sandbox="allow-same-origin allow-scripts"
-              onLoad={() => { apply(); frame.current?.contentWindow?.scrollTo(0, scroll.current); }} />
+      <LiveFrame live={live} title="Brand preview" sandbox="allow-same-origin allow-scripts" onReady={apply} />
     </div>
   );
 }
