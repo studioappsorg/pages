@@ -236,6 +236,8 @@ body > .ps-section:has(.ps-burger):not(:has(> [class*="--sticky"])) { position: 
 .ps-cart-panel__item img { flex: none; width: 3.5rem; height: 3.5rem; object-fit: contain; border-radius: calc(var(--ps-radius) * 0.5); }
 .ps-cart-panel__words { display: grid; flex: 1; min-width: 0; line-height: 1.35; }
 .ps-cart-panel__words span { color: var(--ps-muted); font-size: var(--ps-step--1); }
+.ps-cart-panel__words .ps-cart-panel__about { color: var(--ps-text); overflow-wrap: anywhere; }
+.ps-cart-panel__change { justify-self: start; font-size: var(--ps-step--1); }
 .ps-cart-panel__many { display: flex; align-items: center; gap: 0.5rem; }
 .ps-cart-panel__empty { padding: 2rem 0; color: var(--ps-muted); }
 .ps-cart-panel__foot:not(:empty) { display: grid; gap: 0.9rem; padding: 1rem 1.25rem 1.25rem; border-top: 1px solid var(--ps-border); }

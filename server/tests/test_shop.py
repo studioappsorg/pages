@@ -53,7 +53,7 @@ class FakeShop:
              "updated_at": "2026-12-24T00:00:00.000Z", "description": "", "pictures": [], "sections": []},
             {"id": "prd_3", "slug": "circle", "name": "The Circle", "summary": "", "category": "", "label": "", "price": 0,
              "price_text": "$0", "status": "live", "join_url": "https://members.example.com/my/buy/circle", "url": f"{STORE}/p/circle",
-             "asks": False, "note": "", "updated_at": "2026-12-24T00:00:00.000Z", "description": "", "pictures": [], "sections": []},
+             "asks": False, "personal": False, "note": "", "updated_at": "2026-12-24T00:00:00.000Z", "description": "", "pictures": [], "sections": []},
         ]  # fmt: skip
 
     def me(self, url: str, key: str) -> tuple[int, Any]:
@@ -107,6 +107,18 @@ def public(settings: Settings, site_id: str, path: str) -> str:
 
 def pages(client: TestClient, site_id: str) -> dict[str, dict[str, Any]]:
     return {p["slug"]: p for p in client.get(f"/api/v1/sites/{site_id}/pages").json()}
+
+
+def test_something_personalised_is_filled_in_first(
+    client: TestClient, site_id: str, settings: Settings, fake: FakeShop
+) -> None:
+    fake.products[0]["personal"] = True
+    connect(client, site_id)
+    publish(client, site_id)
+    for path in ("shop/index.html", "shop/natal-report/index.html"):
+        page = public(settings, site_id, path)
+        assert 'data-ps-make="natal-report"' in page and "Personalise" in page and "_ps/shop.js" in page
+        assert 'data-ps-add="natal-report"' not in page and "at the checkout" not in page
 
 
 def test_connecting_makes_the_pages_and_publishing_makes_the_shop(

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.48.0 — 26 December 2026
+
+- **Personalised products from Shop** (0.2 or later) say Personalise in place of Add to cart. The visitor
+  fills in the colour and size, photo or birth details on a page in your site's design, then comes back to
+  where they were with the cart open. Nothing is left to remember at the checkout.
+- **The cart says which is which:** "Navy · XL", or a name, with Change beside each. Birth dates and other
+  details stay in Shop and aren't shown on the website.
+
 ## 0.47.0 — 25 December 2026
 
 - **Shop on your site.** Settings → Studio Apps → Shop: put in its address and an API key, and your

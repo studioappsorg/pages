@@ -7,7 +7,7 @@
         {{#if heading}}<h3 class="sp__title"><a href="{{url}}">{{title}}</a></h3>{{else}}<h2 class="sp__title"><a href="{{url}}">{{title}}</a></h2>{{/if}}
         {{#if summary}}<p class="sp__summary">{{summary}}</p>{{/if}}
         <p class="sp__price">{{#if soldOut}}Sold out{{else}}{{#unless joinUrl}}{{price}}{{/unless}}{{/if}}</p>
-        <p class="sp__buy">{{#if canBuy}}<a class="ps-btn ps-btn--primary" href="{{buyUrl}}" data-ps-add="{{slug}}" data-button="{{button}}">Add to cart<span class="ps-visually-hidden">: {{title}}</span></a>{{/if}}{{#if joinUrl}}<a class="ps-btn ps-btn--primary" href="{{joinUrl}}" data-button="{{button}}">Join<span class="ps-visually-hidden">: {{title}}</span></a>{{/if}}<a class="ps-btn ps-btn--secondary" href="{{url}}" data-see="{{button}}">See it<span class="ps-visually-hidden">: {{title}}</span></a></p>
+        <p class="sp__buy">{{#if canBuy}}{{#if personal}}<a class="ps-btn ps-btn--primary" href="{{buyUrl}}" data-ps-make="{{slug}}" data-button="{{button}}">Personalise<span class="ps-visually-hidden">: {{title}}</span></a>{{else}}<a class="ps-btn ps-btn--primary" href="{{buyUrl}}" data-ps-add="{{slug}}" data-button="{{button}}">Add to cart<span class="ps-visually-hidden">: {{title}}</span></a>{{/if}}{{/if}}{{#if joinUrl}}<a class="ps-btn ps-btn--primary" href="{{joinUrl}}" data-button="{{button}}">Join<span class="ps-visually-hidden">: {{title}}</span></a>{{/if}}<a class="ps-btn ps-btn--secondary" href="{{url}}" data-see="{{button}}">See it<span class="ps-visually-hidden">: {{title}}</span></a></p>
       </div>
     </li>{{/each}}</ul>
     {{else}}<p class="ps-muted">There's nothing for sale just now.</p>{{/if}}
