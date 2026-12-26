@@ -6,7 +6,7 @@
         <h2>{{#if heading}}{{heading}}{{else}}{{title}}{{/if}}</h2>
         {{#if text}}<p class="ps-lead">{{text}}</p>{{else}}{{#if summary}}<p class="ps-lead">{{summary}}</p>{{/if}}{{/if}}
         {{#if showPrice}}{{#unless joinUrl}}<p class="fp__price">{{price}}</p>{{/unless}}{{/if}}
-        <div class="ps-buttons">{{#if canBuy}}<a class="ps-btn ps-btn--primary" href="{{buyUrl}}" data-ps-add="{{slug}}">Add to cart</a>{{/if}}{{#if joinUrl}}<a class="ps-btn ps-btn--primary" href="{{joinUrl}}">Join</a>{{/if}}<a class="ps-btn ps-btn--secondary" href="{{url}}">See more</a></div>
+        <div class="ps-buttons">{{#if canBuy}}{{#if personal}}<a class="ps-btn ps-btn--primary" href="{{buyUrl}}" data-ps-make="{{slug}}">Personalise</a>{{else}}<a class="ps-btn ps-btn--primary" href="{{buyUrl}}" data-ps-add="{{slug}}">Add to cart</a>{{/if}}{{/if}}{{#if joinUrl}}<a class="ps-btn ps-btn--primary" href="{{joinUrl}}">Join</a>{{/if}}<a class="ps-btn ps-btn--secondary" href="{{url}}">See more</a></div>
       </div>
     </div>{{/each}}
   </div>

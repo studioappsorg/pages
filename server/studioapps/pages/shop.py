@@ -193,7 +193,7 @@ def _product(link: dict[str, Any], folder: Path, p: dict[str, Any]) -> dict[str,
         if made is not None:
             dark = _picture(link, folder, x.get("dark"))
             pictures.append(made | {"dark": dark})
-    keep = ("id", "slug", "name", "summary", "category", "label", "price", "price_text", "status", "join_url", "url", "asks", "note", "updated_at")  # fmt: skip
+    keep = ("id", "slug", "name", "summary", "category", "label", "price", "price_text", "status", "join_url", "url", "asks", "personal", "note", "updated_at")  # fmt: skip
     return {
         **{k: p.get(k) for k in keep},
         "description": _written_pictures(link, folder, str(p.get("description") or "")),
@@ -345,7 +345,7 @@ def product_values(p: dict[str, Any], origin: str) -> Callable[[str, Callable[[s
             "joinUrl": joins, "soldOut": not joins and p.get("status") == "sold_out", "canBuy": not joins and p.get("status") == "live",
             # Where Add to cart goes without JavaScript: the product in Shop, in this site's look.
             "buyUrl": on_shop + (f"?site={quote(origin, safe='')}" if origin else ""),
-            "note": p.get("note") or "", "asks": bool(p.get("asks")),
+            "note": p.get("note") or "", "asks": bool(p.get("asks")), "personal": bool(p.get("personal")),
             "picture": pictures[0]["src"] if pictures else "", "pictureAlt": pictures[0]["alt"] if pictures else "",
             "pictures": pictures, "manyPictures": len(pictures) > 1, "initial": str(p.get("name") or "•")[:1].upper(),
             "description": resolve_stored(render_markdown(str(p.get("description") or "")), resolve),

@@ -13,8 +13,8 @@
         {{#if summary}}<p class="ps-lead">{{summary}}</p>{{/if}}
         {{#if joinUrl}}<p><a class="ps-btn ps-btn--primary" href="{{joinUrl}}">Join</a></p>{{else}}
         <p class="pr__price">{{price}}</p>
-        {{#if canBuy}}<p><a class="ps-btn ps-btn--primary" href="{{buyUrl}}" data-ps-add="{{slug}}">Add to cart</a></p>{{else}}<p class="pr__out">Sold out just now.</p>{{/if}}
-        {{#if asks}}<p class="ps-muted pr__small">We'll ask what we need to make yours at the checkout.</p>{{/if}}{{/if}}
+        {{#if canBuy}}<p>{{#if personal}}<a class="ps-btn ps-btn--primary" href="{{buyUrl}}" data-ps-make="{{slug}}">Personalise</a>{{else}}<a class="ps-btn ps-btn--primary" href="{{buyUrl}}" data-ps-add="{{slug}}">Add to cart</a>{{/if}}</p>{{else}}<p class="pr__out">Sold out just now.</p>{{/if}}
+        {{#if personal}}<p class="ps-muted pr__small">Made for you. Fill in your details, then it goes in your cart.</p>{{else}}{{#if asks}}<p class="ps-muted pr__small">We'll ask what we need to make yours at the checkout.</p>{{/if}}{{/if}}{{/if}}
         {{#if note}}<p class="ps-muted pr__small">{{note}}</p>{{/if}}
       </div>
     </div>

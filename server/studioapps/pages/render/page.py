@@ -464,7 +464,7 @@ _COPY_SCRIPT = (
 )
 
 
-_SHOP_MARKS = ("data-ps-add=", "data-ps-cart")
+_SHOP_MARKS = ("data-ps-add=", "data-ps-make=", "data-ps-cart")
 
 _IMG = re.compile(r"<img\b[^>]*>")
 _ATTR = re.compile(r'\s([a-z-]+)="([^"]*)"')
